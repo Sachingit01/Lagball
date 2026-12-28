@@ -63,7 +63,7 @@ Decisions: `docs/adr/0003-phase-08-12-decisions.md`. Limits: `docs/limitations.m
 | 09C Coverage and resources | JS and CSS coverage, source view, source maps, treemap, images, fonts, third parties, DOM size | `coverage.test.ts`, `inspect.test.ts`, `labs.e2e.ts` | Workers not covered; CPU time per third party not shown |
 | 10 Journeys and experiments | Editor, action capture, secrets, checks, named measures, alternating experiments | `automation.test.ts`, `journey.test.ts`, `labs.e2e.ts` | No Lighthouse timespan or snapshot, no Playwright trace |
 | 11 Command line and export | Seven commands, exit codes, PDF, CSV, HAR, archive export and import | `cli.test.ts`, `reports.test.ts` | Not published as a package; export has no cancel button |
-| 12 Hardening and distribution | Folder lock, fault tests, storage panel, retention, backup, `.deb`, notices, documentation | `storage.test.ts`, `inspect.test.ts`, `deb.e2e.ts` | Real `apt` install and removal not run (needs sudo) |
+| 12 Hardening and distribution | Folder lock, fault tests, storage panel, retention, backup, `.deb`, notices, documentation | `storage.test.ts`, `inspect.test.ts`, `deb.e2e.ts` | None since 0.1.1: `apt` install and removal ran on GitHub |
 
 Real site `https://boulevard-sable.vercel.app/` (owner authorized), headless, unthrottled:
 
@@ -88,6 +88,8 @@ Windows Server 2025 x64, macOS 15 Apple silicon and macOS 15 Intel all passed.
   One failure was not explained: on macOS Intel, the long task finding was missing once. The test now shows what was stored.
   Chrome's version changed during one run, which PULSE reported correctly. A Windows removal once left `pulse.exe`
   behind; the test now waits for the app to end first, and the cause is an assumption.
-- Decisions: `docs/adr/0004-windows-and-macos.md`. Open: signing, a trial by hand on real computers, the release.
+- Decisions: `docs/adr/0004-windows-and-macos.md`. Open: signing, a trial by hand on real computers.
+- Release 0.1.1, approved by the owner: `.github/workflows/release.yml`, run 52357680843, collected the tested files, and
+  installed, started and removed the Debian package with `apt` on Ubuntu 24.04.
 
 Next action: none. Phase 13 and any publishing need a separate owner request.

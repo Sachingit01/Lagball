@@ -283,7 +283,7 @@ function Table({ requests, sessionId }: { requests: NetworkRequest[]; sessionId:
                   <td className="truncate">
                     <button
                       type="button"
-                      className="mono w-full truncate border-0 bg-transparent p-0 text-left"
+                      className="mono block! w-full truncate border-0 bg-transparent p-0 text-left"
                       title={r.url}
                       onClick={() => choose(r)}
                     >

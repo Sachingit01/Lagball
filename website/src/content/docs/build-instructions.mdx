@@ -1,0 +1,35 @@
+Build each installer on its own system. Cross-building is not supported.
+
+## The application
+
+```bash
+pnpm install
+pnpm package
+```
+
+The result is in `apps/desktop/out/PULSE-<system>-<processor>` and can be started from there.
+
+## Installers
+
+| Target | On | Command | Result |
+| --- | --- | --- | --- |
+| Debian package | Linux | `pnpm package && pnpm deb` | `dist/`, with `SHA256SUMS` |
+| Windows installer | Windows | `pnpm package && pnpm setup:windows` | `apps/desktop/out/make` |
+| macOS disk image | macOS | `pnpm package && pnpm dmg` | `dist/` |
+
+The installers are not signed.
+
+## Command line tool
+
+```bash
+pnpm build:cli
+node apps/cli/dist/pulse.mjs --help
+```
+
+## Test the result
+
+`pnpm e2e` installs or starts what you built and uses it: it records, audits, compares and exports.
+
+## Releases
+
+Two GitHub workflows, both started by hand, build the installers on hosted machines and prepare a release draft. A person publishes it.

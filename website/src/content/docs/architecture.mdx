@@ -1,0 +1,45 @@
+PULSE is an [Electron](https://www.electronjs.org/) application. Each layer can talk only to the next one.
+
+```text
+renderer      React interface, sandboxed, no access to Node
+  preload     a typed bridge
+    main      window, permission and input checks
+      engine  a separate process: recording, analysis, storage
+        Chrome        one browser per recording, over a pipe
+        SQLite        what is listed and compared
+        files         traces, profiles, snapshots
+```
+
+The [command line tool](/docs/command-line) uses the same engine in its own process, without Electron.
+
+## The path of a recording
+
+1. The interface sends a command. Main and engine validate it against the same schema.
+2. The engine starts Chrome, applies the conditions and attaches the collectors.
+3. While the page runs, live data goes to the interface four times a second, and is saved every five seconds.
+4. On stop, the heavy data is read from Chrome, the browser is closed, and metrics are calculated.
+5. The session is marked as completed or failed.
+
+## Packages
+
+| Package | Responsibility |
+| --- | --- |
+| `contracts` | Schemas for commands, events and stored data |
+| `storage` | SQLite, migrations, files with checksums, folder lock |
+| `browser-manager` | Starting, emulating and closing Chrome |
+| `collectors` | Reading network, telemetry, traces, profiles, coverage and heap |
+| `automation` | Running and recording journeys, masking secrets |
+| `trace-engine` | Parsing traces, CPU profiles, frames and heap snapshots |
+| `analysis` | Findings, statistics, comparison, budgets |
+| `lighthouse-runner` | Lighthouse and axe-core |
+| `reports` | Report formats and the archive |
+| `engine` | Connects all of the above |
+
+## Rules that hold everywhere
+
+- One heavy job at a time.
+- Large raw data stays in files and is queried by range. The interface never receives a whole trace.
+- Every metric says whether it was measured or modelled, and every session stores its conditions.
+- After a crash of the engine, the next start marks what was running as failed and keeps the data saved until then.
+
+The decisions behind this are recorded in the [decision records](https://github.com/Sachingit01/Pulse/tree/main/docs/adr).

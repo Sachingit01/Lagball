@@ -1,139 +1,358 @@
 @import "tailwindcss";
 @import "dockview-react/dist/styles/dockview.css";
 
-/* Design tokens. Semantic colours are shared by tables and canvases. */
+/*
+ * Design tokens. PULSE is an instrument: cool graphite, one signal colour for "live" and "primary",
+ * square-ish 3px corners, numbers in tabular figures. Semantic colours are shared by tables and canvases.
+ */
 :root {
-  --base: #11171d;
-  --surface: #202932;
-  --line: #34414d;
-  --text: #e8eef3;
-  --muted: #9fb0bf;
-  --accent: #4ddfc0;
-  --accent-text: #06231d;
-  --network: #5aa9ff;
-  --scripting: #f2c14e;
-  --rendering: #b48cff;
-  --paint: #6fcf73;
-  --memory: #ff8fb1;
-  --warning: #ffb454;
-  --danger: #ff6b6b;
-  --good: #6fcf73;
+  --base: #13161d;
+  --surface: #1a1e27;
+  --raised: #232834;
+  --line: #2e3543;
+  --text: #e6e9f0;
+  --muted: #9ea8ba;
+  --accent: #3fd6b3;
+  --accent-text: #04201a;
+  --network: #62a8ff;
+  --scripting: #efc14f;
+  --rendering: #b592ff;
+  --paint: #74cd7c;
+  --memory: #ff90b3;
+  --warning: #ffb257;
+  --danger: #ff7575;
+  --good: #74cd7c;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --base: #f4f6f8;
-  --surface: #ffffff;
-  --line: #cbd4dc;
-  --text: #15202a;
-  --muted: #4d5f6e;
-  --accent: #0a7a66;
+  --base: #f7f8fa;
+  --surface: #eef0f4;
+  --raised: #ffffff;
+  --line: #cdd3de;
+  --text: #171b24;
+  --muted: #4b5568;
+  --accent: #08705c;
   --accent-text: #ffffff;
-  --network: #1666c5;
-  --scripting: #8a6200;
-  --rendering: #6b3fc4;
-  --paint: #23752a;
-  --memory: #b0245a;
-  --warning: #8f5200;
-  --danger: #b3261e;
-  --good: #23752a;
+  --network: #1560bd;
+  --scripting: #805900;
+  --rendering: #673bbd;
+  --paint: #1f6b27;
+  --memory: #a82056;
+  --warning: #874a00;
+  --danger: #ad221b;
+  --good: #1f6b27;
   color-scheme: light;
 }
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
+
+/* In the base layer, so that utility classes on an element still win over these element styles. */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    background: var(--base);
+    color: var(--text);
+    font:
+      13px / 1.5 system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button,
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--raised);
+    transition:
+      background-color 0.12s,
+      border-color 0.12s;
+  }
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    padding: 4px 8px;
+    min-height: 28px;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
+  }
+  input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 3px 10px;
+    cursor: pointer;
+  }
+  :where(td) button {
+    min-height: 24px;
+    white-space: nowrap;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    border-color: var(--accent);
+  }
+  button.danger {
+    color: var(--danger);
+  }
+  button.quiet {
+    background: transparent;
+    border-color: transparent;
+  }
+  button.quiet:hover:not(:disabled) {
+    background: var(--raised);
+    border-color: var(--line);
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--muted);
+  }
+  button:active:not(:disabled) {
+    background: var(--line);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  th,
+  td {
+    padding: 5px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  tbody tr:hover {
+    background: var(--surface);
+  }
+  summary {
+    cursor: pointer;
+  }
+  dialog {
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  canvas {
+    display: block;
+  }
 }
-body {
-  background: var(--base);
-  color: var(--text);
-  font:
-    13px / 1.45 Geist,
-    Inter,
-    system-ui,
-    sans-serif;
+
+/* Customizable select: a themed list with the keyboard behaviour of the native control. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  select::picker-icon {
+    content: "▾";
+    color: var(--muted);
+    transition: rotate 0.15s;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  ::picker(select) {
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 4px;
+    margin-block: 4px;
+    max-height: 320px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  }
+  option {
+    padding: 4px 8px;
+    border-radius: 3px;
+    min-height: 26px;
+    cursor: pointer;
+  }
+  option:hover,
+  option:focus-visible {
+    background: var(--line);
+  }
+  option::checkmark {
+    color: var(--accent);
+  }
 }
+
 .mono {
-  font-family: "Geist Mono", ui-monospace, "JetBrains Mono", monospace;
+  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-size: 12px;
 }
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
+
+/* Sidebar. It narrows to icons on request and on small windows; the names stay readable to assistive tools. */
+.sidebar {
+  width: 184px;
+  transition: width 0.16s;
 }
-button {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 4px;
-  padding: 3px 10px;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-button.primary {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
-  font-weight: 600;
-}
-button.danger {
-  color: var(--danger);
-}
-button[aria-pressed="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-input,
-select,
-textarea {
-  background: var(--base);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 3px 6px;
-}
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-table {
-  border-collapse: collapse;
+.sidebar button.nav {
+  position: relative;
+  justify-content: flex-start;
   width: 100%;
-}
-th {
-  text-align: left;
   color: var(--muted);
-  font-weight: 500;
 }
-th,
-td {
-  padding: 3px 8px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-dialog {
-  background: var(--surface);
+.sidebar button.nav[aria-current="page"] {
+  background: var(--raised);
   color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 6px;
 }
-dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+.sidebar button.nav[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 5px;
+  left: 0;
+  width: 2px;
+  background: var(--accent);
 }
-canvas {
+.sidebar[data-collapsed="true"] {
+  width: 48px;
+}
+.sidebar[data-collapsed="true"] button.nav {
+  justify-content: center;
+  padding-inline: 0;
+}
+.sidebar[data-collapsed="true"] .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sidebar button.nav:hover:not(:disabled) {
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .sidebar {
+    width: 48px;
+  }
+  .sidebar button.nav {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .sidebar .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The signature: a thin trace under the toolbar that runs only while something is being measured. */
+.signal {
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.signal[data-live="true"]::after,
+.loading::after {
+  content: "";
   display: block;
+  width: 30%;
+  height: 100%;
+  background: var(--accent);
+  animation: sweep 1.4s linear infinite;
+}
+.loading {
+  height: 2px;
+  overflow: hidden;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* The sidebar is the navigation, so tabs stay hidden until the user wants to arrange panels by dragging. */
+.hide-tabs .dv-tabs-and-actions-container {
+  display: none;
+}
+.show-tabs .panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.show-tabs .panel-header:not(:has(.panel-actions > *)) {
+  border: 0;
+  padding: 0;
+  min-height: 0;
 }
 .dockview-theme-dark,
 .dockview-theme-github-light {
   --dv-group-view-background-color: var(--base);
   --dv-tabs-and-actions-container-background-color: var(--surface);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--base);
+  --dv-activegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--base);
+  --dv-separator-border: var(--line);
+  --dv-active-sash-color: var(--accent);
 }
+
 /* :not(#_) lifts specificity above component rules without !important. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(#_) {
+  *:not(#_),
+  *:not(#_)::after {
     animation: none;
     transition: none;
   }

@@ -1,0 +1,30 @@
+**Experiments** repeats a recording, and can change exactly one setting between two sides.
+
+<Shot name="experiment" alt="The Experiments view with run count and the setting to change" />
+
+## Repeat a recording
+
+Set the number of runs and leave **Setting to change** at "None". Three runs are the minimum for a verdict, five are better.
+
+## Change one setting
+
+| Setting | A question it answers |
+| --- | --- |
+| Block requests | What does this third-party script cost? |
+| Network | How does the page behave on a slow connection? |
+| CPU slowdown | How does it behave on a weak processor? |
+| Cache | What do returning visitors gain? |
+| Device and viewport | Is the mobile layout heavier? |
+| Service workers | Does the service worker help or slow down? |
+
+Baseline and candidate runs alternate. If the computer slows down during the experiment, both sides are affected alike.
+
+**Compare both sides** opens the result. The changed setting is expected to differ, so it does not prevent a verdict.
+
+<Warning>
+Blocking a script can break the page. Use a journey with checks, so that a page that no longer works fails instead of looking fast.
+</Warning>
+
+## Your own changes
+
+To test a change in your code, record repeated runs before it and after it. Mark the first group as baseline and use the second as candidate.

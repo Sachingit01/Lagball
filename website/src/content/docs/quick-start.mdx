@@ -1,0 +1,31 @@
+This takes you from an empty window to the first finding. [Install PULSE](/docs/installation) and Google Chrome first.
+
+## 1. Create a project
+
+Open **Projects**, enter a name and choose **Create project**. A project holds everything about one site.
+
+## 2. Add an environment
+
+An environment is a name and a base URL, for example `local` and `http://localhost:3000`. Add one for each place the site runs.
+
+<Warning>
+Record only sites that you are allowed to test.
+</Warning>
+
+## 3. Record
+
+Press **Record** in the toolbar, or Ctrl+E. Chrome opens the page in a separate window with a fresh profile. Use the page as a visitor would: click, type, scroll. Then press **Stop**, or wait for the time limit.
+
+## 4. Read the findings
+
+Open **Findings**. Each entry says what was observed, how sure the rule is, what to do about it, and how to test again.
+
+<Shot name="findings" alt="The Findings view with a warning about four failed requests and two notes, next to the evidence inspector" />
+
+## 5. Follow the evidence
+
+Expand **Evidence** in a finding and choose an item. The selection moves with you: **Network**, **Timeline** and the **evidence inspector** all show the same moment.
+
+## Next step
+
+Record a second time after a change, and [compare both](/docs/first-recording#compare).

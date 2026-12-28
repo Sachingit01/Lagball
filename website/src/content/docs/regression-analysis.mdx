@@ -1,0 +1,34 @@
+## Prepare a baseline
+
+1. Create a journey for the path that matters, with a check at the end.
+2. Record five runs of the current release.
+3. Enter the version or Git hash as **Release** in Sessions.
+4. Pin the sessions as baseline.
+
+## Check a new release
+
+1. Record five runs with the same settings on the same computer.
+2. Open **Compare**, with the pinned sessions as baseline.
+3. Turn on **Only improved or regressed**.
+
+## Find the cause
+
+Compare lists what differs besides the metrics:
+
+| You see | It points to |
+| --- | --- |
+| A new resource | A new dependency or a new feature |
+| A resource that grew | A larger bundle. Open **Resources** and load the build statistics |
+| Changed cache behavior | Different response headers |
+| A function that takes longer | The code itself. Needs CPU mode on both sides |
+| Nothing | The server or the environment. Compare TTFB and the wait phases |
+
+## Confirm it
+
+If you suspect a new script, run an experiment that blocks it. If the difference goes away, you have found it.
+
+To search through many commits, use the [command line](/docs/command-line) with a relative budget. For `git bisect`, treat exit code 0 as good and 2 as bad, and skip the commit on 1 and 3, because nothing was decided.
+
+## Prevent the next one
+
+Turn the result into a [budget](/docs/performance-budgets). A limit relative to the baseline notices slow growth that no single release shows.

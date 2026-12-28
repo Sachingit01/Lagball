@@ -1,0 +1,23 @@
+**Resources** describes the document at the end of a recording, in any mode.
+
+<Shot name="resources" alt="The Resources view with document size, images and fonts" />
+
+## Document
+
+The number of elements and the largest subtrees. A very large document makes every style and layout step slower.
+
+## Images
+
+Format, transferred size, natural size and the size at which each image is shown. **Pixels beyond need** estimates how many pixels are never visible at the current pixel density. It says nothing certain about bytes: convert the image to know that.
+
+## Fonts and preloads
+
+Declared font faces, whether they loaded, and what the page preloads. A preload that is not used costs bandwidth at the worst moment.
+
+## First and third parties
+
+Requests, bytes and sampled CPU time by domain. The CPU column needs a recording in CPU mode. The recorded host counts as first party. Add your other domains in **Settings and storage**.
+
+## Bundle contents
+
+Pick the statistics file of your build, in JSON format, to see which packages are in each chunk. PULSE matches the chunks to the requests of the session, so you see the built size beside what was transferred. The file stays on your computer.

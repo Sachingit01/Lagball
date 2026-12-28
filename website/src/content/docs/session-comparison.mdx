@@ -1,0 +1,33 @@
+**Compare** sets baseline sessions against candidate sessions.
+
+<Shot name="compare" alt="A comparison of three baseline and three candidate runs, with a verdict for each metric" />
+
+## The verdict
+
+For each metric PULSE compares the medians and answers in this order:
+
+1. Missing on one side: **unavailable**.
+2. Conditions differ: **inconclusive**.
+3. The difference is below the [practical threshold](/docs/performance-metrics#practical-thresholds): **unchanged**.
+4. Fewer than three runs on a side: **inconclusive**.
+5. The difference is not larger than twice the typical variation between runs: **inconclusive**.
+6. Otherwise: **improved** or **regressed**.
+
+The typical variation is the median absolute deviation, which one unusual run cannot distort. The reason stands beside each verdict.
+
+## Conditions that must match
+
+URL, journey and its revision, browser version, device, network, CPU slowdown, cache, service workers, capture mode, window or headless, profile, locale and time zone, blocked requests, time limit, and the computer itself.
+
+If any of them differ, PULSE lists them and gives no verdict. Results from two computers are not comparable.
+
+## What changed
+
+Below the metrics:
+
+- **Resources** that were added, removed or changed. A build hash in a file name is ignored, so a rebuilt file counts as the same one.
+- **Functions** whose sampled self time changed by at least 5 ms (CPU mode).
+
+## History
+
+Choose a metric to see it across all sessions with the same settings as the selected one.

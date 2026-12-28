@@ -1,0 +1,26 @@
+## Which browser
+
+PULSE starts the installed Google Chrome, stable channel, through [Playwright](https://playwright.dev/). Each recording gets its own browser process, which is closed afterwards. Audits use a separate browser, so that they do not share a cache or login with recordings.
+
+## How it is controlled
+
+PULSE uses the Chrome DevTools Protocol, the same interface that Chrome DevTools uses. The connection is a pipe between the two processes. No debugging port is opened, so no other program or website can connect to the browser.
+
+## Isolation
+
+- Chrome runs with its sandbox on.
+- The profile is new for each recording, or a profile that PULSE owns if you [keep logins](/docs/recording-configurations#behind-a-login).
+- Your own Chrome profile, with its history, extensions and passwords, is never opened.
+- Certificate errors are not ignored.
+
+## What is added to the page
+
+A small script is injected before the page loads. It observes vitals, long tasks and layout shifts through the standard browser interfaces. What it sends is treated as untrusted input and checked, because the page could send data in its name.
+
+In measurements with CPU-bound work, Lightweight monitoring made no difference beyond the noise: a median of -1.1% over 15 pairs on one laptop. This does not include the save every five seconds or the heavier modes.
+
+## Limits
+
+- The main page is instrumented. Workers and frames of other origins that run in their own process are listed, but their CPU use, coverage and heap are not recorded.
+- Throttling applies to the main page only.
+- Mobile and tablet are emulated: viewport, pixel density, touch and user agent. The processor is still yours.

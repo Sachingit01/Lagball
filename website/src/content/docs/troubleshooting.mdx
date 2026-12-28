@@ -1,0 +1,43 @@
+## "Could not launch Chrome"
+
+Install the stable version of [Google Chrome](https://www.google.com/chrome/). PULSE does not download a browser and cannot use another one.
+
+## Chrome or PULSE fails with a sandbox error on Ubuntu
+
+Ubuntu restricts a feature that the sandbox needs. The Debian package installs a helper for this, so use the package rather than a copied folder. From source, set up an AppArmor profile or the `chrome-sandbox` helper as the Electron documentation describes. Do not turn the sandbox off.
+
+## Windows or macOS blocks the application
+
+The installers are not signed. [Installation](/docs/installation) describes how to continue. Compare the checksum with the one on the [downloads page](/downloads) first.
+
+## "Another PULSE is already using this data folder"
+
+Close the other window, or wait for the command line run to finish.
+
+## "The database is damaged"
+
+Move the named file away and copy the newest file from `backups` in the data folder to its place. See [data storage](/docs/data-storage#restore).
+
+## There is no INP
+
+INP needs an interaction. Click or type during the recording, or use a journey.
+
+## A session is marked as partial
+
+Something was lost or a step failed. The session lists the reason in **Sessions**. Often the page was closed during the recording, or a limit was reached.
+
+## A comparison is always inconclusive
+
+The list of conditions shows what differs. The usual reasons are a Chrome update, fewer than three runs, or a different capture mode. See [reproducible experiments](/docs/reproducible-experiments#when-the-result-is-inconclusive).
+
+## "The path must stay on the environment's origin"
+
+Add another environment for the other site.
+
+## Heap snapshots are refused
+
+Take them in Memory mode, while the recording runs. They are not possible while secrets are set, because a snapshot could contain them. Restart PULSE to clear the secrets.
+
+## Report a problem
+
+Open an [issue](https://github.com/Sachingit01/Pulse/issues) with the steps and versions.

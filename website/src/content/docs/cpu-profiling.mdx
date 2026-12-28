@@ -1,0 +1,21 @@
+Record in **CPU** mode to see which functions take time. Chrome notes the running function every 200 microseconds.
+
+<Shot name="flame-graph" alt="The aggregated flame graph of a CPU recording" />
+
+## Three views of the same samples
+
+| View | Answers |
+| --- | --- |
+| Bottom-up | Which function takes the most time, wherever it is called from |
+| Call tree | Which path through the code leads to it |
+| Flame graph | The shape of it all. The width is total time, not order |
+
+For the order of events, use the CPU track in the [timeline](/docs/timeline-and-tracing).
+
+## Self and total time
+
+**Self** is time in the function itself. **Total** includes everything it called. A function with a high total and a low self time only passes the work on, so look at what it calls.
+
+## Accuracy
+
+These are samples, not exact measurements. A function that runs for less than the interval can be missed. Other programs also matter: on hosted test machines, the profile put between 134 and 266 ms on a function that runs for 200 ms. Repeat the recording before you act on small differences.

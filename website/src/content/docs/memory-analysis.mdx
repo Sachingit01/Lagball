@@ -1,0 +1,39 @@
+Record in **Memory** mode to see what stays in the JavaScript heap.
+
+<Shot name="memory" alt="The Memory view with objects of one constructor and the path that keeps one of them alive" />
+
+## Take snapshots
+
+Press **Take heap snapshot** while the recording runs. The page pauses for a moment. **Force garbage collection first** removes what is no longer needed, which makes snapshots easier to compare.
+
+## Look for growth
+
+1. Bring the page to a state you can return to.
+2. Take a snapshot.
+3. Do the suspected action several times, for example open and close a dialog ten times.
+4. Return to the same state and take a second snapshot.
+5. Choose the first one under **Compare with earlier snapshot**.
+
+If the count of a constructor grows by the number of repetitions, look at it more closely.
+
+## Find out what keeps an object
+
+Choose a constructor, then an object. PULSE shows the shortest path from a root to the object. Usually one link in it surprises you: a listener, a cache, a closure.
+
+| Term | Meaning |
+| --- | --- |
+| Shallow size | The memory of the object itself |
+| Retained size | The memory that would be freed with it |
+| Detached node | An element that left the document, but is still referenced |
+
+<Note>
+Growth can be a cache that works as intended. PULSE shows it and what keeps it alive. It does not decide that something is a leak.
+</Note>
+
+## Allocations
+
+The last table estimates from samples which functions created the memory that was still in use at the end.
+
+## Limits
+
+A snapshot can be at most 256 MB. Snapshots contain any text the page had in memory, so they are refused while [secrets](/docs/user-journeys#secrets) are set, and they cannot be exported.

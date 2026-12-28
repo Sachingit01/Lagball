@@ -1,0 +1,26 @@
+**Reports** creates a file from the candidate sessions and, if there is one, the baseline.
+
+<Shot name="reports" alt="The Reports view with the format and the list of what the file contains" />
+
+| Format | For |
+| --- | --- |
+| HTML | Reading in any browser. One file, without scripts of the recorded page |
+| PDF | Sending to people who want a document |
+| JSON | Processing in other programs |
+| CSV | Spreadsheets |
+| HAR | Opening the requests in other tools |
+| PULSE archive | Handing complete sessions to somebody who uses PULSE |
+
+## Check before you share
+
+**Prepare file** shows what the file contains and what was left out before you save it. Nothing is uploaded.
+
+Raw traces, CPU profiles, Lighthouse reports and screenshots are left out unless you tick them. They are not redacted. Heap snapshots, cookies, bodies and captured source code cannot be exported.
+
+## Open an archive
+
+Choose the `.pulse` file under **Open an archive**. Its sessions are added to the current project with new ids, and existing data is not touched. An archive is checked before it is imported: its size, the file names in it, the format and a checksum for each entry.
+
+## Read a report
+
+A report states its limits: lab values from one computer, emulated devices, modelled Lighthouse values. Keep these lines when you quote from it.

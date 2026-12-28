@@ -1,0 +1,27 @@
+```text
+apps/
+  desktop/      the Electron application
+    src/main/       window and process handling
+    src/preload/    the bridge to the interface
+    src/renderer/   the interface
+  cli/          the command line tool
+packages/       the engine and its parts
+fixtures/       small web pages with known problems, for tests
+tests/          tests across packages, and of the packaged application
+scripts/        packaging and license notices
+docs/           decisions, limits, measurements
+website/        this website
+```
+
+## Where to change what
+
+| You want to | Look in |
+| --- | --- |
+| Add a command between interface and engine | `packages/contracts/src/commands.ts` |
+| Add a finding | `packages/analysis/src/findings.ts` |
+| Add a metric | `packages/contracts/src/metrics.ts` |
+| Change the database | `packages/storage/src/migrations.ts`, by appending |
+| Change a view | `apps/desktop/src/renderer/panels` |
+| Change a device or network preset | `packages/contracts/src/capture.ts` |
+
+[Architecture](/docs/architecture) explains what each package is responsible for.

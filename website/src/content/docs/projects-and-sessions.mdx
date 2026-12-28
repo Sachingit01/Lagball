@@ -1,0 +1,29 @@
+## Projects
+
+A project belongs to one site. It holds environments, sessions, journeys, budgets and, if you turn it on, a browser profile with saved logins. Deleting a project deletes all of these.
+
+## Environments
+
+An environment is a name and a base URL. The path of a recording must stay on that origin, so a recording cannot leave the site by mistake. Deleting an environment keeps the sessions recorded against it.
+
+## Sessions
+
+A session is one recording or one audit. It stores its data together with a manifest: the URL, all settings, the Chrome version, the operating system, processor and memory of the computer, how it was stopped, and anything that was lost.
+
+<Shot name="sessions" alt="The Sessions view with its table of recordings" />
+
+| State | Meaning |
+| --- | --- |
+| completed | The recording ended as planned |
+| failed | It was cut short, for example because the page crashed or a journey step failed. What was saved until then is kept |
+| cancelled | You discarded it. Its data is deleted |
+
+One recording runs at a time. During a recording, telemetry and requests are saved every five seconds, so a crash of PULSE loses at most the last few seconds of these. Traces, profiles and coverage exist only after the recording stops.
+
+## Labels, releases and pins
+
+- **Label:** free text to recognize a session.
+- **Release:** a version name or Git hash. The [command line](/docs/command-line) can select sessions by it.
+- **Pin as baseline:** offers the session as the baseline in Compare, and protects it from **Delete old sessions**.
+
+You can sort sessions by date, by release, or grouped by equal settings. The last one shows which of them can be compared.

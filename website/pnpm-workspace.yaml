@@ -1,0 +1,4 @@
+# Its own workspace root, so the site installs, builds and deploys without the desktop application.
+packages: []
+allowBuilds:
+  sharp: true

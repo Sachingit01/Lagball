@@ -106,7 +106,7 @@ the app itself: recording, audits, comparison and reports.
 The skipped test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the
 Windows and macOS apps by hand yet.
 
-[Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
+[Website and full documentation](website/README.md) · [Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
 [Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks.md) ·
 License: [Apache-2.0](LICENSE) ([third-party notices](THIRD-PARTY-NOTICES.md))
 

@@ -1,0 +1,33 @@
+A budget is a limit for one metric, with a warning level and a failure level.
+
+<Shot name="budgets" alt="The Budgets view with limits and their outcome for the selected sessions" />
+
+## Define a budget
+
+| Field | Meaning |
+| --- | --- |
+| Metric | Any [stored metric](/docs/performance-metrics), a named measure, or the bytes or number of selected resources |
+| Limit type | An absolute value, or the change against the baseline |
+| Warning, failure | The levels. The failure level must be at least as far out |
+| When the value is missing | Report as incomplete, or fail |
+
+A budget for resources can be limited to a type, such as Script, and to URLs that contain a text.
+
+## Outcomes
+
+| Outcome | Meaning |
+| --- | --- |
+| pass | The median is within both levels |
+| warn | Beyond the warning level |
+| fail | Beyond the failure level |
+| incomplete | Not measured in every run, a partial recording, or no baseline |
+
+Incomplete is not a pass. Otherwise a broken measurement would look like a success.
+
+## Choose limits
+
+PULSE offers examples, such as LCP up to 2.5 s. They are starting points. A limit close to the current value, checked on every build, prevents more regressions than an ambitious one that everybody ignores.
+
+## In CI
+
+The [command line](/docs/command-line) evaluates the same budgets and answers with an exit code.

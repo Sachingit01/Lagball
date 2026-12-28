@@ -1,0 +1,52 @@
+A journey is a list of steps that PULSE performs the same way every time. Use one to measure interactions, or to repeat a recording without clicking.
+
+<Shot name="journey-editor" alt="The journey editor with three steps: go to a path, click a button, check a text" />
+
+## Create one
+
+- **Record my actions** opens a browser and turns your clicks and typing into draft steps. Review them before you save.
+- **New journey** starts with an empty list.
+
+Then choose **Use for recording**. The **Record** button runs the journey until you switch it off.
+
+## Steps
+
+| Kind | Steps |
+| --- | --- |
+| Move | Go to a path, scroll, switch page |
+| Interact | Click, fill a field, press a key |
+| Wait | Until an element is visible, for a response |
+| Check | An element is visible, contains a text, the URL contains a text |
+| Capture | Screenshot, heap snapshot, start and stop a named measure |
+
+There is no step that runs custom code. A journey from somebody else can use the page, but it cannot run a program.
+
+## Finding elements
+
+Each step can have several locators, one per line, best first. PULSE uses the first that matches exactly one element.
+
+```text
+testid=checkout
+role=button :: Check out
+css=#checkout
+```
+
+Prefer roles, labels and test ids. CSS paths break when the layout changes.
+
+## Checks
+
+End with a check. Without one, a broken page can look fast. A failed step ends the recording, and the session is marked as failed.
+
+## Named measures
+
+Put **Start a named measure** and **Stop a named measure** around a part of the journey. Its duration can be compared and limited like any other metric.
+
+## Secrets
+
+Never type a password into a step. Under **Secrets**, set a name and a value, then let the fill step refer to the name.
+
+- Secrets stay in memory and are gone when PULSE closes.
+- They cannot be read back.
+- Their values are masked wherever PULSE stores text.
+
+A page can still show a secret on the screen, and a screenshot would contain it.

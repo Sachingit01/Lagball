@@ -1,0 +1,37 @@
+Every setting of **Recording setup**. The [command line](/docs/command-line) uses the names in the second column.
+
+| Setting | Name | Values | Default |
+| --- | --- | --- | --- |
+| Capture mode | `mode` | `lightweight`, `trace`, `cpu`, `rendering`, `memory`, `coverage` | `lightweight` |
+| Device | `device` | `desktop`, `laptop`, `mobile`, `tablet` | `desktop` |
+| Network | `network` | `none`, `fast4g`, `slow4g`, `slow3g`, `offline` | `none` |
+| Stop automatically after | `maxDurationSec` | 3 to 600 seconds | 60 |
+| Headless | `headless` | on, off | off |
+| Take screenshots | `screenshots` | on, off | off |
+| CPU slowdown | `cpuSlowdown` | 1 to 20 | 1 |
+| Cache | `cache` | `cold`, `warm` | `cold` |
+| Service workers | `serviceWorkers` | `allow`, `block` | `allow` |
+| Locale | `locale` | such as `en-US` | `en-US` |
+| Time zone | `timezone` | such as `Europe/Berlin` | `UTC` |
+| Block requests | `blockUrls` | up to 20 patterns, `*` allowed | none |
+| Keep logins | `persistProfile` | on, off | off |
+| Keep source text | `captureSource` | on, off. Coverage mode only | off |
+
+The command line records headless and for 15 seconds unless the configuration says otherwise.
+
+## Devices
+
+| Device | Viewport | Pixel density |
+| --- | --- | --- |
+| Desktop | 1366 x 768 | 1 |
+| Laptop | 1920 x 1080 | 1 |
+| Mobile, emulated | 412 x 915 | 2.625 |
+| Tablet, emulated | 820 x 1180 | 2 |
+
+## Cache
+
+**Cold** starts with an empty cache, like a first visit. **Warm** loads the page once before the recording starts, like a returning visit.
+
+## Screenshots
+
+At most 300 images per recording, and only when the page changes. They can show private content, so they are off by default and are not exported unless you choose to.

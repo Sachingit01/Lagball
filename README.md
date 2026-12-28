@@ -46,21 +46,47 @@ to "the fix worked".
 **Use another tool when** you need data from real visitors, other browsers than Chrome, or monitoring around the clock.
 PULSE does not do that: see [limitations](docs/limitations.md).
 
-## Get it
+## Install
 
-Install [Google Chrome](https://www.google.com/chrome/), then download PULSE from the
-[release page](https://github.com/Sachingit01/Pulse/releases/latest):
+You need [Google Chrome](https://www.google.com/chrome/). Download the file for your computer from the
+[release page](https://github.com/Sachingit01/Pulse/releases/latest).
 
-| System | File | Install |
-| --- | --- | --- |
-| Windows (x64) | `pulse-workstation_0.1.1_x64-setup.exe` | Open the file. PULSE is in the Start menu |
-| Mac with Apple silicon (M1 or later) | `pulse-workstation_0.1.1_arm64.dmg` | Open it and drag PULSE to Applications |
-| Mac with Intel | `pulse-workstation_0.1.1_x64.dmg` | Open it and drag PULSE to Applications |
-| Ubuntu (x64) | `pulse-workstation_0.1.1_amd64.deb` | `sudo apt install ./pulse-workstation_0.1.1_amd64.deb` |
+The installers are not signed, so Windows and macOS warn you the first time. The steps past that warning are the usual
+ones for unsigned apps; we have not tried them by hand yet.
 
-The installers are not signed, so Windows and macOS warn before the first start.
-On Windows choose **More info**, then **Run anyway**. On a Mac open PULSE once, then go to
-**System Settings > Privacy & Security** and choose **Open Anyway**.
+### Windows (x64)
+
+1. Download `pulse-workstation_0.1.1_x64-setup.exe`.
+2. Open the file. If Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**.
+3. Open **PULSE** from the Start menu. No administrator rights are needed.
+
+To remove it: **Settings > Apps > Installed apps**, then uninstall PULSE.
+
+### macOS
+
+1. Check your processor: **Apple menu > About This Mac**.
+   - Apple M1 or later: download `pulse-workstation_0.1.1_arm64.dmg`.
+   - Intel: download `pulse-workstation_0.1.1_x64.dmg`.
+2. Open the file and drag **PULSE** to **Applications**.
+3. Open PULSE from Applications. macOS blocks it the first time.
+4. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+
+To remove it: move PULSE from Applications to the Trash.
+
+### Ubuntu (x64)
+
+1. Download `pulse-workstation_0.1.1_amd64.deb`.
+2. Open a terminal in the download folder and run:
+
+   ```sh
+   sudo apt install ./pulse-workstation_0.1.1_amd64.deb
+   ```
+
+3. Open **PULSE** from the app menu, or run `pulse-workstation`.
+
+To remove it: `sudo apt remove pulse-workstation`.
+
+Removing PULSE on any system keeps your recordings.
 
 ## Is it tested?
 

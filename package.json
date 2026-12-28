@@ -17,7 +17,9 @@
     "bench": "vitest run --config vitest.perf.config.ts",
     "build:cli": "pnpm --filter @pulse/cli build",
     "notices": "node scripts/notices.mjs",
-    "deb": "node scripts/deb.mjs"
+    "deb": "node scripts/deb.mjs",
+    "dmg": "node scripts/dmg.mjs",
+    "setup:windows": "pnpm --filter @pulse/desktop make:windows"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

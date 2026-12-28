@@ -1,12 +1,12 @@
 // Drives the packaged desktop app against the controlled fixture.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron, type ElectronApplication, type Page } from "playwright";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { startFixture } from "../fixtures/site.ts";
+import { packagedApp, processesUsing, REMOVE } from "./platform.ts";
 
-const executablePath = join(import.meta.dirname, "../apps/desktop/out/PULSE-linux-x64/pulse");
 const data = mkdtempSync(join(tmpdir(), "pulse-desktop-"));
 const shots = process.env.PULSE_SCREENSHOTS;
 const errors: string[] = [];
@@ -16,7 +16,7 @@ let fixture: Awaited<ReturnType<typeof startFixture>>;
 
 async function launch() {
   app = await _electron.launch({
-    executablePath,
+    executablePath: packagedApp,
     env: { ...process.env, PULSE_DATA_DIR: data } as Record<string, string>,
     chromiumSandbox: true,
   });
@@ -47,7 +47,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close();
   await fixture.close();
-  rmSync(data, { recursive: true, force: true });
+  rmSync(data, REMOVE);
 });
 
 test("renderer is isolated and rejects invalid commands", async () => {
@@ -195,16 +195,6 @@ test("palette, theme, shortcuts and layout persistence", async () => {
   expect(errors).toEqual([]);
 });
 
-const processesUsing = (needle: string) =>
-  readdirSync("/proc").filter((pid) => {
-    if (!/^\d+$/.test(pid)) return false;
-    try {
-      return readFileSync(`/proc/${pid}/cmdline`, "utf8").includes(needle);
-    } catch {
-      return false; // exited mid-scan
-    }
-  });
-
 test("a crashed engine is restarted and closing leaves no processes", async () => {
   await nav("Recording setup");
   await panel("Recording setup").getByLabel("Headless").check();
@@ -277,5 +267,5 @@ test("the data folder can be changed only to an empty or PULSE folder", async ()
   await launch();
   await nav("Projects"); // the restored layout may show another tab
   await panel("Projects").getByRole("cell", { name: fixture.url }).waitFor();
-  rmSync(fresh, { recursive: true, force: true });
+  rmSync(fresh, REMOVE);
 });

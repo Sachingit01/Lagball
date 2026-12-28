@@ -4,8 +4,8 @@
   Windows Server 2025 x64, macOS 15 Apple silicon and macOS 15 Intel. Nobody has used the Windows and macOS apps by hand
   yet. Windows 10 and 11, Windows on ARM and other macOS versions were not tested.
 - **Installers:** none is signed, so Windows and macOS warn before the first start, and there is no automatic update.
-  These warnings were not tested. Installing and removing the Debian package with `apt` was not tested; its contents
-  were checked and the unpacked app was started. On Windows, removing PULSE while it is still ending can leave files.
+  These warnings were not tested. The Debian package was installed, started and removed with `apt` on Ubuntu 24.04.
+  On Windows, removing PULSE while it is still ending can leave files.
 - **Timing on busy computers:** other programs change measured times. On the hosted machines, the CPU profile put
   between 134 and 266 ms on a function that runs for 200 ms.
 - **Browser:** no managed browser download, no other browser engines, no custom browser path.

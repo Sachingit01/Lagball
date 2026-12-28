@@ -71,7 +71,7 @@ describe("recording", () => {
     expect(Object.keys(vitals).sort()).toEqual(["CLS", "FCP", "LCP", "TTFB"]); // no interaction, so no INP
     expect(vitals.LCP).toBeGreaterThanOrEqual(300);
     expect(telemetry?.marks.some((m) => m.kind === "longtask" && m.durationUs >= 190_000)).toBe(true);
-    expect(telemetry?.marks.every((m) => m.t > -50_000 && m.t < 6_000_000)).toBe(true);
+    expect(telemetry?.marks.every((m) => m.t > -1_000 && m.t < 6_000_000)).toBe(true);
     expect(new Set(telemetry?.samples.map((s) => s.name))).toEqual(
       new Set(["js-heap-used", "dom-nodes", "task-occupancy", "raf-cadence"]),
     );
@@ -159,20 +159,21 @@ describe("recording", () => {
     // Reconcile long tasks with the DevTools trace engine on the same file.
     const raw = JSON.parse(readFileSync(join(dir, "artifacts", id, "trace.json"), "utf8"));
     const { parsedTrace } = await analyzeEvents(raw.traceEvents);
-    // They also report the browser itself and renderers without a page, so compare the process that ran the page.
-    const pages = new Set<number>(
+    // They also report other processes and threads, so compare the thread that ran the page's scripts.
+    const thread = (e: { pid: number; tid: number }) => `${e.pid}/${e.tid}`;
+    const pages = new Set<string>(
       raw.traceEvents
         .filter((e: { name: string; args?: object }) => {
           return e.name === "EvaluateScript" && JSON.stringify(e.args).includes(fixture.url);
         })
-        .map((e: { pid: number }) => e.pid),
+        .map(thread),
     );
     expect(pages.size).toBe(1);
     // What ended before the recording started is not shown by PULSE.
     const { startSeconds } = JSON.parse(readFileSync(join(dir, "artifacts", id, "manifest.json"), "utf8"));
     const onClock = (us: number) => us / 1000 - startSeconds * 1000;
     const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? [])
-      .filter((e) => pages.has(e.pid) && onClock(e.ts + e.dur) >= 0)
+      .filter((e) => pages.has(thread(e)) && onClock(e.ts + e.dur) >= 0)
       .map((e) => [Math.round(onClock(e.ts)), Math.round(e.dur / 1000)]);
     const ours = view?.longTasks.map((t) => [Math.round(t.startMs), Math.round(t.durationMs)]);
     expect(theirs.sort(([a = 0], [b = 0]) => a - b)).toEqual(ours);

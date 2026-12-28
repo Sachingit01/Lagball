@@ -15,6 +15,8 @@ import { z } from "zod";
 import { monotonicSeconds } from "./clock.ts";
 import { probeScript } from "./probe.ts";
 
+/** Chrome rounds performance.now() to this step in pages that are not cross-origin isolated. */
+const PAGE_CLOCK_STEP_US = 100;
 const LIMITS = { samples: 50_000, marks: 10_000, console: 2_000 };
 
 // The page can call the binding itself, so every batch is untrusted input.
@@ -73,12 +75,12 @@ export async function createTelemetryCollector(context: BrowserContext, page: Pa
     (live[key] as Telemetry[K][number][]).push(item);
   }
 
-  /** Offset (monotonic seconds at performance.now() = 0) for one document. */
+  /** Monotonic seconds at performance.now() = 0 for the current document. Read, not measured, so a busy page is no problem. */
   async function anchor(): Promise<number> {
-    const clock = await monotonicSeconds(cdp);
-    const now = await page.evaluate(() => performance.now());
-    data.clockUncertaintyUs = Math.max(data.clockUncertaintyUs, Math.round(clock.uncertaintySec * 1e6));
-    return clock.seconds - now / 1000;
+    const navigationStart = (await monotonicSeconds(cdp)).values.get("NavigationStart");
+    if (!navigationStart) throw new Error("Performance.getMetrics returned no NavigationStart");
+    data.clockUncertaintyUs = PAGE_CLOCK_STEP_US;
+    return navigationStart;
   }
 
   async function ingest(raw: unknown): Promise<void> {

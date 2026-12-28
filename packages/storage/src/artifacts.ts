@@ -1,8 +1,8 @@
 // Raw artifacts live on disk; SQLite keeps name, size and checksum.
 
 import { createHash } from "node:crypto";
-import { renameSync } from "node:fs";
-import { type FileHandle, mkdir, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readFileSync, renameSync } from "node:fs";
+import { type FileHandle, mkdir, open, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Id, PulseError } from "@pulse/contracts";
 import { and, eq } from "drizzle-orm";
@@ -89,15 +89,12 @@ export function artifactStore(db: Db, root: string) {
       return bytes;
     },
     async read(sessionId: string, name: string): Promise<Buffer> {
-      for (;;) {
-        const record = row(sessionId, name);
-        if (!record) throw new PulseError("not_found", `Session has no ${name}`);
-        const [read] = await Promise.allSettled([readFile(path(sessionId, name))]);
-        if (read.status === "fulfilled" && sha256(read.value) === record.sha256) return read.value;
-        // A running recording may have replaced or deleted the file meanwhile. Then the new record counts.
-        if (row(sessionId, name)?.sha256 !== record.sha256) continue;
-        throw read.status === "rejected" ? read.reason : new PulseError("storage", `Checksum mismatch for ${name}`);
-      }
+      const record = row(sessionId, name);
+      if (!record) throw new PulseError("not_found", `Session has no ${name}`);
+      // Synchronous like publish: a running recording cannot replace the file halfway, which Windows would refuse.
+      const data = readFileSync(path(sessionId, name));
+      if (sha256(data) !== record.sha256) throw new PulseError("storage", `Checksum mismatch for ${name}`);
+      return data;
     },
     async deleteSession(sessionId: string): Promise<void> {
       // The list goes first, so nobody is pointed to a file that is about to disappear.

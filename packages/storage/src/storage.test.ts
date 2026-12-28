@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { PulseError } from "@pulse/contracts";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -153,9 +154,7 @@ describe("storage", () => {
     await store.write(id, "manifest.json", "{}");
     rmSync(join(dir, "artifacts", id, "manifest.json"));
     await expect(store.read(id, "manifest.json")).rejects.toThrow("ENOENT");
-    const reading = store.read(id, "manifest.json");
     const deleting = store.deleteSession(id);
-    await expect(reading).rejects.toMatchObject({ code: "not_found" });
     await expect(store.read(id, "manifest.json")).rejects.toMatchObject({ code: "not_found" });
     await deleting;
   });
@@ -175,7 +174,10 @@ describe("storage", () => {
       writing = false;
     };
     const read = async () => {
-      while (writing) expect(Number(await store.read(id, "manifest.json"))).toBeGreaterThanOrEqual(0);
+      while (writing) {
+        expect(Number(await store.read(id, "manifest.json"))).toBeGreaterThanOrEqual(0);
+        await nextTurn();
+      }
     };
     await Promise.all([write(), read(), read(), read()]);
     expect((await store.read(id, "manifest.json")).toString()).toBe("200");

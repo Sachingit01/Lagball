@@ -170,7 +170,12 @@ test("when files cannot be written, the session ends as failed and the next one 
 test.each(["while loading", "after loading"])(
   "a page that crashes %s ends the recording with its reason",
   async (when) => {
-    const { id } = await t.call("sessions.start", { ...t.at("/stable"), label: "", config: t.config() });
+    // Long enough to list the processes, which takes seconds on Windows.
+    const { id } = await t.call("sessions.start", {
+      ...t.at("/stable"),
+      label: "",
+      config: t.config({ maxDurationSec: 60 }),
+    });
     await t.wait(async () => (await t.call("sessions.get", { id })).session.state === "recording");
     if (when === "after loading") await t.wait(async () => hasRequests(t.events, id));
     const renderers = descendants("--type=renderer");

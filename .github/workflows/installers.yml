@@ -1,0 +1,54 @@
+# Builds and tests the Windows and macOS installers. Started by hand only, because it uses paid minutes in a
+# private repository. Nothing is published: the files are kept as artifacts of the run.
+name: Installers
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: installers
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, runner: windows-2025, make: "setup:windows" }
+          - { name: macos-arm64, runner: macos-15, make: dmg }
+          - { name: macos-x64, runner: macos-15-intel, make: dmg }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package
+      - run: pnpm ${{ matrix.make }}
+      - name: Collect the installer
+        run: |
+          mkdir -p dist
+          if [ "$RUNNER_OS" = Windows ]; then cp apps/desktop/out/make/squirrel.windows/x64/*-setup.exe dist/; fi
+          ls -la dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ matrix.name }}
+          path: dist/pulse-workstation_*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Test the installer and the packaged app
+        run: pnpm e2e
+        env:
+          PULSE_INSTALL_TEST: "1"
+      - name: Test the engine and the command line tool
+        if: ${{ !cancelled() }}
+        run: pnpm test

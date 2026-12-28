@@ -1,60 +1,75 @@
 # PULSE
 
-Local-first desktop web performance workstation: record a page in real Chrome, inspect network, CPU, rendering,
-memory and coverage, repeat it as a journey, compare releases, check budgets and export reports.
-No server and no account. Nothing is uploaded.
+**Find out why your website is slow, and prove that your fix made it faster.**
 
-Tested platform: Ubuntu x64 with Google Chrome 159. Windows and macOS are not tested and not supported.
-License: [Apache-2.0](LICENSE). Third-party software: [notices](THIRD-PARTY-NOTICES.md).
+PULSE is a desktop app that records your page in real Google Chrome, shows what slows it down, and compares
+before and after. It runs on your computer: no account, no server, nothing uploaded.
 
-![Comparison of an experiment on a labeled test fixture](docs/screenshots/compare.png)
+![PULSE listing problems found in a recording of a test page](docs/screenshots/findings.png)
 
-## Install and run
+| You ask | PULSE shows |
+| --- | --- |
+| What is wrong with this page? | Findings with evidence, a suggested fix and how to retest |
+| Why does it load slowly? | Web Vitals, network waterfall, timeline, CPU profile, Lighthouse and accessibility audits |
+| Why does it stutter, jump or grow in memory? | Slow frames, layout shifts, heap snapshots, unused code |
+| Did the new release get worse? | Repeated runs, median comparison and performance budgets |
+| How do I share it? | HTML, PDF, JSON, CSV and HAR reports |
+
+**How it works:** add your site's address → press **Record** and use the page → read **Findings**.
+
+Made for web developers and testers. Test only sites you are allowed to test.
+
+## Get it
+
+| System | Status |
+| --- | --- |
+| Ubuntu (x64) | [Download the `.deb`](https://github.com/Sachingit01/Pulse/releases) and run `sudo apt install ./pulse-workstation_0.1.0_amd64.deb` |
+| Windows, macOS | Not available yet |
+
+You also need Google Chrome installed. The package is not signed.
+
+[Use cases](docs/use-cases.md) · [Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
+[Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks.md) ·
+License: [Apache-2.0](LICENSE) ([third-party notices](THIRD-PARTY-NOTICES.md))
+
+---
+
+<details>
+<summary><strong>Build from source</strong></summary>
+
+Needs Node 24, pnpm 11.9 and Google Chrome.
 
 | Goal | Command |
 | --- | --- |
-| Install dependencies (Node 24, pnpm 11.9, Google Chrome) | `pnpm install` |
+| Install dependencies | `pnpm install` |
 | Start from source | `pnpm dev` |
 | Build the app | `pnpm package`, then `apps/desktop/out/PULSE-linux-x64/pulse` |
 | Build the Debian package | `pnpm package && pnpm deb`, result in `dist/` with `SHA256SUMS` |
-| Install that package | `sudo apt install ./dist/pulse-workstation_0.1.0_amd64.deb`, then `pulse-workstation` |
-| Remove it (recordings stay in `~/.config/PULSE`) | `sudo apt remove pulse-workstation` |
 | Build the command line tool | `pnpm build:cli`, then `node apps/cli/dist/pulse.mjs --help` |
-
-The package is not signed.
-
-## First recording
-
-1. Projects: create a project and an environment with the base URL of a site you are authorized to test.
-2. Recording setup: choose device, network, CPU slowdown and capture mode. Press Record, use the page, press Stop.
-3. Read Findings, Network, Timeline and the other panels. Select a time range to see all evidence for it.
-4. Experiments: repeat the recording, or change one setting and compare both sides.
-5. Budgets and Reports: set limits, export HTML, PDF, JSON, CSV, HAR or a `.pulse` archive.
-
-More: [use cases](docs/use-cases.md), [command line](docs/cli.md), [architecture](docs/architecture.md),
-[limitations](docs/limitations.md), [benchmarks](docs/benchmarks.md), [security](SECURITY.md).
-
-## Development
-
-| Command | What it does |
-| --- | --- |
-| `pnpm test` | Unit tests, real-Chrome engine tests and command line tests |
-| `pnpm typecheck` / `pnpm lint` | TypeScript and Biome. Tests are checked with `node_modules/.bin/tsc -p tests` |
-| `pnpm e2e` | Drives the packaged app and the package (run `pnpm package && pnpm deb` first) |
-| `pnpm bench` | Measurements on generated stress data (needs `pnpm package`) |
-| `pnpm notices` | Regenerates `THIRD-PARTY-NOTICES.md` |
+| Unit, engine and command line tests | `pnpm test` |
+| TypeScript and lint | `pnpm typecheck`, `pnpm lint`. Tests are checked with `node_modules/.bin/tsc -p tests` |
+| Packaged app tests | `pnpm e2e` (run `pnpm package && pnpm deb` first) |
+| Measurements on generated data | `pnpm bench` (needs `pnpm package`) |
+| Regenerate third-party notices | `pnpm notices` |
 
 `PULSE_SITE_URL=https://... pnpm bench tests/site.perf.ts` records a site you are authorized to test.
 `PULSE_SCREENSHOTS=$PWD/docs/screenshots pnpm e2e` refreshes the screenshots from the running app.
 
-## Data
+</details>
+
+<details>
+<summary><strong>Your data</strong></summary>
 
 Stored in `~/.config/PULSE/data`. "Change data folder" in the command palette (Ctrl+K) picks another one;
 existing data is not moved. `PULSE_DATA_DIR` overrides the user data folder. One PULSE at a time can use a folder.
-Artifacts (traces, profiles, heap snapshots, screenshots, raw Lighthouse reports) are not redacted: treat them as
-sensitive. Settings and storage shows the disk usage, deletes old sessions and backs up the database.
+Traces, profiles, heap snapshots, screenshots and raw Lighthouse reports are not redacted: treat them as sensitive.
+Settings and storage shows the disk usage, deletes old sessions and backs up the database.
+`sudo apt remove pulse-workstation` removes the app and keeps your recordings.
 
-## Troubleshooting
+</details>
+
+<details>
+<summary><strong>Troubleshooting</strong></summary>
 
 - "Could not launch Chrome": install Google Chrome stable. PULSE does not download a browser.
 - Chrome or Electron fails to start with a sandbox error: on Ubuntu, unprivileged user namespaces are
@@ -63,3 +78,5 @@ sensitive. Settings and storage shows the disk usage, deletes old sessions and b
 - "Another PULSE is already using this data folder": close the other window or command line run.
 - "The database is damaged": move the named file away and copy the newest file of `data/backups` to its place.
 - `pnpm install` appears to hang without a terminal: it is waiting at a prompt. Run `CI=true pnpm install`.
+
+</details>

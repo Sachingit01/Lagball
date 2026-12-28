@@ -7,12 +7,12 @@ allowBuilds:
   electron: true
   better-sqlite3: false # ships N-API prebuilds; no compile
   esbuild: true
-  electron-winstaller: false
+  electron-winstaller: true # picks the 7-Zip that the Windows installer needs
 networkConcurrency: 4
 fetchTimeout: 600000
 fetchRetries: 8
-# Linux x64 glibc is the only target until Phase 12 adds others.
+# Each installer is built on its own operating system, so only the packages of this computer are needed.
 supportedArchitectures:
-  os: [linux]
-  cpu: [x64]
-  libc: [glibc]
+  os: [current]
+  cpu: [current]
+  libc: [current]

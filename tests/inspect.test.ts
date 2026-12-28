@@ -1,11 +1,12 @@
 // Rendering, memory, coverage and resource labs against real Chrome and pages with known defects.
-import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { COVERAGE_CSS, COVERAGE_JS } from "../fixtures/lab.ts";
 import { labEngine } from "./lab-engine.ts";
+import { descendants } from "./platform.ts";
 
 let t: Awaited<ReturnType<typeof labEngine>>;
 beforeAll(async () => {
@@ -158,35 +159,13 @@ test("a snapshot cut off by cancelling leaves nothing behind, and other modes re
 test("when files cannot be written, the session ends as failed and the next one works", async () => {
   const { id } = await t.call("sessions.start", { ...t.at("/stable"), label: "", config: t.config() });
   await t.wait(async () => (await t.call("sessions.get", { id })).session.state === "recording");
-  // Stands in for a full disk: the folder of this session becomes unwritable.
+  // Stands in for a full disk on every system: a folder is in the way of the file to be written.
   const folder = join(t.dir, "artifacts", id);
   await t.wait(async () => existsSync(join(folder, "manifest.json")));
-  chmodSync(folder, 0o500);
+  mkdirSync(join(folder, "manifest.json.tmp"));
   expect((await t.settled(id)).state).toBe("failed");
-  chmodSync(folder, 0o700);
   expect((await t.record("/stable")).state).toBe("completed");
 });
-
-/** Processes below this test, found by a part of their command line. */
-function descendants(match: string): number[] {
-  const parents = new Map<number, number>();
-  for (const pid of readdirSync("/proc").filter((p) => /^\d+$/.test(p))) {
-    try {
-      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-      parents.set(Number(pid), Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]));
-    } catch {
-      // It ended while the list was read.
-    }
-  }
-  const mine = (pid: number | undefined): boolean => !!pid && (pid === process.pid || mine(parents.get(pid)));
-  return [...parents.keys()].filter((pid) => {
-    try {
-      return pid !== process.pid && mine(pid) && readFileSync(`/proc/${pid}/cmdline`, "utf8").includes(match);
-    } catch {
-      return false;
-    }
-  });
-}
 
 test("a crashed page ends the recording with its reason and keeps what was measured", async () => {
   const { id } = await t.call("sessions.start", { ...t.at("/stable"), label: "", config: t.config() });

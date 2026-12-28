@@ -142,6 +142,24 @@ describe("storage", () => {
     lockFolder(path).release();
   });
 
+  test("reading while the session is deleted says not found, a lost file is an error", async () => {
+    const store = artifactStore(db, join(dir, "artifacts"));
+    const { id } = sessionRepository(db).create({
+      projectId: project().id,
+      environmentId: null,
+      label: "",
+      kind: "recording",
+    });
+    await store.write(id, "manifest.json", "{}");
+    rmSync(join(dir, "artifacts", id, "manifest.json"));
+    await expect(store.read(id, "manifest.json")).rejects.toThrow("ENOENT");
+    const reading = store.read(id, "manifest.json");
+    const deleting = store.deleteSession(id);
+    await expect(reading).rejects.toMatchObject({ code: "not_found" });
+    await expect(store.read(id, "manifest.json")).rejects.toMatchObject({ code: "not_found" });
+    await deleting;
+  });
+
   test("a stream over its limit, or one that fails, leaves no file", async () => {
     const store = artifactStore(db, join(dir, "artifacts"));
     const { id } = sessionRepository(db).create({

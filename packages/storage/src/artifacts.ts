@@ -87,15 +87,20 @@ export function artifactStore(db: Db, root: string) {
       return bytes;
     },
     async read(sessionId: string, name: string): Promise<Buffer> {
+      const missing = () => new PulseError("not_found", `Session has no ${name}`);
       const record = row(sessionId, name);
-      if (!record) throw new PulseError("not_found", `Session has no ${name}`);
-      const data = await readFile(path(sessionId, name));
+      if (!record) throw missing();
+      const data = await readFile(path(sessionId, name)).catch((error) => {
+        // Deleted while it was being opened. A listed file that is not there stays an error.
+        throw row(sessionId, name) ? error : missing();
+      });
       if (sha256(data) !== record.sha256) throw new PulseError("storage", `Checksum mismatch for ${name}`);
       return data;
     },
     async deleteSession(sessionId: string): Promise<void> {
-      await rm(dir(sessionId), { recursive: true, force: true });
+      // The list goes first, so nobody is pointed to a file that is about to disappear.
       db.delete(artifacts).where(eq(artifacts.sessionId, sessionId)).run();
+      await rm(dir(sessionId), { recursive: true, force: true });
     },
     /** Crash recovery: drop temp files and folders whose session no longer exists. */
     async reconcile(): Promise<void> {

@@ -207,7 +207,23 @@ test("a crashed engine is restarted and closing leaves no processes", async () =
   await expect.poll(() => started().length).toBeGreaterThan(0);
   const health = () =>
     page.evaluate(() => window.pulse.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }));
-  await page.waitForTimeout(7_000); // longer than the checkpoint interval
+  // Wait for a periodic save that holds measurements. How soon that is depends on the computer.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const ask = async (command: string, input: object) => {
+            const reply = await window.pulse.request({ requestId: crypto.randomUUID(), command, input } as never);
+            return (reply.ok ? reply.output : null) as never;
+          };
+          const [project] = (await ask("projects.list", {})) as { id: string }[];
+          const [newest] = (await ask("sessions.list", { projectId: project?.id })) as { id: string }[];
+          const saved = (await ask("telemetry.get", { sessionId: newest?.id })) as { samples: unknown[] } | null;
+          return saved?.samples.length ?? 0;
+        }),
+      { timeout: 40_000 },
+    )
+    .toBeGreaterThan(0);
   const first = await health();
   const pid = first.ok ? (first.output as { pid: number }).pid : 0;
   process.kill(pid, "SIGKILL");

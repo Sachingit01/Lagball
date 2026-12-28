@@ -23,9 +23,11 @@ setTimeout(() => ${BLOCKING_FN}(${LONG_TASK_MS}), 100);
 setTimeout(() => { banner.style.height = "80px"; banner.textContent = "late banner"; }, 600);
 work.addEventListener("click", () => { ${BLOCKING_FN}(120); out.textContent = "done"; });
 console.warn("fixture password=hunter2 loaded");
-const t0 = performance.now(); for (let i = 0; i < 3e6; i++) Math.sqrt(i);
+// The fastest of several rounds, so that a busy computer does not look like a slow one.
+let loop = Infinity;
+for (let round = 0; round < 5; round++) { const t0 = performance.now(); for (let i = 0; i < 3e6; i++) Math.sqrt(i); loop = Math.min(loop, performance.now() - t0); }
 console.log("fixture-env " + [document.documentElement.clientWidth, devicePixelRatio, /Mobile/.test(navigator.userAgent), navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.onLine].join(" "));
-console.log("fixture-loop " + Math.round(performance.now() - t0));
+console.log("fixture-loop " + loop.toFixed(1));
 console.log("fixture-visit " + (document.cookie.includes("seen=1") ? "returning" : "first"));
 document.cookie = "seen=1; max-age=600";
 // Bodies are consumed, otherwise Chrome never reports loadingFinished for these requests.

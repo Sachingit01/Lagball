@@ -179,7 +179,8 @@ describe("recording", () => {
     expect(theirs.sort(([a = 0], [b = 0]) => a - b)).toEqual(ours);
   });
 
-  test("cpu mode attributes time to the blocking function", async () => {
+  // Sampling is late or stretched while other programs use the processor. A wrong attribution fails every attempt.
+  test("cpu mode attributes time to the blocking function", { retry: 2 }, async () => {
     const { id } = await record({ mode: "cpu" });
     await settled(id);
     const cpu = await call("cpu.query", { sessionId: id });

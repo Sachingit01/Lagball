@@ -2,8 +2,13 @@
 
 **Find out why your website is slow, and prove that your fix made it faster.**
 
-PULSE is a desktop app that records your page in real Google Chrome, shows what slows it down, and compares
-before and after. It runs on your computer: no account, no server, nothing uploaded.
+## What is PULSE?
+
+PULSE is a desktop app for Windows, macOS and Linux that tests how fast and smooth a website is. It opens your page in
+real Google Chrome, records what happens while it loads and while you use it, and explains what slows it down.
+After you change something, it records again and shows whether the change helped.
+
+It runs on your computer: no account, no server, and no recording is uploaded.
 
 ![PULSE listing problems found in a recording of a test page](docs/screenshots/findings.png)
 
@@ -17,18 +22,63 @@ before and after. It runs on your computer: no account, no server, nothing uploa
 
 **How it works:** add your site's address → press **Record** and use the page → read **Findings**.
 
-Made for web developers and testers. Test only sites you are allowed to test.
+## Why is it useful?
+
+- **Developers** see which script, image or request causes a problem, with the evidence next to it.
+- **Testers and teams** compare releases with several runs each, so one lucky or unlucky run does not decide.
+- **Agencies and freelancers** can hand over a before and after report as PDF or HTML.
+- **Unfinished sites** can be tested before they go online, for example `http://localhost:3000`.
+
+Examples: [use cases](docs/use-cases.md). Test only sites you are allowed to test.
+
+## How is it different?
+
+Good free tools exist, and PULSE uses Lighthouse itself. What it adds is one place for the whole way from "it is slow"
+to "the fix worked".
+
+| Tool | Made for | What PULSE does differently |
+| --- | --- | --- |
+| [Chrome DevTools Performance](https://developer.chrome.com/docs/devtools/performance/overview) | Recording and analyzing CPU profiles in the browser | Keeps a history of recordings, repeats runs, and compares groups of them by their median |
+| [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) | Auditing a URL and creating a report | Includes that audit, and also records clicks, journeys, memory and rendering |
+| [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/getting-started.md) | Running Lighthouse on every commit and failing the build | Adds a desktop app to look into the cause. Its command line tool also has exit codes for builds |
+| [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about) | Lab data from Google's servers, plus data from real Chrome users | Tests on your own computer. It has **no** data from real users |
+
+**Use another tool when** you need data from real visitors, other browsers than Chrome, or monitoring around the clock.
+PULSE does not do that: see [limitations](docs/limitations.md).
 
 ## Get it
 
-| System | Status |
-| --- | --- |
-| Ubuntu (x64) | [Download the `.deb`](https://github.com/Sachingit01/Pulse/releases) and run `sudo apt install ./pulse-workstation_0.1.0_amd64.deb` |
-| Windows (x64), macOS (Apple silicon and Intel) | Installers are built and tested, download follows with the next release |
+Install [Google Chrome](https://www.google.com/chrome/), then download PULSE from the
+[release page](https://github.com/Sachingit01/Pulse/releases/latest):
 
-You also need Google Chrome installed. The package is not signed.
+| System | File | Install |
+| --- | --- | --- |
+| Windows (x64) | `pulse-workstation_0.1.1_x64-setup.exe` | Open the file. PULSE is in the Start menu |
+| Mac with Apple silicon (M1 or later) | `pulse-workstation_0.1.1_arm64.dmg` | Open it and drag PULSE to Applications |
+| Mac with Intel | `pulse-workstation_0.1.1_x64.dmg` | Open it and drag PULSE to Applications |
+| Ubuntu (x64) | `pulse-workstation_0.1.1_amd64.deb` | `sudo apt install ./pulse-workstation_0.1.1_amd64.deb` |
 
-[Use cases](docs/use-cases.md) · [Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
+The installers are not signed, so Windows and macOS warn before the first start.
+On Windows choose **More info**, then **Run anyway**. On a Mac open PULSE once, then go to
+**System Settings > Privacy & Security** and choose **Open Anyway**.
+
+## Is it tested?
+
+Version 0.1.1 passed on GitHub Actions on 2026-12-28. Automated tests installed PULSE from each installer (on macOS:
+copied it from the disk image), started it, stored a project and found it again. On Windows and macOS they then used
+the app itself: recording, audits, comparison and reports.
+
+| System | Installer and app tests | Engine and command line tests | Run |
+| --- | --- | --- | --- |
+| Windows Server 2025 (x64) | ✅ 14 passed | ✅ 117 passed, 1 skipped | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52352765958) |
+| macOS 15 (Apple silicon) | ✅ 14 passed | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52352765958) |
+| macOS 15 (Intel) | ✅ 14 passed | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52352765958) |
+| Ubuntu 24.04 (x64) | ✅ Installed, started and removed with `apt` | Not run on GitHub. ✅ 118 passed on a developer's Linux computer | [Release draft](https://github.com/Sachingit01/Pulse/actions/runs/52357680843) |
+
+The skipped test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the
+Windows and macOS apps by hand yet.
+
+[Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
 [Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks.md) ·
 License: [Apache-2.0](LICENSE) ([third-party notices](THIRD-PARTY-NOTICES.md))
 
@@ -67,7 +117,8 @@ Stored in `~/.config/PULSE/data` on Linux, `%APPDATA%\PULSE\data` on Windows and
 existing data is not moved. `PULSE_DATA_DIR` overrides the user data folder. One PULSE at a time can use a folder.
 Traces, profiles, heap snapshots, screenshots and raw Lighthouse reports are not redacted: treat them as sensitive.
 Settings and storage shows the disk usage, deletes old sessions and backs up the database.
-`sudo apt remove pulse-workstation` removes the app and keeps your recordings.
+To remove the app and keep your recordings: `sudo apt remove pulse-workstation` on Ubuntu, "Installed apps" in the
+Windows settings, or move PULSE from Applications to the Trash on a Mac.
 
 </details>
 

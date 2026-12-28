@@ -1,0 +1,37 @@
+**Timeline** puts vitals, main thread, network and CPU on one clock.
+
+<Shot name="timeline-cpu" alt="The timeline of a CPU recording with vitals, a long task in red, requests and sampled functions" />
+
+## Which mode to use
+
+| Track | Mode |
+| --- | --- |
+| Vitals, network, long tasks | Every mode |
+| Main: tasks, scripting, style, layout, paint | Trace or Rendering |
+| CPU: a chronological flame chart | CPU |
+
+## Move around
+
+- Scroll to zoom at the pointer, or use the plus and minus keys.
+- The left and right arrow keys pan.
+- Click in the overview strip to jump there.
+- Drag to select a range. **Zoom to selection** fills the view with it.
+- Search highlights matching events, URLs and functions.
+
+## Read the main thread
+
+Each row is one level of nesting: a task contains the script it ran, which contains the style and layout work it caused. A task longer than 50 ms is marked in red, because the page cannot react to input while it runs.
+
+The line below the tracks sums up the long tasks in view and the time beyond 50 ms.
+
+## Export the trace
+
+A report can include the raw trace. It opens in Chrome DevTools.
+
+<Warning>
+A raw trace is not redacted. It contains URLs, script names and details of the page.
+</Warning>
+
+## Limits
+
+The timeline shows the main thread of the page. Workers and other processes are not included. A trace can be at most 200 MB: use a short recording for busy pages.

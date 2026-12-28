@@ -1,0 +1,53 @@
+Every session is summarized into named metrics. Comparisons, history and budgets use the same names.
+
+## Web Vitals
+
+PULSE uses the [web-vitals](https://github.com/GoogleChrome/web-vitals) library with attribution. The guidance values are from [web.dev](https://web.dev/articles/vitals). They apply to the 75th percentile of real visitors, so PULSE shows them only as a reference.
+
+| Metric | Says | Good |
+| --- | --- | --- |
+| TTFB | When the first byte arrived | up to 800 ms |
+| FCP | When the first content was painted | up to 1.8 s |
+| LCP | When the largest content was painted | up to 2.5 s |
+| CLS | How much content moved unexpectedly | up to 0.1 |
+| INP | How slowly the page reacted to interactions | up to 200 ms |
+
+INP exists only when somebody, or a journey, interacts with the page.
+
+## Main thread
+
+| Metric | Meaning |
+| --- | --- |
+| Long tasks | Tasks longer than 50 ms |
+| Long task time beyond 50 ms | The sum of the part above 50 ms, over the whole recording. This is not the Total Blocking Time of Lighthouse, which covers a different period |
+
+## Network and size
+
+Requests, failed requests, third-party requests, transferred bytes, script and image bytes after decoding.
+
+## Page and rendering
+
+JavaScript heap and DOM nodes at the end, dropped frames, slow frames, and the share of script that did not run (Coverage mode).
+
+## Lighthouse
+
+Four category scores, plus Total Blocking Time and LCP. These two are modelled, and labeled that way.
+
+## Practical thresholds
+
+A comparison ignores a difference below **either** of these limits. They are defaults chosen for PULSE, not a standard.
+
+| Metric | Absolute | Relative |
+| --- | --- | --- |
+| TTFB, FCP | 50 ms | 10% |
+| LCP | 100 ms | 10% |
+| INP | 20 ms | 10% |
+| CLS | 0.01 | 10% |
+| Long task time beyond 50 ms | 30 ms | 10% |
+| Transferred, script and image bytes | 5 KB | 2% |
+| JavaScript heap | 512 KB | 10% |
+| Lighthouse scores | 3 points | none |
+
+## Named measures
+
+A [journey](/docs/user-journeys) can measure a part of itself, such as "open the cart". The duration becomes a metric of its own.

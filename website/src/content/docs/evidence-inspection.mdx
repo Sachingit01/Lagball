@@ -1,0 +1,35 @@
+A performance problem rarely shows in one view. PULSE keeps one selection for the whole application, so you can look at the same moment from every side.
+
+## Selecting
+
+You can select a request, an event in the timeline, a function, a slow frame, a journey step, or a range of time by dragging in the timeline. Items of evidence in a finding are selections too.
+
+## The evidence inspector
+
+It lists what is related to the selection, and says how that is known:
+
+| Relation | Meaning | Certainty |
+| --- | --- | --- |
+| initiator | One resource caused the request of another | Reported by the browser |
+| attributed-to | A vital names a resource, such as LCP and its image | Reported by the browser |
+| overlap | Two things happened at the same time | Only timing |
+
+<Warning>
+An overlap is not a cause. A script that ran while a request was open did not necessarily delay it.
+</Warning>
+
+## Reading a finding
+
+<Shot name="findings" alt="A finding with its severity, detail, confidence, fix, retest and evidence" />
+
+- **Severity:** critical, warning or info.
+- **Basis:** measured in this session, or an estimate of the audit model.
+- **Confidence:** how reliably the rule points to a real problem.
+- **Rule:** its name and version. The same data always gives the same findings.
+- **Fix and retest:** what to change, and how to see whether it worked.
+
+If no rule fires, that does not prove that the page has no problems.
+
+## Notes
+
+Select a range in the timeline and add an annotation. It is stored with the session and included in reports.

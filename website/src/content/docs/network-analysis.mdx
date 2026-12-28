@@ -1,0 +1,37 @@
+**Network** lists every request of a session, up to 20,000.
+
+<Shot name="network" alt="The request table with a waterfall column, and the details of one request below it" />
+
+## Find a request
+
+Search by URL, status, type or error, filter by type, and sort by any column. The arrow keys move through the rows. The line above the table sums up what is shown.
+
+## Read the waterfall
+
+| Phase | The browser is |
+| --- | --- |
+| queued | Waiting to start the request |
+| dns | Looking up the host |
+| connect | Opening the connection, without TLS |
+| tls | Setting up encryption |
+| send | Sending the request |
+| wait | Waiting for the first byte of the response |
+| receive | Downloading the response |
+
+- A long **wait** points to the server or to the distance to it.
+- A long **receive** points to size or bandwidth.
+- A long **queued** often means that too many requests compete.
+
+A phase that Chrome did not report reads "unavailable". Requests answered from the disk or memory cache have no phases, because Chrome repeats the timing of the original request for them.
+
+## Transfer and decoded size
+
+**Transfer** is what went over the network, including headers. **Decoded** is the size after decompression, which is what the browser has to parse. The column shows `memory`, `disk`, `service-worker` or `revalidated` when a cache was involved.
+
+## Group by origin
+
+Totals per host, with first and third parties. Your own additional domains can be listed in **Settings and storage**.
+
+## What is stored
+
+Method, URL, status, timing, sizes, initiator and a short list of headers that explain caching and delivery. Cookies, authorization headers and bodies are never stored. **Export sanitized JSON** saves the table.

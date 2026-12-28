@@ -1,0 +1,26 @@
+## Supported systems
+
+| System | Processor | How it was tested |
+| --- | --- | --- |
+| Windows | x64 | Automatically, on Windows Server 2025 |
+| macOS | Apple silicon | Automatically, on macOS 15 |
+| macOS | Intel | Automatically, on macOS 15 |
+| Ubuntu | x64 | Automatically on Ubuntu 24.04, and by hand |
+
+Windows 10, Windows 11, Windows on ARM, other macOS versions and other Linux distributions were not tested. They may work.
+
+## Browser
+
+Google Chrome, stable channel. Other browsers cannot be recorded, and the path to Chrome cannot be changed. Every session stores the exact Chrome version, because an update can change results.
+
+## Memory and processor
+
+No minimum has been established. The published [measurements](https://github.com/Sachingit01/Pulse/blob/main/docs/benchmarks.md) come from a laptop with an Intel Core i5-1235U and 15 GiB of memory. There, indexing a generated trace of 115 MB took a median of 472 ms, and the measuring process used up to 1190 MB of memory.
+
+<Note>
+Recordings share the computer with everything else that runs. Close heavy programs before you measure.
+</Note>
+
+## Disk space
+
+The installers are between 120 and 187 MB. Recordings are usually small in Lightweight mode and large in the others: a trace can reach 200 MB and a heap snapshot 256 MB, which are the limits. **Settings and storage** shows the usage per project and warns above a size you choose.

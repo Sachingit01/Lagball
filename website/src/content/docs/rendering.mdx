@@ -1,0 +1,27 @@
+Record in **Rendering** mode to see why a page stutters or jumps. Turn on **Take screenshots** to see what moved.
+
+<Shot name="rendering" alt="The Rendering view with frame statistics and slow frames" />
+
+## Frames
+
+PULSE estimates the refresh interval from the recording, then lists frames that took longer than 1.5 intervals. You can change that factor. Time in which nothing had to be drawn does not count.
+
+Choosing a slow frame selects its range. Open **Timeline** to see what the main thread did in it.
+
+## Rendering work
+
+Time spent in style, layout, paint and compositing on the main thread. Much layout work often means that a script alternates between changing the page and reading sizes from it.
+
+## Layout shifts
+
+Each shift is listed with its score and the elements that moved, outlined before and after. Shifts within a moment of user input do not count towards CLS.
+
+<Warning>
+The element that moved is the victim. The cause is usually something that appeared above it: an image without dimensions, a late banner, a font.
+</Warning>
+
+## Limits
+
+- The frames are those of the browser's compositor, not of the display.
+- Raster and GPU work is not included.
+- With too few frames, the refresh interval is unknown, and so are slow frames.

@@ -1,0 +1,21 @@
+| Area | Choice | Reason |
+| --- | --- | --- |
+| Desktop | Electron 45 | One code base for three systems, and a Node process for the engine |
+| Language | TypeScript 7 | One set of types from the engine to the interface |
+| Interface | React 19, Zustand, Tailwind CSS 4 | |
+| Panels | Dockview | Panels that can be docked and split |
+| Charts | uPlot and Canvas | Fast with many points |
+| Browser control | Playwright 1.66, Chrome DevTools Protocol | Uses the installed Chrome, over a pipe |
+| Vitals | web-vitals, attribution build | The reference implementation |
+| Audits | Lighthouse 13, axe-core | |
+| Storage | SQLite through better-sqlite3 and Drizzle | One file, no server |
+| Validation | Zod | The same schemas on both sides of every boundary |
+| Packaging | Electron Forge | |
+| Tests | Vitest and Playwright | |
+| Repository | pnpm workspaces, Turborepo, Biome | |
+
+Exact versions are pinned in the `package.json` files. Licenses of all packages are listed in [THIRD-PARTY-NOTICES.md](https://github.com/Sachingit01/Pulse/blob/main/THIRD-PARTY-NOTICES.md).
+
+## This website
+
+A separate Next.js application in the folder `website`, with its own dependencies. It shares no code with the desktop application.

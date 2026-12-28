@@ -1,0 +1,34 @@
+PULSE is licensed under [Apache-2.0](/license). Contributions are accepted under the same license.
+
+## Before you start
+
+- For a problem, open an [issue](https://github.com/Sachingit01/Pulse/issues) with the steps, the PULSE and Chrome versions, and your system. Never attach a recording of a site that is not yours.
+- For a new feature, open an issue before you write code.
+
+## Make a change
+
+1. Read `AGENTS.md` and `docs/architecture.md` in the repository.
+2. Set up [local development](/docs/local-development).
+3. Make the smallest change that solves the problem.
+4. Add or update a test for each change of behavior.
+5. Run the checks:
+
+```bash
+pnpm typecheck
+node_modules/.bin/tsc -p tests
+pnpm lint
+pnpm test
+```
+
+For the interface, also run `pnpm package && pnpm deb && pnpm e2e` on Linux.
+
+6. Open a pull request against the `development` branch.
+
+## Rules
+
+- **Never show a number that was not measured.** Label estimates and test data.
+- Migrations of the database are only appended.
+- Change a stored or exported format only with a new version number.
+- A new dependency needs a reason, an exact version and updated license notices.
+- No credentials, customer data or recordings of real sites in the repository.
+- Tests use the pages in `fixtures`, never a real site.

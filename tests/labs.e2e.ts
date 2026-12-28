@@ -17,7 +17,11 @@ let lab: Awaited<ReturnType<typeof startLab>>;
 const nav = (name: string) =>
   page.getByRole("navigation", { name: "Modules" }).getByRole("button", { name, exact: true }).click();
 const panel = (name: string) => page.locator(`section[aria-label="${name}"]`);
-const idle = () => page.getByRole("status").filter({ hasText: /^idle/ }).waitFor({ timeout: 90_000 });
+const idle = () =>
+  page
+    .getByRole("status")
+    .filter({ hasText: /^Ready$/ })
+    .waitFor({ timeout: 90_000 });
 const shot = async (name: string) => shots && (await page.screenshot({ path: join(shots, `${name}.png`) }));
 
 async function record(path: string, mode: string, seconds = "4") {
@@ -26,8 +30,8 @@ async function record(path: string, mode: string, seconds = "4") {
   await setup.getByLabel("Path").fill(path);
   await setup.getByLabel("Capture mode").selectOption(mode);
   await setup.getByLabel("Stop automatically").fill(seconds);
-  await page.getByRole("button", { name: "● Record" }).click();
-  await page.getByRole("button", { name: "■ Stop" }).waitFor();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
 }
 
 beforeAll(async () => {
@@ -82,7 +86,7 @@ test("memory lab: snapshots by hand, growth and the retaining path", async () =>
   await take.click();
   await taken().waitFor({ timeout: 30_000 });
   await expect.poll(() => take.isEnabled(), { timeout: 30_000 }).toBe(true);
-  await page.getByRole("button", { name: "■ Stop" }).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
   await idle();
   await memory.getByRole("table", { name: "Constructors" }).waitFor({ timeout: 60_000 });
   await memory.getByLabel("Filter constructors").fill("Window");
@@ -131,7 +135,7 @@ test("journey editor, experiment, comparison, budgets and report", async () => {
   await step(3).getByLabel("Locators").fill("testid=report");
   await step(3).getByLabel("Expected text").fill("Report ready");
   // An unsaved draft survives switching panels.
-  await nav("Log");
+  await nav("Sessions");
   await nav("Journeys");
   await shot("journey-editor");
   await journeys.getByRole("button", { name: "Save journey" }).click();
@@ -183,8 +187,8 @@ test("journey editor, experiment, comparison, budgets and report", async () => {
   await reports.locator("summary").click();
   await shot("reports");
 
-  await page.getByLabel("Session", { exact: true }).selectOption({ index: 0 });
   await nav("Journeys");
+  await page.getByLabel("Session", { exact: true }).selectOption({ index: 0 });
   await journeys.getByRole("table", { name: "Journey steps" }).getByText("passed").first().waitFor();
 });
 
@@ -213,13 +217,13 @@ test("history, settings and storage", async () => {
 test("every panel has names for its controls, at small size and at 200% zoom", async () => {
   const axe = readFileSync(join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"), "utf8");
   const names = await page.getByRole("navigation", { name: "Modules" }).getByRole("button").allInnerTexts();
-  expect(names.length).toBeGreaterThan(18);
+  expect(names.length).toBe(19);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.setZoomFactor(2));
   await page.waitForTimeout(300);
   await shot("zoom-200");
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.setZoomFactor(1));
   // Chromium lets the keyboard focus a scroller without focusable content. axe does not know that, so it is checked here.
-  await nav("Log");
+  await page.getByRole("button", { name: "Log", exact: true }).click();
   const focused = await page.evaluate(() => {
     const box = document.createElement("div");
     box.style.cssText = "height:20px;overflow:auto";
@@ -237,6 +241,7 @@ test("every panel has names for its controls, at small size and at 200% zoom", a
     await page.evaluate((t) => {
       document.documentElement.dataset.theme = t;
     }, theme);
+    // The inspector and the log stay open beside the views, so they are checked with each.
     for (const name of names) {
       await nav(name);
       const found = (await page.evaluate(

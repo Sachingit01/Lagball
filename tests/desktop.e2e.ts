@@ -29,14 +29,18 @@ async function launch() {
 
 const nav = (name: string) => page.getByRole("navigation", { name: "Modules" }).getByRole("button", { name }).click();
 const panel = (name: string) => page.locator(`section[aria-label="${name}"]`);
-const idle = () => page.getByRole("status").filter({ hasText: /^idle/ }).waitFor({ timeout: 90_000 });
+const idle = () =>
+  page
+    .getByRole("status")
+    .filter({ hasText: /^Ready$/ })
+    .waitFor({ timeout: 90_000 });
 const shot = async (name: string) => shots && (await page.screenshot({ path: join(shots, `${name}.png`) }));
 
 async function record(mode: string) {
   await nav("Recording setup");
   await panel("Recording setup").getByLabel("Capture mode").selectOption(mode);
-  await page.getByRole("button", { name: "● Record" }).click();
-  await page.getByRole("button", { name: "■ Stop" }).waitFor();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
   await idle();
 }
 
@@ -201,6 +205,29 @@ test("audit from the workspace", async () => {
   await shot("audit");
 });
 
+test("one navigation: no tabs until asked for, split view, evidence panel and sidebar", async () => {
+  await nav("Network");
+  expect(await page.locator(".dv-tabs-and-actions-container").first().isVisible()).toBe(false);
+  await page.getByLabel("Open beside").selectOption("findings");
+  await panel("Findings").waitFor();
+  expect(await panel("Network").isVisible()).toBe(true);
+  await page.getByRole("button", { name: "Close the split view" }).click();
+  await page.getByLabel("Open beside").waitFor();
+
+  const inspector = panel("Evidence inspector");
+  const open = await inspector.isVisible();
+  await page.keyboard.press("Control+i");
+  await expect.poll(() => inspector.isVisible()).toBe(!open);
+
+  await page.keyboard.press("Control+b");
+  const sidebar = page.getByRole("navigation", { name: "Modules" });
+  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBeLessThan(60);
+  await nav("Network"); // the names stay when only the icons show
+  await page.keyboard.press("ArrowDown");
+  expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("Timeline");
+  await page.keyboard.press("Control+b");
+});
+
 test("palette, theme, shortcuts and layout persistence", async () => {
   await page.keyboard.press("Control+k");
   await page.getByLabel("Search commands").fill("toggle light");
@@ -229,8 +256,8 @@ test("a crashed engine is restarted and closing leaves no processes", async () =
   // Compare process ids, so browsers belonging to other programs cannot affect the result.
   const before = new Set(processesUsing("--remote-debugging-pipe"));
   const started = () => processesUsing("--remote-debugging-pipe").filter((pid) => !before.has(pid));
-  await page.getByRole("button", { name: "● Record" }).click();
-  await page.getByRole("button", { name: "■ Stop" }).waitFor();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
   await expect.poll(() => started().length).toBeGreaterThan(0);
   const health = () =>
     page.evaluate(() => window.pulse.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }));

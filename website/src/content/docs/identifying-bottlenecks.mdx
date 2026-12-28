@@ -1,0 +1,32 @@
+A page is limited by one thing at a time. Improving anything else changes little. This page helps to find the limit.
+
+## Four candidates
+
+| Limit | Sign |
+| --- | --- |
+| Server | The document has a long **wait** phase |
+| Network | Long **receive** phases, many requests queued |
+| Main thread | Long tasks while the network is quiet |
+| Rendering | Style and layout work dominate, slow frames |
+
+## Test the assumption
+
+An [experiment](/docs/experiments) that changes one setting is the fastest test:
+
+- Slow the CPU down by 4. If LCP grows about as much, the main thread is the limit.
+- Switch the network to Slow 4G. If LCP grows with it, size and number of requests are the limit.
+- Block a suspected script. If the metric does not move, the script is not the cause.
+
+## Follow the chain
+
+1. In **Network**, sort by start time and find the resource that LCP is attributed to.
+2. Select it. The **evidence inspector** shows what requested it.
+3. Repeat with that resource, until you reach the document.
+
+Each link in this chain adds at least one round trip. Removing a link, for example with a preload, often helps more than making a file smaller.
+
+## Avoid false conclusions
+
+- Two things at the same time are not cause and effect.
+- A large file that loads after LCP does not delay LCP.
+- One recording can be an exception. Look at three.

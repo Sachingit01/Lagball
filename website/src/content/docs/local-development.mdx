@@ -1,0 +1,43 @@
+## Requirements
+
+Node 24, pnpm 11.9 and Google Chrome.
+
+## Start
+
+```bash
+git clone https://github.com/Sachingit01/Pulse.git
+cd Pulse
+pnpm install
+pnpm dev
+```
+
+If `pnpm install` seems to hang, it waits at a prompt. Run `CI=true pnpm install`.
+
+## Test
+
+| Command | Checks |
+| --- | --- |
+| `pnpm typecheck` | Types of all packages |
+| `node_modules/.bin/tsc -p tests` | Types of the tests |
+| `pnpm lint` | Formatting and lint rules |
+| `pnpm test` | Units, engine and command line, with a real Chrome |
+| `pnpm e2e` | The packaged application. Run `pnpm package` first |
+| `pnpm bench` | Measurements on generated data |
+
+Tests record the pages in `fixtures`, which have known defects. They never use a real site.
+
+## Use a separate data folder
+
+```bash
+PULSE_DATA_DIR=/tmp/pulse-dev pnpm dev
+```
+
+This keeps your own recordings apart from experiments.
+
+## The website
+
+```bash
+cd website
+pnpm install
+pnpm dev
+```

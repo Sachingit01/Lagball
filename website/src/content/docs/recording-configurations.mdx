@@ -1,0 +1,32 @@
+A recording has a capture mode, which decides what is collected, and conditions, which decide how the page runs.
+
+## Capture modes
+
+One mode runs at a time. Heavy collectors slow the page down, and two at once would disturb each other.
+
+| Mode | Collects | Use it for |
+| --- | --- | --- |
+| Lightweight | Vitals, network, long tasks, console, heap size, DOM size | The default. Measuring and comparing |
+| Trace | The main thread as a timeline | Seeing what the browser did, and when |
+| CPU | Sampled JavaScript functions | Finding the code that takes time |
+| Rendering | A trace with frame events | Stutter and layout shifts |
+| Memory | Allocation sampling, heap snapshots on demand | Growth over time |
+| Coverage | Executed JavaScript and matched CSS rules | Code that could load later |
+
+Vitals and network are collected in every mode.
+
+<Warning>
+Compare only sessions of the same mode. Every mode except Lightweight adds overhead that also changes the vitals.
+</Warning>
+
+## Conditions
+
+Device, network, CPU slowdown, cache, service workers, locale, time zone and blocked requests. [Recording configuration in detail](/docs/recording-configuration) lists every setting.
+
+## Behind a login
+
+1. Turn on **Keep logins in a project profile** under Advanced.
+2. Record with a visible window and sign in by hand.
+3. Later recordings of the project use the same profile.
+
+The profile belongs to PULSE. Your own Chrome profile is never used. **Delete saved logins** removes it.

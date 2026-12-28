@@ -1,0 +1,37 @@
+Runs of the same page differ. The aim is to keep that variation smaller than the effect you want to see.
+
+## Before you record
+
+- Close other programs, and connect a laptop to power.
+- Use a server that answers steadily, best on the same computer or network.
+- Use a production build. Development builds are larger and slower.
+- Keep data and login state the same.
+
+## Settings that help
+
+| Setting | Why |
+| --- | --- |
+| Headless | No window that something can cover |
+| Cold cache | Every run starts the same way |
+| A journey | The same steps at the same pace |
+| Lightweight mode | The least disturbance |
+| Enough runs | Three allow a verdict, five or more are safer |
+
+## Change one thing
+
+If you change the code and the network preset together, the result cannot be explained. Experiments in PULSE change one setting for this reason.
+
+## Let the sides alternate
+
+Recording all baseline runs first and all candidate runs later mixes the effect with anything that drifts, such as temperature. Experiments alternate the sides automatically.
+
+## When the result is inconclusive
+
+1. Look at the range beside the median. Is one run far away from the others?
+2. Remove a source of variation, such as a third-party script, by blocking it on both sides.
+3. Add runs.
+4. If it stays inconclusive, the effect is too small to measure here. That is a result too.
+
+<Note>
+Chrome updates itself. PULSE stores its version with each session and refuses a verdict across versions. Record a new baseline after an update.
+</Note>

@@ -1,5 +1,6 @@
 // Dockable workspace with a persisted layout that falls back to the default when invalid.
 import {
+  type AddPanelOptions,
   type DockviewApi,
   DockviewDefaultTab,
   DockviewReact,
@@ -8,6 +9,7 @@ import {
   themeDark,
   themeGithubLight,
 } from "dockview-react";
+import { create } from "zustand";
 import { call } from "./api.ts";
 import { Audit } from "./panels/Audit.tsx";
 import { Budgets } from "./panels/Budgets.tsx";
@@ -60,19 +62,85 @@ export type PanelId = keyof typeof PANELS;
 const components = Object.fromEntries(Object.entries(PANELS).map(([id, p]) => [id, p.component]));
 let dock: DockviewApi | undefined;
 
+/** What the shell shows about the workspace. `current` is the view that the sidebar highlights. */
+interface Shell {
+  readonly current: PanelId;
+  readonly open: readonly string[];
+  readonly groups: number;
+  readonly tabs: boolean;
+  readonly sidebar: boolean;
+}
+export const useShell = create<Shell>(() => ({
+  current: "projects",
+  open: [],
+  groups: 1,
+  tabs: false,
+  sidebar: true,
+}));
+
+/** Inspector and log sit beside the view that is being worked in; they never count as the current view. */
+const isSide = (id: string) => id === "inspector" || id === "log";
+const mainPanel = () => {
+  const active = dock?.activePanel;
+  return active && !isSide(active.id) ? active : dock?.getPanel(useShell.getState().current);
+};
+const add = (id: PanelId, position?: AddPanelOptions["position"], size?: Partial<AddPanelOptions>) =>
+  dock?.addPanel({
+    id,
+    component: id,
+    title: PANELS[id].title,
+    ...(position ? { position } : {}),
+    ...size,
+  } as AddPanelOptions);
+
 export function openPanel(id: PanelId): void {
   if (!dock) return;
-  const panel = dock.getPanel(id);
-  if (panel) panel.api.setActive();
-  else {
-    const main = dock.getPanel("projects") ?? dock.panels.find((p) => p.id !== "inspector" && p.id !== "log");
-    dock.addPanel({
-      id,
-      component: id,
-      title: PANELS[id].title,
-      ...(main ? { position: { referencePanel: main, direction: "within" } } : {}),
-    });
+  if (isSide(id)) {
+    toggleSide(id as "inspector" | "log", true);
+    return;
   }
+  const panel = dock.getPanel(id);
+  if (panel) {
+    panel.api.setActive();
+    return;
+  }
+  const beside = mainPanel();
+  add(id, beside ? { referencePanel: beside.id, direction: "within" } : undefined);
+}
+
+export function toggleSide(id: "inspector" | "log", show = !dock?.getPanel(id)): void {
+  if (!dock) return;
+  const panel = dock.getPanel(id);
+  if (!show) {
+    if (panel) dock.removePanel(panel);
+    return;
+  }
+  if (panel) {
+    panel.api.setActive();
+    return;
+  }
+  const active = mainPanel();
+  if (id === "inspector") add(id, { direction: "right" }, { initialWidth: 320 });
+  else add(id, { direction: "below" }, { initialHeight: 150 });
+  active?.api.setActive(); // opening a side panel does not move the focus of the work
+}
+
+/** Shows a second view to the right of the current one, or moves the current one back. */
+export function openBeside(id: PanelId): void {
+  const current = mainPanel();
+  if (!dock || !current || current.id === id || isSide(id)) return;
+  const existing = dock.getPanel(id);
+  if (existing) dock.removePanel(existing);
+  add(id, { referencePanel: current.id, direction: "right" });
+}
+
+export function closeSplit(): void {
+  const current = mainPanel();
+  if (!dock || !current) return;
+  for (const panel of [...dock.panels]) {
+    if (!isSide(panel.id) && panel.group.id !== current.group.id) panel.api.moveTo({ group: current.group });
+  }
+  current.api.setActive();
 }
 
 /** A close button inside a tab cannot be reached by keyboard, so closing is a palette command instead. */
@@ -84,44 +152,42 @@ export function closeActivePanel(): void {
 
 function defaultLayout(api: DockviewApi): void {
   api.clear();
-  const main: PanelId[] = ["projects", "record", "sessions", "live", "network", "timeline", "cpu", "audit", "findings"];
-  for (const id of main) {
-    api.addPanel({
-      id,
-      component: id,
-      title: PANELS[id].title,
-      ...(id === "projects" ? {} : { position: { referencePanel: "projects", direction: "within" } }),
-    });
-  }
-  api.addPanel({
-    id: "inspector",
-    component: "inspector",
-    title: "Inspector",
-    initialWidth: 300,
-    position: { direction: "right" },
-  });
-  api.addPanel({
-    id: "log",
-    component: "log",
-    title: "Log",
-    initialHeight: 120,
-    position: { referencePanel: "projects", direction: "below" },
-  });
-  api.getPanel("projects")?.api.setActive();
+  add("projects");
 }
 
 export function resetLayout(): void {
   if (dock) defaultLayout(dock);
+  useShell.setState({ tabs: false, sidebar: true });
 }
+
+/** The saved value holds the dock and the shell choices. Layouts saved before that are the dock alone. */
+interface Saved {
+  readonly dock: unknown;
+  readonly tabs: boolean;
+  readonly sidebar: boolean;
+}
+const isSaved = (value: unknown): value is Saved =>
+  typeof value === "object" &&
+  value !== null &&
+  "dock" in value &&
+  "tabs" in value &&
+  typeof value.tabs === "boolean" &&
+  "sidebar" in value &&
+  typeof value.sidebar === "boolean";
 
 export function Workspace() {
   const theme = useStore((s) => s.theme);
+  const tabs = useShell((s) => s.tabs);
   async function ready({ api }: DockviewReadyEvent) {
     dock = api;
     const { report, note } = useStore.getState();
+    const restore = (layout: unknown) => api.fromJSON(layout as Parameters<DockviewApi["fromJSON"]>[0]);
     try {
       const { layout } = await call("settings.get", {});
-      if (layout) api.fromJSON(layout as Parameters<DockviewApi["fromJSON"]>[0]);
+      if (isSaved(layout)) {
+        useShell.setState({ tabs: layout.tabs, sidebar: layout.sidebar });
+        restore(layout.dock);
+      } else if (layout) restore(layout);
       else defaultLayout(api);
     } catch (error) {
       report(error);
@@ -129,17 +195,40 @@ export function Workspace() {
       defaultLayout(api);
     }
     let timer: number | undefined;
-    api.onDidLayoutChange(() => {
+    const persist = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => call("settings.update", { layout: api.toJSON() }).catch(report), 400);
+      timer = window.setTimeout(() => {
+        const { tabs, sidebar } = useShell.getState();
+        call("settings.update", { layout: { dock: api.toJSON(), tabs, sidebar } }).catch(report);
+      }, 400);
+    };
+    const sync = () => {
+      const active = api.activePanel;
+      const known = active && !isSide(active.id) ? (active.id as PanelId) : useShell.getState().current;
+      useShell.setState({
+        current: api.getPanel(known) ? known : ((api.panels.find((p) => !isSide(p.id))?.id ?? "projects") as PanelId),
+        open: api.panels.map((p) => p.id),
+        groups: api.groups.filter((g) => g.panels.some((p) => !isSide(p.id))).length,
+      });
+    };
+    api.onDidLayoutChange(() => {
+      sync();
+      persist();
     });
+    api.onDidActivePanelChange(sync);
+    useShell.subscribe((next, last) => {
+      if (next.tabs !== last.tabs || next.sidebar !== last.sidebar) persist();
+    });
+    sync();
   }
   return (
-    <DockviewReact
-      components={components}
-      defaultTabComponent={Tab}
-      theme={theme === "dark" ? themeDark : themeGithubLight}
-      onReady={(event) => void ready(event)}
-    />
+    <div className={`h-full ${tabs ? "show-tabs" : "hide-tabs"}`}>
+      <DockviewReact
+        components={components}
+        defaultTabComponent={Tab}
+        theme={theme === "dark" ? themeDark : themeGithubLight}
+        onReady={(event) => void ready(event)}
+      />
+    </div>
   );
 }

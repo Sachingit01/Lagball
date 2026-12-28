@@ -1,0 +1,25 @@
+Record in **Coverage** mode to see how much of the loaded JavaScript and CSS ran.
+
+<Shot name="coverage" alt="The Coverage view with used and unused characters for each file" />
+
+## Read the table
+
+Sizes are characters of the source text, not transferred bytes. The bar shows the share that ran. Choose a file to see its used and unused parts. For this, turn on **Keep source text with coverage** before you record.
+
+## Source maps
+
+For minified files, attach the source map from your build. The table then lists the original files. PULSE reads only the file you pick and never downloads a source map.
+
+## What it means
+
+<Warning>
+Code that did not run in one recording may run on another page, in another state or in another browser. Coverage tells you what could load later. It does not prove that code can be deleted.
+</Warning>
+
+Use a [journey](/docs/user-journeys) that visits the important states before you decide anything.
+
+## Limits
+
+- Only the last document is covered. A navigation discards the scripts and styles of the page before it.
+- For CSS, matched rules count. Text around rules and rules such as `@font-face` count as unused.
+- Workers and frames in other processes are not included.

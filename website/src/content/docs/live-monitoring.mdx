@@ -1,0 +1,26 @@
+**Live** shows a recording while it runs, and the saved data afterwards.
+
+<Shot name="live" alt="The Live view with five vitals and charts for heap, main thread, cadence and DOM nodes" />
+
+## Web Vitals
+
+TTFB, FCP, LCP, CLS and INP appear as they are reported. LCP, CLS and INP can still change until the recording ends, so they are marked provisional. Expand the **attribution** below the charts to see what a value consists of, for example the delays that make up LCP.
+
+## Charts
+
+| Chart | Notes |
+| --- | --- |
+| JS heap used | The JavaScript heap of the page, not the memory of the whole browser |
+| Main thread task occupancy | An estimate: time spent in tasks, divided by elapsed time |
+| rAF cadence | How often the page could run an animation callback. This is not the number of frames shown on the display. Lightweight mode only |
+| DOM nodes | The number of nodes in the document |
+
+Values are sampled twice a second.
+
+## Events
+
+**Timeline markers** lists navigations, load events, long tasks and layout shifts. **Console and errors** lists messages and exceptions. Email addresses, tokens and sensitive URL parameters are redacted before they are stored.
+
+## Pause
+
+**Pause display** freezes the view so that you can read it. The recording continues.

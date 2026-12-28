@@ -1,0 +1,35 @@
+## Findings
+
+Findings are written by fixed rules over the recorded data. There is no language model involved. The same session always gives the same result.
+
+| Rule | Fires when |
+| --- | --- |
+| Vitals | LCP, CLS or INP is above the good threshold |
+| Long tasks | The main thread was blocked for more than 50 ms |
+| Failed requests | A request failed or returned 400 or higher |
+| Large resources | A file is larger than 500 KB decoded |
+| Oversized images | An image has more than four times the pixels it is shown at |
+| Unexecuted script | At least half of the script, and 100,000 characters, did not run |
+| Uncompressed text | A text response has no content encoding |
+| No cache policy | A static file has no `Cache-Control` or `Expires` |
+| Audit results | Lighthouse or axe-core reported a problem |
+
+[Evidence inspection](/docs/evidence-inspection#reading-a-finding) explains the parts of a finding.
+
+## Run an audit
+
+Open **Audit**, choose mobile or desktop, and press **Run audit**.
+
+<Shot name="audit" alt="The Audit view with the Lighthouse category scores and the list of audits" />
+
+PULSE runs [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) in a separate browser with a fresh profile, then checks the page with [axe-core](https://github.com/dequelabs/axe-core). An audit is a session of its own.
+
+## Two kinds of numbers
+
+Lighthouse simulates a slower network and processor, so its metrics are estimates. They are labeled as modelled and are never compared with measured values.
+
+## Limits
+
+- Audits cover a page load. The timespan and snapshot modes of Lighthouse are not available.
+- Pages behind a login cannot be audited.
+- Automated checks find only a part of accessibility problems. Test with a keyboard and a screen reader as well.

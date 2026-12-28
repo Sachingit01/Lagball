@@ -1,0 +1,64 @@
+[
+  {
+    "tag_name": "v0.1.1",
+    "name": "PULSE 0.1.1",
+    "body": "PULSE finds out why a website is slow and shows whether a fix made it faster. This version adds Windows and macOS.\n\n## Install\n\nGoogle Chrome must be installed.\n\n| System | File | Install |\n| --- | --- | --- |\n| Windows (x64) | `pulse-workstation_0.1.1_x64-setup.exe` | Open the file. PULSE is then in the Start menu |\n| Mac with Apple silicon (M1 or later) | `pulse-workstation_0.1.1_arm64.dmg` | Open it and drag PULSE to Applications |\n| Mac with Intel | `pulse-workstation_0.1.1_x64.dmg` | Open it and drag PULSE to Applications |\n| Ubuntu (x64) | `pulse-workstation_0.1.1_amd64.deb` | `sudo apt install ./pulse-workstation_0.1.1_amd64.deb` |\n\nThe installers are not signed, so Windows and macOS warn before the first start. On Windows choose \"More info\", then \"Run anyway\". On a Mac open PULSE once, then go to System Settings > Privacy & Security and choose \"Open Anyway\". `SHA256SUMS` holds the checksums.\n\n## Changes\n\nInstallers for Windows x64, macOS on Apple silicon and macOS on Intel. Fixes found by testing there:\n\n- Page events are placed exactly on the recording clock. A busy page used to shift them.\n- A page that crashes while loading is reported as crashed, not as a navigation error.\n- A recording can be read while it is saved or deleted.\n- Budgets, sessions and scenarios created within the same millisecond keep their order.\n- Screenshots taken before the device size was applied are left out.\n- A damaged database file is released, so it can be moved away on Windows.\n\n\n## Known limits\n\n- Tested automatically on Windows Server 2025, macOS 15 (Apple silicon and Intel) and Ubuntu 24.04. Not yet tried by hand on Windows or macOS, and not tested on Windows 10 or 11.\n- No automatic updates.\n- Recorded traces, heap snapshots and screenshots are not redacted. Treat the data folder as sensitive.\n\nFull list: `docs/limitations.md`. License: Apache-2.0.\n",
+    "html_url": "https://github.com/Sachingit01/Pulse/releases/tag/v0.1.1",
+    "prerelease": false,
+    "published_at": "2026-12-28T18:33:21Z",
+    "assets": [
+      {
+        "name": "pulse-workstation_0.1.1_amd64.deb",
+        "size": 120076036,
+        "digest": "sha256:54c22f5e98970760b3b78ba39bba6a6b27f7c45b662b401d098394b7988543ca",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.1.1/pulse-workstation_0.1.1_amd64.deb"
+      },
+      {
+        "name": "pulse-workstation_0.1.1_arm64.dmg",
+        "size": 170659496,
+        "digest": "sha256:dedde84484929a04dc4c7a27689a465b631fa3aa0fc41360e581492b9082c879",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.1.1/pulse-workstation_0.1.1_arm64.dmg"
+      },
+      {
+        "name": "pulse-workstation_0.1.1_x64-setup.exe",
+        "size": 186654720,
+        "digest": "sha256:c95b8321f657ee8798f409919f5bd720d76814ee2777465f6c9f1c94dfefec7f",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.1.1/pulse-workstation_0.1.1_x64-setup.exe"
+      },
+      {
+        "name": "pulse-workstation_0.1.1_x64.dmg",
+        "size": 178019865,
+        "digest": "sha256:c2c3d200962158e2f68541502ae6b83bc54afa33bc484854caeb0ae634942e6a",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.1.1/pulse-workstation_0.1.1_x64.dmg"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 402,
+        "digest": "sha256:8d4dae2abcade9c74a8163357dba2612ae84a9c5574750bcb52ef56504c95880",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.1.1/SHA256SUMS"
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.0",
+    "name": "PULSE 0.1.0",
+    "body": "First version of PULSE, a local-first desktop workstation for web performance. For Ubuntu x64 with Google Chrome.\n\n## Install\n\nDownload both files into one folder, then:\n\n```sh\nsha256sum -c SHA256SUMS\nsudo apt install ./pulse-workstation_0.1.0_amd64.deb\npulse-workstation\n```\n\n## What is in it\n\n- Recording in isolated Chrome: Web Vitals, network, timeline, CPU, Lighthouse and axe audits, findings with evidence\n- Rendering, memory, coverage and resource panels\n- Journeys, repeated runs and experiments that change one setting\n- Comparison, budgets, and reports as HTML, PDF, JSON, CSV, HAR and `.pulse`\n\nThe command line tool is not in the package. Build it from source, see `docs/cli.md`.\n\n## Known limits\n\n- The package is not signed.\n- Windows and macOS are not supported.\n- Recorded traces, heap snapshots and screenshots are not redacted. Treat the data folder as sensitive.\n\nFull list: `docs/limitations.md`. License: Apache-2.0.\n\n",
+    "html_url": "https://github.com/Sachingit01/Pulse/releases/tag/v0.1.0",
+    "prerelease": false,
+    "published_at": "2026-12-28T14:43:32Z",
+    "assets": [
+      {
+        "name": "pulse-workstation_0.1.0_amd64.deb",
+        "size": 119896090,
+        "digest": "sha256:b6e69b694f03a2821178f65c3b13642401eb5e7741c36835f1c92be98f302d93",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.1.0/pulse-workstation_0.1.0_amd64.deb"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 100,
+        "digest": "sha256:1fd74af05b4f019af7b9748e3c35cf1e971d2a6f963ec5f913e9ed46bc7de527",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.1.0/SHA256SUMS"
+      }
+    ]
+  }
+]

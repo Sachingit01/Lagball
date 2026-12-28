@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (2026-12-29)
+
+Redesigned interface. No feature was removed. The project also gets a website with documentation (`website/`).
+
+- One navigation: a grouped sidebar with icons that narrows to icons (Ctrl+B). Tabs are hidden until you turn them on
+  to arrange panels by dragging.
+- A toolbar with the project, environment, the Record button, and the session only where a view shows one.
+- "Split" shows a second view beside the current one. The evidence inspector appears with the first selection.
+- Shorter forms: rare recording settings are under Advanced, and new project forms open on request.
+- New colours, themed dropdowns, loading and empty states, and arrow keys in the sidebar and command palette.
+
 ## 0.1.1 (2026-12-28)
 
 Installers for Windows x64, macOS on Apple silicon and macOS on Intel. Fixes found by testing there:

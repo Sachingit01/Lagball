@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { isActive, useCurrentSession } from "./store.ts";
+import { openPanel } from "./workspace.tsx";
 
 export const ms = (value: number | null | undefined) =>
   value === null || value === undefined
@@ -30,16 +31,32 @@ export const bytes = (value: number | null | undefined) =>
 export function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b border-(--line) px-3 py-1.5">
-        <h2 className="m-0 text-[13px] font-semibold">{title}</h2>
-        <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+      <header className="panel-header flex min-h-10 flex-wrap items-center gap-2 border-b border-(--line) px-4 py-1.5">
+        <h2 className="panel-title m-0 text-[15px] font-semibold">{title}</h2>
+        <div className="panel-actions ml-auto flex flex-wrap items-center gap-2">{actions}</div>
       </header>
       <div className="min-h-0 flex-1 overflow-auto">{children}</div>
     </section>
   );
 }
 
-export const Empty = ({ children }: { children: ReactNode }) => <p className="m-0 p-4 text-(--muted)">{children}</p>;
+/** An empty view says what to do next, and offers it when that is another view. */
+export const Empty = ({ children, action }: { children: ReactNode; action?: { label: string; run: () => void } }) => (
+  <div className="flex flex-col items-start gap-3 p-4">
+    <p className="m-0 max-w-[60ch] text-(--muted)">{children}</p>
+    {action && (
+      <button type="button" onClick={action.run}>
+        {action.label}
+      </button>
+    )}
+  </div>
+);
+const Loading = () => (
+  <div role="status" aria-label="Loading">
+    <div className="loading" />
+    <p className="m-0 p-4 text-(--muted)">Loading…</p>
+  </div>
+);
 export const ErrorText = ({ children }: { children: ReactNode }) => (
   <p role="alert" className="m-0 p-3 text-(--danger)">
     {children}
@@ -99,10 +116,16 @@ export function SessionData<T>({
     };
   }, [key, id, done]);
 
-  if (!session) return <Empty>No session selected. Record or audit a page first.</Empty>;
+  if (!session) {
+    return (
+      <Empty action={{ label: "Set up a recording", run: () => openPanel("record") }}>
+        No session selected. Record or audit a page first.
+      </Empty>
+    );
+  }
   if (!done) return <Empty>Session is {session.state}. Results appear when it finishes.</Empty>;
   // Stale data of the same session stays visible while a new query for it runs.
-  if (!result.key.startsWith(`${id}|`)) return <Empty>Loading…</Empty>;
+  if (!result.key.startsWith(`${id}|`)) return <Loading />;
   if (result.error) return <ErrorText>{result.error}</ErrorText>;
   if (result.data === null || result.data === undefined) return <Empty>{empty}</Empty>;
   return <>{children(result.data, session.id)}</>;
@@ -221,10 +244,10 @@ export function DataTable({
 }
 
 export const Heading = ({ children }: { children: ReactNode }) => (
-  <h3 className="m-0 px-3 pt-4 pb-1 text-[13px]">{children}</h3>
+  <h3 className="m-0 px-4 pt-5 pb-1.5 text-[13px] font-semibold">{children}</h3>
 );
 export const Note = ({ children }: { children: ReactNode }) => (
-  <p className="m-0 max-w-[900px] px-3 py-2 text-(--muted)">{children}</p>
+  <p className="m-0 max-w-[75ch] px-4 py-2 text-(--muted)">{children}</p>
 );
 
 /** A small line chart. The text equivalent is the caption, and callers keep a table beside it. */

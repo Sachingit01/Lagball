@@ -160,6 +160,27 @@ describe("storage", () => {
     await deleting;
   });
 
+  test("a file can be read while it is replaced", async () => {
+    const store = artifactStore(db, join(dir, "artifacts"));
+    const { id } = sessionRepository(db).create({
+      projectId: project().id,
+      environmentId: null,
+      label: "",
+      kind: "recording",
+    });
+    await store.write(id, "manifest.json", "0");
+    let writing = true;
+    const write = async () => {
+      for (let i = 1; i <= 200; i++) await store.write(id, "manifest.json", String(i));
+      writing = false;
+    };
+    const read = async () => {
+      while (writing) expect(Number(await store.read(id, "manifest.json"))).toBeGreaterThanOrEqual(0);
+    };
+    await Promise.all([write(), read(), read(), read()]);
+    expect((await store.read(id, "manifest.json")).toString()).toBe("200");
+  });
+
   test("a stream over its limit, or one that fails, leaves no file", async () => {
     const store = artifactStore(db, join(dir, "artifacts"));
     const { id } = sessionRepository(db).create({

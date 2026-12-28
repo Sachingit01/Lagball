@@ -24,8 +24,6 @@ export async function startScreencast(cdp: CDPSession, startSeconds: number) {
       height: metadata.deviceHeight,
       jpegBase64: data,
     };
-    // The viewport is fixed, so an image of another size shows the window before the device was applied.
-    if (pending && (pending.width !== image.width || pending.height !== image.height)) pending = undefined;
     // The newest image is held back, so the resting state after a burst is kept even inside the minimum gap.
     const sinceKept = pending ? pending.atMs - (kept.at(-1)?.atMs ?? Number.NEGATIVE_INFINITY) : 0;
     if (pending && (sinceKept >= MIN_GAP_MS || image.atMs - pending.atMs >= MIN_GAP_MS)) keep(pending);
@@ -36,7 +34,9 @@ export async function startScreencast(cdp: CDPSession, startSeconds: number) {
     async stop(): Promise<{ images: Screenshot[]; missed: number }> {
       await cdp.send("Page.stopScreencast");
       if (pending) keep(pending);
-      return { images: kept, missed };
+      // The viewport is fixed, so images of another size show the window before the device was applied.
+      const last = kept.at(-1);
+      return { images: kept.filter((i) => i.width === last?.width && i.height === last.height), missed };
     },
   };
 }

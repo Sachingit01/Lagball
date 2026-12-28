@@ -168,10 +168,14 @@ describe("recording", () => {
         .map((e: { pid: number }) => e.pid),
     );
     expect(pages.size).toBe(1);
-    const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? []).filter((e) => pages.has(e.pid));
-    expect(theirs.map((e) => Math.round(e.dur / 1000)).sort()).toEqual(
-      view?.longTasks.map((t) => Math.round(t.durationMs)).sort(),
-    );
+    // What ended before the recording started is not shown by PULSE.
+    const { startSeconds } = JSON.parse(readFileSync(join(dir, "artifacts", id, "manifest.json"), "utf8"));
+    const onClock = (us: number) => us / 1000 - startSeconds * 1000;
+    const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? [])
+      .filter((e) => pages.has(e.pid) && onClock(e.ts + e.dur) >= 0)
+      .map((e) => [Math.round(onClock(e.ts)), Math.round(e.dur / 1000)]);
+    const ours = view?.longTasks.map((t) => [Math.round(t.startMs), Math.round(t.durationMs)]);
+    expect(theirs.sort(([a = 0], [b = 0]) => a - b)).toEqual(ours);
   });
 
   test("cpu mode attributes time to the blocking function", async () => {

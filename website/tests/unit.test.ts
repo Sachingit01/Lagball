@@ -34,7 +34,7 @@ test("links between documentation pages lead to existing pages and headings", ()
 
 test("reads installers, checksums and channels from GitHub releases", () => {
   const releases = parseReleases(snapshot);
-  assert.equal(releases[0]?.version, "0.1.1");
+  assert.equal(`v${releases[0]?.version}`, snapshot[0]?.tag_name);
   assert.deepEqual(releases[0]?.builds.map((b) => `${b.system} ${b.arch}`).sort(), [
     "linux x64",
     "macos arm64",

@@ -12,7 +12,7 @@ It runs on your computer: no account, no server, and no recording is uploaded.
 
 ![PULSE listing problems found in a recording of a test page](docs/screenshots/findings.png)
 
-*The new design, showing a test page. It is not in the 0.1.1 download yet.*
+*PULSE showing what it found on a test page.*
 
 | You ask | PULSE shows |
 | --- | --- |
@@ -58,7 +58,7 @@ ones for unsigned apps; we have not tried them by hand yet.
 
 ### Windows (x64)
 
-1. Download `pulse-workstation_0.1.1_x64-setup.exe`.
+1. Download `pulse-workstation_0.2.0_x64-setup.exe`.
 2. Open the file. If Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**.
 3. Open **PULSE** from the Start menu. No administrator rights are needed.
 
@@ -67,8 +67,8 @@ To remove it: **Settings > Apps > Installed apps**, then uninstall PULSE.
 ### macOS
 
 1. Check your processor: **Apple menu > About This Mac**.
-   - Apple M1 or later: download `pulse-workstation_0.1.1_arm64.dmg`.
-   - Intel: download `pulse-workstation_0.1.1_x64.dmg`.
+   - Apple M1 or later: download `pulse-workstation_0.2.0_arm64.dmg`.
+   - Intel: download `pulse-workstation_0.2.0_x64.dmg`.
 2. Open the file and drag **PULSE** to **Applications**.
 3. Open PULSE from Applications. macOS blocks it the first time.
 4. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
@@ -77,11 +77,11 @@ To remove it: move PULSE from Applications to the Trash.
 
 ### Ubuntu (x64)
 
-1. Download `pulse-workstation_0.1.1_amd64.deb`.
+1. Download `pulse-workstation_0.2.0_amd64.deb`.
 2. Open a terminal in the download folder and run:
 
    ```sh
-   sudo apt install ./pulse-workstation_0.1.1_amd64.deb
+   sudo apt install ./pulse-workstation_0.2.0_amd64.deb
    ```
 
 3. Open **PULSE** from the app menu, or run `pulse-workstation`.

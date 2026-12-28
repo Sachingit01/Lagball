@@ -55,13 +55,7 @@ export function Hero({ latest }: { latest: Release | null }) {
           alt="PULSE showing the requests of a page as a waterfall, the phases of the selected request, and what it is related to"
           className="shadow-[0_30px_80px_-40px_rgb(0_0_0/0.6)]"
         />
-        <p className="mt-3 text-sm text-muted-foreground">
-          The redesigned interface with a recording of a test page. It is not in the download yet:{" "}
-          <Link className="link" href="/roadmap">
-            see the roadmap
-          </Link>
-          .
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">PULSE with a recording of a test page.</p>
       </div>
     </section>
   );

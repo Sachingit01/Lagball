@@ -31,9 +31,15 @@ export function MillisecondField() {
 
   useEffect(() => {
     let timer = 0;
-    // The task after the load event: only then its own timing is complete.
+    // The task after the load event: only then its own timing is complete. The browser can report the first paint
+    // a little later still, so it is asked again for up to a second. Some browsers never report it.
+    const attempt = (left: number) => {
+      const found = readPageLoad();
+      if (found && found.firstPaint === null && left > 0) timer = window.setTimeout(attempt, 100, left - 1);
+      else setLoad(found);
+    };
     const read = () => {
-      timer = window.setTimeout(() => setLoad(readPageLoad()), 50);
+      timer = window.setTimeout(attempt, 50, 10);
     };
     if (document.readyState === "complete") read();
     else window.addEventListener("load", read, { once: true });

@@ -46,9 +46,7 @@ export default function FeaturesPage() {
         </section>
       ))}
       <div className="shell py-16">
-        <p className="max-w-2xl text-lg text-muted-foreground">
-          The screenshots show recordings of test pages in the redesigned interface, which is not in the download yet.
-        </p>
+        <p className="max-w-2xl text-lg text-muted-foreground">The screenshots show recordings of test pages.</p>
         <Button size="lg" asChild className="mt-6">
           <Link href="/downloads">Download PULSE</Link>
         </Button>

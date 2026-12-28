@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-29)
 
-Redesigned interface. No feature was removed.
+Redesigned interface. No feature was removed. The project also gets a website with documentation (`website/`).
 
 - One navigation: a grouped sidebar with icons that narrows to icons (Ctrl+B). Tabs are hidden until you turn them on
   to arrange panels by dragging.

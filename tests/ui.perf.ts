@@ -14,6 +14,7 @@ import {
   projectRepository,
   sessionRepository,
 } from "../packages/storage/src/index.ts";
+import { packagedApp, REMOVE } from "./platform.ts";
 
 async function seed(dir: string): Promise<void> {
   const db = openDatabase(join(dir, "pulse.sqlite"));
@@ -55,7 +56,7 @@ test("10k requests and a large trace stay usable", async () => {
   await seed(join(data, "data"));
   const launched = performance.now();
   const app = await _electron.launch({
-    executablePath: join(import.meta.dirname, "../apps/desktop/out/PULSE-linux-x64/pulse"),
+    executablePath: packagedApp,
     env: { ...process.env, PULSE_DATA_DIR: data } as Record<string, string>,
     chromiumSandbox: true,
   });
@@ -97,6 +98,6 @@ test("10k requests and a large trace stay usable", async () => {
     expect(domRows).toBeLessThan(100);
   } finally {
     await app.close();
-    rmSync(data, { recursive: true, force: true });
+    rmSync(data, REMOVE);
   }
 });

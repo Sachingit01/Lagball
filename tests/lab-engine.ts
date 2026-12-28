@@ -15,6 +15,7 @@ import {
 import pino from "pino";
 import { startLab } from "../fixtures/lab.ts";
 import { createEngine } from "../packages/engine/src/engine.ts";
+import { REMOVE } from "./platform.ts";
 
 export async function labEngine() {
   const dir = mkdtempSync(join(tmpdir(), "pulse-lab-"));
@@ -74,7 +75,7 @@ export async function labEngine() {
     async close(): Promise<void> {
       await engine.shutdown();
       await lab.close();
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, REMOVE);
     },
   };
 }

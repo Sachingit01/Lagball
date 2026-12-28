@@ -1,6 +1,6 @@
 // Real Chrome against the controlled fixture, driven through the public engine protocol.
 import { randomUUIDv7 } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -11,6 +11,7 @@ import pino from "pino";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { BLOCKING_FN, startFixture } from "../fixtures/site.ts";
 import { createEngine, type Engine } from "../packages/engine/src/engine.ts";
+import { descendants, REMOVE } from "./platform.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "pulse-e2e-"));
 const events: PulseEvent[] = [];
@@ -42,17 +43,7 @@ const record = (config: Partial<typeof DEFAULT_CAPTURE>, path = "/") =>
     config: { ...DEFAULT_CAPTURE, headless: true, maxDurationSec: 4, ...config },
   });
 
-const chromeProcesses = () =>
-  readdirSync("/proc").filter((pid) => {
-    if (!/^\d+$/.test(pid)) return false;
-    try {
-      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-      const ppid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
-      return ppid === process.pid && readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("chrome");
-    } catch {
-      return false; // exited mid-scan
-    }
-  });
+const chromeProcesses = () => descendants("--remote-debugging-pipe");
 
 beforeAll(async () => {
   fixture = await startFixture();
@@ -63,7 +54,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await engine.shutdown();
   await fixture.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, REMOVE);
 });
 
 describe("recording", () => {
@@ -200,7 +191,7 @@ describe("recording", () => {
   test("a killed browser ends the session as failed with partial data", async () => {
     const { id } = await record({ maxDurationSec: 60 });
     await sleep(2000);
-    for (const pid of chromeProcesses()) process.kill(Number(pid), "SIGKILL");
+    for (const pid of chromeProcesses()) process.kill(pid, "SIGKILL");
     expect((await settled(id)).state).toBe("failed");
     const { manifest } = await call("sessions.get", { id });
     expect(manifest?.partial.length).toBeGreaterThan(0);

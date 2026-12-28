@@ -12,6 +12,8 @@ It runs on your computer: no account, no server, and no recording is uploaded.
 
 ![PULSE listing problems found in a recording of a test page](docs/screenshots/findings.png)
 
+*The new design, showing a test page. It is not in the 0.1.1 download yet.*
+
 | You ask | PULSE shows |
 | --- | --- |
 | What is wrong with this page? | Findings with evidence, a suggested fix and how to retest |

@@ -38,7 +38,7 @@ function ProjectForm({ project, onDone }: { project: Project | null; onDone: () 
     });
   };
   return (
-    <form onSubmit={save} className="flex flex-wrap items-end gap-2 p-3">
+    <form onSubmit={save} className="flex flex-wrap items-end gap-3 px-4 py-3">
       <Field label="Project name">
         <input required value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
@@ -82,7 +82,7 @@ function EnvironmentForm({
     });
   };
   return (
-    <form onSubmit={save} className="flex flex-wrap items-end gap-2 p-3">
+    <form onSubmit={save} className="flex flex-wrap items-end gap-3 px-4 py-3">
       <Field label="Environment name">
         <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="local" />
       </Field>
@@ -111,6 +111,8 @@ export function Projects() {
   const { projects, environments, projectId, selectProject, report } = useStore();
   const [editing, setEditing] = useState<Project | null>(null);
   const [editingEnv, setEditingEnv] = useState<Environment | null>(null);
+  // The forms stay out of the way once there is something to look at.
+  const [adding, setAdding] = useState<"project" | "environment" | null>(null);
 
   async function remove(kind: "project" | "environment", id: string, name: string) {
     const warning =
@@ -127,8 +129,26 @@ export function Projects() {
   }
 
   return (
-    <Panel title="Projects">
-      <ProjectForm key={editing?.id ?? "new"} project={editing} onDone={() => setEditing(null)} />
+    <Panel
+      title="Projects"
+      actions={
+        projects.length > 0 && (
+          <button type="button" aria-expanded={adding === "project"} onClick={() => setAdding("project")}>
+            New project
+          </button>
+        )
+      }
+    >
+      {(editing || adding === "project" || projects.length === 0) && (
+        <ProjectForm
+          key={editing?.id ?? "new"}
+          project={editing}
+          onDone={() => {
+            setEditing(null);
+            setAdding(null);
+          }}
+        />
+      )}
       {projects.length === 0 ? (
         <Empty>Create a project, then add the URL you want to measure as an environment.</Empty>
       ) : (
@@ -173,13 +193,25 @@ export function Projects() {
       )}
       {projectId && (
         <>
-          <h3 className="mb-0 px-3 text-[13px]">Environments</h3>
-          <EnvironmentForm
-            key={editingEnv?.id ?? `new-${projectId}`}
-            projectId={projectId}
-            environment={editingEnv}
-            onDone={() => setEditingEnv(null)}
-          />
+          <div className="flex items-center gap-3 px-4 pt-6 pb-1">
+            <h3 className="m-0 text-[13px] font-semibold">Environments</h3>
+            {environments.length > 0 && (
+              <button type="button" onClick={() => setAdding("environment")}>
+                New environment
+              </button>
+            )}
+          </div>
+          {(editingEnv || adding === "environment" || environments.length === 0) && (
+            <EnvironmentForm
+              key={editingEnv?.id ?? `new-${projectId}`}
+              projectId={projectId}
+              environment={editingEnv}
+              onDone={() => {
+                setEditingEnv(null);
+                setAdding(null);
+              }}
+            />
+          )}
           {environments.length > 0 && (
             <table>
               <thead>

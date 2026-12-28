@@ -10,3 +10,13 @@ Verified status: `PROGRESS.md`. Decisions: `docs/adr/`. Commands: `README.md`.
 - Migrations in `packages/storage/src/migrations.ts` are append-only.
 - The command line tool (`apps/cli`) uses the engine directly. Do not add logic there that the app also needs.
 - `docs/limitations.md` lists what is untested or missing. Keep it true.
+
+## Website
+
+`website/` has to match the app. A change to the app is not finished until:
+
+- its documentation (`website/src/content/docs`), features, questions and screenshots (`website/src/shots`) are true again;
+- the roadmap no longer lists what is now done.
+
+After publishing a release: run `pnpm snapshot` in `website/`, commit `releases.json`, merge, and check the live
+downloads and changelog pages. While the repository is private, the site shows only what is in that file.

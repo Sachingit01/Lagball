@@ -93,3 +93,12 @@ Windows Server 2025 x64, macOS 15 Apple silicon and macOS 15 Intel all passed.
   installed, started and removed the Debian package with `apt` on Ubuntu 24.04.
 
 Next action: none. Phase 13 and any publishing need a separate owner request.
+
+## Release 0.2.0 (2026-12-28)
+
+Requested by the owner: the redesigned interface and the website in `website/`.
+
+- Installers run 52372886535, commit 8636551: Windows x64, macOS Apple silicon and macOS Intel passed.
+- Release draft run 52374682385 installed, started and removed the Debian package with `apt`, then the release was published.
+- The website is not deployed. Downloads there open only for people with access while the repository is private.
+- Open: signing, a trial by hand on Windows and macOS, website deployment.

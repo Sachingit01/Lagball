@@ -1,7 +1,8 @@
 // Raw artifacts live on disk; SQLite keeps name, size and checksum.
 
 import { createHash } from "node:crypto";
-import { type FileHandle, mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readFileSync, renameSync } from "node:fs";
+import { type FileHandle, mkdir, open, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Id, PulseError } from "@pulse/contracts";
 import { and, eq } from "drizzle-orm";
@@ -24,7 +25,10 @@ export function artifactStore(db: Db, root: string) {
       .where(and(eq(artifacts.sessionId, sessionId), eq(artifacts.name, name)))
       .get();
 
-  function register(sessionId: string, name: string, checksum: string, bytes: number): void {
+  /** Puts the finished temp file in place. Synchronous, so no reader in this process sees file and record disagree. */
+  function publish(sessionId: string, name: string, checksum: string, bytes: number): void {
+    const target = path(sessionId, name);
+    renameSync(`${target}.tmp`, target);
     db.transaction((tx) => {
       tx.delete(artifacts)
         .where(and(eq(artifacts.sessionId, sessionId), eq(artifacts.name, name)))
@@ -50,8 +54,7 @@ export function artifactStore(db: Db, root: string) {
       const buffer = Buffer.from(data);
       await mkdir(dir(sessionId), { recursive: true, mode: 0o700 });
       await writeFile(`${target}.tmp`, buffer, { mode: 0o600 });
-      await rename(`${target}.tmp`, target);
-      register(sessionId, name, sha256(buffer), buffer.length);
+      publish(sessionId, name, sha256(buffer), buffer.length);
     },
     /** For data that is too large to hold in memory. Nothing is kept unless `produce` succeeds. */
     async writeStream(
@@ -77,25 +80,26 @@ export function artifactStore(db: Db, root: string) {
         });
         await file.close();
         file = undefined;
-        await rename(`${target}.tmp`, target);
+        publish(sessionId, name, hash.digest("hex"), bytes);
       } catch (error) {
         await file?.close();
         await rm(`${target}.tmp`, { force: true });
         throw error;
       }
-      register(sessionId, name, hash.digest("hex"), bytes);
       return bytes;
     },
     async read(sessionId: string, name: string): Promise<Buffer> {
       const record = row(sessionId, name);
       if (!record) throw new PulseError("not_found", `Session has no ${name}`);
-      const data = await readFile(path(sessionId, name));
+      // Synchronous like publish: a running recording cannot replace the file halfway, which Windows would refuse.
+      const data = readFileSync(path(sessionId, name));
       if (sha256(data) !== record.sha256) throw new PulseError("storage", `Checksum mismatch for ${name}`);
       return data;
     },
     async deleteSession(sessionId: string): Promise<void> {
-      await rm(dir(sessionId), { recursive: true, force: true });
+      // The list goes first, so nobody is pointed to a file that is about to disappear.
       db.delete(artifacts).where(eq(artifacts.sessionId, sessionId)).run();
+      await rm(dir(sessionId), { recursive: true, force: true });
     },
     /** Crash recovery: drop temp files and folders whose session no longer exists. */
     async reconcile(): Promise<void> {

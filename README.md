@@ -24,7 +24,7 @@ Made for web developers and testers. Test only sites you are allowed to test.
 | System | Status |
 | --- | --- |
 | Ubuntu (x64) | [Download the `.deb`](https://github.com/Sachingit01/Pulse/releases) and run `sudo apt install ./pulse-workstation_0.1.0_amd64.deb` |
-| Windows, macOS | Not available yet |
+| Windows (x64), macOS (Apple silicon and Intel) | Installers are built and tested, download follows with the next release |
 
 You also need Google Chrome installed. The package is not signed.
 
@@ -43,12 +43,14 @@ Needs Node 24, pnpm 11.9 and Google Chrome.
 | --- | --- |
 | Install dependencies | `pnpm install` |
 | Start from source | `pnpm dev` |
-| Build the app | `pnpm package`, then `apps/desktop/out/PULSE-linux-x64/pulse` |
+| Build the app | `pnpm package`, then start it from `apps/desktop/out/PULSE-<system>-<processor>` |
 | Build the Debian package | `pnpm package && pnpm deb`, result in `dist/` with `SHA256SUMS` |
+| Build the Windows installer, on Windows | `pnpm package && pnpm setup:windows`, result in `apps/desktop/out/make` |
+| Build the macOS disk image, on a Mac | `pnpm package && pnpm dmg`, result in `dist/` |
 | Build the command line tool | `pnpm build:cli`, then `node apps/cli/dist/pulse.mjs --help` |
 | Unit, engine and command line tests | `pnpm test` |
 | TypeScript and lint | `pnpm typecheck`, `pnpm lint`. Tests are checked with `node_modules/.bin/tsc -p tests` |
-| Packaged app tests | `pnpm e2e` (run `pnpm package && pnpm deb` first) |
+| Packaged app tests | `pnpm e2e` (build the app and the installer of your system first) |
 | Measurements on generated data | `pnpm bench` (needs `pnpm package`) |
 | Regenerate third-party notices | `pnpm notices` |
 
@@ -60,7 +62,8 @@ Needs Node 24, pnpm 11.9 and Google Chrome.
 <details>
 <summary><strong>Your data</strong></summary>
 
-Stored in `~/.config/PULSE/data`. "Change data folder" in the command palette (Ctrl+K) picks another one;
+Stored in `~/.config/PULSE/data` on Linux, `%APPDATA%\PULSE\data` on Windows and
+`~/Library/Application Support/PULSE/data` on macOS. "Change data folder" in the command palette (Ctrl+K) picks another one;
 existing data is not moved. `PULSE_DATA_DIR` overrides the user data folder. One PULSE at a time can use a folder.
 Traces, profiles, heap snapshots, screenshots and raw Lighthouse reports are not redacted: treat them as sensitive.
 Settings and storage shows the disk usage, deletes old sessions and backs up the database.

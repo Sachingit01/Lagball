@@ -36,12 +36,21 @@ export function openDatabase(path: string) {
 
 function open(path: string) {
   const sqlite = new Database(path);
+  try {
+    return prepare(sqlite);
+  } catch (error) {
+    // Windows cannot move or delete a file that is still open.
+    sqlite.close();
+    throw error;
+  }
+}
+
+function prepare(sqlite: Database.Database) {
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("busy_timeout = 5000");
   const version = sqlite.pragma("user_version", { simple: true }) as number;
   if (version > migrations.length) {
-    sqlite.close();
     throw new PulseError("storage", `Database schema ${version} is newer than this PULSE build supports`);
   }
   migrations.slice(version).forEach((sql, offset) => {

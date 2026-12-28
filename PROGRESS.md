@@ -27,7 +27,7 @@ One external site authorized by the owner was tested (section below).
 | 06 Trace and CPU | APPROVED | Timeline with minimap, search, track toggles, annotations; flame chart and flame graph; long tasks reconciled with @paulirish/trace_engine 0.0.72 | Main thread only; no source maps; relations are a list, not a graph; no visual comparison with DevTools/Perfetto; frame rate during zoom not measured; cancel of a very long trace not tested |
 | 07 Audits and findings | APPROVED | Lighthouse navigation, axe-core, raw export, rule-based findings | No authenticated audits, timespan or snapshot; no dedicated SEO checks beyond Lighthouse |
 
-Also unverified: headed recording from the app, `pnpm dev` beyond start and renderer connect, Windows, macOS,
+Also unverified: headed recording from the app, `pnpm dev` beyond start and renderer connect,
 Lighthouse scores of the PULSE UI itself, screen reader behaviour.
 
 Measurements (`pnpm bench`, generated stress data, one machine):
@@ -63,7 +63,7 @@ Decisions: `docs/adr/0003-phase-08-12-decisions.md`. Limits: `docs/limitations.m
 | 09C Coverage and resources | JS and CSS coverage, source view, source maps, treemap, images, fonts, third parties, DOM size | `coverage.test.ts`, `inspect.test.ts`, `labs.e2e.ts` | Workers not covered; CPU time per third party not shown |
 | 10 Journeys and experiments | Editor, action capture, secrets, checks, named measures, alternating experiments | `automation.test.ts`, `journey.test.ts`, `labs.e2e.ts` | No Lighthouse timespan or snapshot, no Playwright trace |
 | 11 Command line and export | Seven commands, exit codes, PDF, CSV, HAR, archive export and import | `cli.test.ts`, `reports.test.ts` | Not published as a package; export has no cancel button |
-| 12 Hardening and distribution | Folder lock, fault tests, storage panel, retention, backup, `.deb`, notices, documentation | `storage.test.ts`, `inspect.test.ts`, `deb.e2e.ts` | Real `apt` install and removal not run (needs sudo); no Windows or macOS |
+| 12 Hardening and distribution | Folder lock, fault tests, storage panel, retention, backup, `.deb`, notices, documentation | `storage.test.ts`, `inspect.test.ts`, `deb.e2e.ts` | Real `apt` install and removal not run (needs sudo) |
 
 Real site `https://boulevard-sable.vercel.app/` (owner authorized), headless, unthrottled:
 
@@ -76,5 +76,18 @@ Faults with a test: crashed page, missing browser (simulated launch error), unwr
 disk), damaged database, version 3 database upgrade, killed engine, interrupted command line run.
 Phase 13 was not started: the plan requires explicit approval of each item.
 License: Apache-2.0, chosen by the owner on 2026-12-28.
+
+## Windows and macOS installers
+
+Requested by the owner. Built and tested on 2026-12-28 by `.github/workflows/installers.yml`, commit 313c3c9, run 52352765958:
+Windows Server 2025 x64, macOS 15 Apple silicon and macOS 15 Intel all passed.
+
+- Evidence per system: the installer is installed or copied, the app starts, stores a project and finds it again.
+  The packaged app tests and the engine tests run too. Windows also checks the Start menu entry and the removal.
+- It took eight runs. Failures led to the fixes in `CHANGELOG.md` and to steadier timing tests.
+  One failure was not explained: on macOS Intel, the long task finding was missing once. The test now shows what was stored.
+  Chrome's version changed during one run, which PULSE reported correctly. A Windows removal once left `pulse.exe`
+  behind; the test now waits for the app to end first, and the cause is an assumption.
+- Decisions: `docs/adr/0004-windows-and-macos.md`. Open: signing, a trial by hand on real computers, the release.
 
 Next action: none. Phase 13 and any publishing need a separate owner request.

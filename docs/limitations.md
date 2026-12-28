@@ -1,7 +1,13 @@
 # Known limitations
 
-- **Platforms:** only Ubuntu x64 with installed Google Chrome 159 was tested. Installing and removing the Debian
-  package with `apt` was not tested; its contents were checked and the unpacked app was started. It is not signed.
+- **Platforms:** tested on Ubuntu x64, and only automatically on hosted GitHub machines with
+  Windows Server 2025 x64, macOS 15 Apple silicon and macOS 15 Intel. Nobody has used the Windows and macOS apps by hand
+  yet. Windows 10 and 11, Windows on ARM and other macOS versions were not tested.
+- **Installers:** none is signed, so Windows and macOS warn before the first start, and there is no automatic update.
+  These warnings were not tested. Installing and removing the Debian package with `apt` was not tested; its contents
+  were checked and the unpacked app was started. On Windows, removing PULSE while it is still ending can leave files.
+- **Timing on busy computers:** other programs change measured times. On the hosted machines, the CPU profile put
+  between 134 and 266 ms on a function that runs for 200 ms.
 - **Browser:** no managed browser download, no other browser engines, no custom browser path.
 - **Scope of capture:** the main page is instrumented. Workers and cross-origin frames in other processes are listed
   but their CPU, coverage and heap are not recorded. Rendering and CPU views show the renderer's main thread.

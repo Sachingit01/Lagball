@@ -53,7 +53,12 @@ export function createViews({ artifacts }: ViewDeps) {
   const file = (id: string, name: string) => artifacts.list(id).find((a) => a.name === name);
   const text = async (id: string, name: string) => (await artifacts.read(id, name)).toString("utf8");
   async function readJson<T>(id: string, name: string, schema: z.ZodType<T>): Promise<T | null> {
-    return file(id, name) ? schema.parse(JSON.parse(await text(id, name))) : null;
+    try {
+      return schema.parse(JSON.parse(await text(id, name)));
+    } catch (error) {
+      if (error instanceof PulseError && error.code === "not_found") return null;
+      throw error;
+    }
   }
   const manifest = (id: string) => readJson(id, "manifest.json", StoredManifest);
   const telemetry = (id: string) => readJson(id, "telemetry.json", Telemetry);

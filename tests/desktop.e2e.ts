@@ -89,6 +89,31 @@ test("project and environment survive a restart", async () => {
   await panel("Projects").getByRole("cell", { name: fixture.url }).waitFor();
 });
 
+/** What the engine has stored for the newest recording. */
+const newest = () =>
+  page.evaluate(async () => {
+    const ask = async (command: string, input: object) => {
+      const reply = await window.pulse.request({ requestId: crypto.randomUUID(), command, input } as never);
+      if (!reply.ok) throw new Error(JSON.stringify(reply));
+      return reply.output as never;
+    };
+    const [project] = (await ask("projects.list", {})) as { id: string }[];
+    const [session] = (await ask("sessions.list", { projectId: project?.id })) as { id: string; state: string }[];
+    const telemetry = (await ask("telemetry.get", { sessionId: session?.id })) as {
+      samples: unknown[];
+      marks: { kind: string }[];
+      dropped: number;
+    } | null;
+    const requests = (await ask("network.list", { sessionId: session?.id })) as unknown[];
+    return {
+      state: session?.state,
+      samples: telemetry?.samples.length ?? 0,
+      marks: telemetry?.marks.map((m) => m.kind) ?? [],
+      dropped: telemetry?.dropped,
+      requests: requests.length,
+    };
+  });
+
 test("record in every mode and inspect the evidence", async () => {
   await nav("Recording setup");
   const setup = panel("Recording setup");
@@ -121,6 +146,8 @@ test("record in every mode and inspect the evidence", async () => {
     .toBe(true);
 
   await nav("Findings");
+  // What was measured is part of the check, so a failure tells a lost event from a missing finding.
+  expect(await newest()).toMatchObject({ dropped: 0, marks: expect.arrayContaining(["longtask"]) });
   await panel("Findings")
     .getByText(/long task\(s\) blocked/)
     .waitFor();
@@ -207,32 +234,24 @@ test("a crashed engine is restarted and closing leaves no processes", async () =
   await expect.poll(() => started().length).toBeGreaterThan(0);
   const health = () =>
     page.evaluate(() => window.pulse.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }));
-  await page.waitForTimeout(7_000); // longer than the checkpoint interval
+  // Wait for a periodic save that holds measurements. How soon that is depends on the computer.
+  await expect.poll(async () => (await newest()).samples, { timeout: 40_000 }).toBeGreaterThan(0);
   const first = await health();
   const pid = first.ok ? (first.output as { pid: number }).pid : 0;
   process.kill(pid, "SIGKILL");
   await expect
-    .poll(async () => {
-      const reply = await health();
-      return reply.ok && (reply.output as { pid: number }).pid !== pid;
-    })
+    .poll(
+      async () => {
+        const reply = await health();
+        return reply.ok && (reply.output as { pid: number }).pid !== pid;
+      },
+      { timeout: 20_000 },
+    )
     .toBe(true);
   await idle(); // the interrupted recording is shown as finished
   // What was captured before the crash survives it.
-  const saved = await page.evaluate(async () => {
-    const ask = async (command: string, input: object) => {
-      const reply = await window.pulse.request({ requestId: crypto.randomUUID(), command, input } as never);
-      if (!reply.ok) throw new Error(JSON.stringify(reply));
-      return reply.output as never;
-    };
-    const [project] = (await ask("projects.list", {})) as { id: string }[];
-    const list = (await ask("sessions.list", { projectId: project?.id })) as { id: string; state: string }[];
-    const interrupted = list.filter((s) => s.state === "failed").at(0);
-    const sessionId = interrupted?.id;
-    const telemetry = (await ask("telemetry.get", { sessionId })) as { samples: unknown[] } | null;
-    const requests = (await ask("network.list", { sessionId })) as unknown[];
-    return { samples: telemetry?.samples.length ?? 0, requests: requests.length };
-  });
+  const saved = await newest();
+  expect(saved.state).toBe("failed");
   expect(saved.samples).toBeGreaterThan(0);
   expect(saved.requests).toBeGreaterThan(0);
   await expect.poll(() => started(), { timeout: 10_000 }).toEqual([]);

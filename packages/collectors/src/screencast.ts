@@ -34,7 +34,9 @@ export async function startScreencast(cdp: CDPSession, startSeconds: number) {
     async stop(): Promise<{ images: Screenshot[]; missed: number }> {
       await cdp.send("Page.stopScreencast");
       if (pending) keep(pending);
-      return { images: kept, missed };
+      // The viewport is fixed, so images of another size show the window before the device was applied.
+      const last = kept.at(-1);
+      return { images: kept.filter((i) => i.width === last?.width && i.height === last.height), missed };
     },
   };
 }

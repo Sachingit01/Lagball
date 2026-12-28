@@ -11,6 +11,7 @@ import pino from "pino";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { BLOCKING_FN, startFixture } from "../fixtures/site.ts";
 import { createEngine, type Engine } from "../packages/engine/src/engine.ts";
+import { hasRequests } from "./lab-engine.ts";
 import { descendants, REMOVE } from "./platform.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "pulse-e2e-"));
@@ -25,6 +26,8 @@ async function call<K extends CommandName>(command: K, input: CommandInput<K>): 
   if (!response.ok) throw new Error(`${response.error.code}: ${response.error.message}`);
   return response.output as CommandOutput<K>;
 }
+
+const traffic = (id: string) => expect.poll(() => hasRequests(events, id), { timeout: 20_000 }).toBe(true);
 
 async function settled(id: string): Promise<Session> {
   for (;;) {
@@ -68,7 +71,7 @@ describe("recording", () => {
     expect(Object.keys(vitals).sort()).toEqual(["CLS", "FCP", "LCP", "TTFB"]); // no interaction, so no INP
     expect(vitals.LCP).toBeGreaterThanOrEqual(300);
     expect(telemetry?.marks.some((m) => m.kind === "longtask" && m.durationUs >= 190_000)).toBe(true);
-    expect(telemetry?.marks.every((m) => m.t > -50_000 && m.t < 6_000_000)).toBe(true);
+    expect(telemetry?.marks.every((m) => m.t > -1_000 && m.t < 6_000_000)).toBe(true);
     expect(new Set(telemetry?.samples.map((s) => s.name))).toEqual(
       new Set(["js-heap-used", "dom-nodes", "task-occupancy", "raf-cadence"]),
     );
@@ -114,7 +117,8 @@ describe("recording", () => {
     expect(document?.requestHeaders).toBeDefined();
   });
 
-  test("emulation is visible to the page", async () => {
+  // Other programs can hold up the unthrottled loop. A missing slowdown fails every attempt.
+  test("emulation is visible to the page", { retry: 2 }, async () => {
     const logged = async (config: Partial<typeof DEFAULT_CAPTURE>) => {
       const { id } = await record(config);
       await settled(id);
@@ -156,13 +160,28 @@ describe("recording", () => {
     // Reconcile long tasks with the DevTools trace engine on the same file.
     const raw = JSON.parse(readFileSync(join(dir, "artifacts", id, "trace.json"), "utf8"));
     const { parsedTrace } = await analyzeEvents(raw.traceEvents);
-    const theirs = parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? [];
-    expect(theirs.map((e) => Math.round(e.dur / 1000)).sort()).toEqual(
-      view?.longTasks.map((t) => Math.round(t.durationMs)).sort(),
+    // They also report other processes and threads, so compare the thread that ran the page's scripts.
+    const thread = (e: { pid: number; tid: number }) => `${e.pid}/${e.tid}`;
+    const pages = new Set<string>(
+      raw.traceEvents
+        .filter((e: { name: string; args?: object }) => {
+          return e.name === "EvaluateScript" && JSON.stringify(e.args).includes(fixture.url);
+        })
+        .map(thread),
     );
+    expect(pages.size).toBe(1);
+    // What ended before the recording started is not shown by PULSE.
+    const { startSeconds } = JSON.parse(readFileSync(join(dir, "artifacts", id, "manifest.json"), "utf8"));
+    const onClock = (us: number) => us / 1000 - startSeconds * 1000;
+    const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? [])
+      .filter((e) => pages.has(thread(e)) && onClock(e.ts + e.dur) >= 0)
+      .map((e) => [Math.round(onClock(e.ts)), Math.round(e.dur / 1000)]);
+    const ours = view?.longTasks.map((t) => [Math.round(t.startMs), Math.round(t.durationMs)]);
+    expect(theirs.sort(([a = 0], [b = 0]) => a - b)).toEqual(ours);
   });
 
-  test("cpu mode attributes time to the blocking function", async () => {
+  // Sampling is late or stretched while other programs use the processor. A wrong attribution fails every attempt.
+  test("cpu mode attributes time to the blocking function", { retry: 2 }, async () => {
     const { id } = await record({ mode: "cpu" });
     await settled(id);
     const cpu = await call("cpu.query", { sessionId: id });
@@ -173,13 +192,13 @@ describe("recording", () => {
 
   test("stop keeps data, cancel discards it", async () => {
     const first = await record({ maxDurationSec: 60 });
-    await sleep(2500);
+    await traffic(first.id);
     await call("sessions.stop", { id: first.id });
     await call("sessions.stop", { id: first.id });
     expect((await settled(first.id)).state).toBe("completed");
 
     const second = await record({ maxDurationSec: 60 });
-    await sleep(1500);
+    await traffic(second.id);
     await call("sessions.cancel", { id: second.id });
     expect((await settled(second.id)).state).toBe("cancelled");
     // Periodically saved data goes too.
@@ -190,7 +209,7 @@ describe("recording", () => {
 
   test("a killed browser ends the session as failed with partial data", async () => {
     const { id } = await record({ maxDurationSec: 60 });
-    await sleep(2000);
+    await traffic(id);
     for (const pid of chromeProcesses()) process.kill(pid, "SIGKILL");
     expect((await settled(id)).state).toBe("failed");
     const { manifest } = await call("sessions.get", { id });

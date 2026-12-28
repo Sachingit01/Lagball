@@ -1,13 +1,20 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { PulseError } from "@pulse/contracts";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { artifactStore } from "./artifacts.ts";
 import { type Db, lockFolder, openDatabase } from "./database.ts";
 import { migrations } from "./migrations.ts";
-import { environmentRepository, projectRepository, sessionRepository, settingsRepository } from "./repositories.ts";
+import {
+  budgetRepository,
+  environmentRepository,
+  projectRepository,
+  sessionRepository,
+  settingsRepository,
+} from "./repositories.ts";
 
 let dir: string;
 let db: Db;
@@ -108,6 +115,20 @@ describe("storage", () => {
     upgraded.sqlite.close();
   });
 
+  test("records created in the same millisecond keep their order", () => {
+    const { id } = project();
+    const names = Array.from({ length: 30 }, (_, i) => `Budget ${i}`);
+    const rest = { metric: "LCP", resourceType: null, urlContains: null, warn: 1, fail: 2 } as const;
+    for (const name of names) {
+      budgetRepository(db).create(id, { ...rest, name, kind: "absolute", missing: "incomplete" });
+    }
+    expect(
+      budgetRepository(db)
+        .list(id)
+        .map((b) => b.name),
+    ).toEqual(names);
+  });
+
   test("a damaged database is reported with what to do, and left alone", () => {
     const path = join(dir, "damaged.sqlite");
     writeFileSync(path, "this is not a database, and it is longer than a header ".repeat(50));
@@ -120,6 +141,46 @@ describe("storage", () => {
     expect(() => lockFolder(path)).toThrow("already using this data folder");
     lock.release();
     lockFolder(path).release();
+  });
+
+  test("reading while the session is deleted says not found, a lost file is an error", async () => {
+    const store = artifactStore(db, join(dir, "artifacts"));
+    const { id } = sessionRepository(db).create({
+      projectId: project().id,
+      environmentId: null,
+      label: "",
+      kind: "recording",
+    });
+    await store.write(id, "manifest.json", "{}");
+    rmSync(join(dir, "artifacts", id, "manifest.json"));
+    await expect(store.read(id, "manifest.json")).rejects.toThrow("ENOENT");
+    const deleting = store.deleteSession(id);
+    await expect(store.read(id, "manifest.json")).rejects.toMatchObject({ code: "not_found" });
+    await deleting;
+  });
+
+  test("a file can be read while it is replaced", async () => {
+    const store = artifactStore(db, join(dir, "artifacts"));
+    const { id } = sessionRepository(db).create({
+      projectId: project().id,
+      environmentId: null,
+      label: "",
+      kind: "recording",
+    });
+    await store.write(id, "manifest.json", "0");
+    let writing = true;
+    const write = async () => {
+      for (let i = 1; i <= 200; i++) await store.write(id, "manifest.json", String(i));
+      writing = false;
+    };
+    const read = async () => {
+      while (writing) {
+        expect(Number(await store.read(id, "manifest.json"))).toBeGreaterThanOrEqual(0);
+        await nextTurn();
+      }
+    };
+    await Promise.all([write(), read(), read(), read()]);
+    expect((await store.read(id, "manifest.json")).toString()).toBe("200");
   });
 
   test("a stream over its limit, or one that fails, leaves no file", async () => {

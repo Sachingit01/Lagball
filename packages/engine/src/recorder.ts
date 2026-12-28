@@ -265,6 +265,7 @@ export function createRecorder(deps: RecorderDeps) {
       saver = setInterval(save, CHECKPOINT_MS);
 
       const pending = new Promise<never>(() => {});
+      const { gone } = browser;
       let work: Promise<StopReason>;
       if (scenario) {
         journey = runScenario({
@@ -291,7 +292,11 @@ export function createRecorder(deps: RecorderDeps) {
         // A navigation error ends the recording as failed; a slow page does not.
         work = page.goto(url, { waitUntil: "commit", timeout: config.maxDurationSec * 1000 }).then(
           () => pending,
-          (error: Error) => {
+          async (error: Error) => {
+            // A page that dies while loading fails its navigation first and is reported as gone a moment later.
+            // The wait also lets the events of the failed request arrive before the browser is closed.
+            const reason = await Promise.race([gone, new Promise<null>((resolve) => setTimeout(resolve, 500, null))]);
+            if (reason) return reason;
             partial.push(`navigation failed: ${firstLine(error)}`);
             return "error";
           },
@@ -300,7 +305,7 @@ export function createRecorder(deps: RecorderDeps) {
       const expired = new Promise<StopReason>((resolve) => {
         limit = setTimeout(() => resolve("duration"), config.maxDurationSec * 1000);
       });
-      const stopReason = await Promise.race([requested, expired, browser.gone, work]);
+      const stopReason = await Promise.race([requested, expired, gone, work]);
       journeyEnded = true;
       clearTimeout(limit);
       clearInterval(ticker);
@@ -314,8 +319,6 @@ export function createRecorder(deps: RecorderDeps) {
       let resources: Awaited<ReturnType<typeof pageResources>> | undefined;
       let images: Awaited<ReturnType<NonNullable<typeof screencast>["stop"]>> | undefined;
       if (alive) {
-        // Give the failed request's events a moment to arrive before closing.
-        if (stopReason === "error") await new Promise((resolve) => setTimeout(resolve, 200));
         await telemetry.flush().catch(() => partial.push("final page entries could not be read"));
         captured = await heavy?.stop();
         images = await screencast?.stop();

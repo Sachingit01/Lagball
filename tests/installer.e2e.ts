@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { _electron } from "playwright";
 import { afterAll, expect, test } from "vitest";
 import desktop from "../apps/desktop/package.json" with { type: "json" };
-import { REMOVE } from "./platform.ts";
+import { processesUsing, REMOVE } from "./platform.ts";
 
 const dist = join(import.meta.dirname, "../dist");
 const installer = (suffix: string) => join(dist, `pulse-workstation_${desktop.version}_${suffix}`);
@@ -90,6 +90,8 @@ windows("setup: installs with a Start menu entry, works, and uninstalls", async 
     expect(existsSync(join(app, "resources", name))).toBe(true);
   }
   await keepsProject(join(app, "pulse.exe"));
+  // Windows cannot delete files of a program that is still ending.
+  await expect.poll(() => processesUsing(target), { timeout: 30_000 }).toEqual([]);
   run(join(target, "Update.exe"), ["--uninstall", "-s"]);
   await expect.poll(() => shortcuts().length, { timeout: 60_000 }).toBe(0);
   await expect.poll(() => existsSync(join(app, "pulse.exe")), { timeout: 60_000 }).toBe(false);

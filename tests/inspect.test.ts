@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { COVERAGE_CSS, COVERAGE_JS } from "../fixtures/lab.ts";
-import { labEngine } from "./lab-engine.ts";
+import { hasRequests, labEngine } from "./lab-engine.ts";
 import { descendants } from "./platform.ts";
 
 let t: Awaited<ReturnType<typeof labEngine>>;
@@ -167,18 +167,28 @@ test("when files cannot be written, the session ends as failed and the next one 
   expect((await t.record("/stable")).state).toBe("completed");
 });
 
-test("a crashed page ends the recording with its reason and keeps what was measured", async () => {
-  const { id } = await t.call("sessions.start", { ...t.at("/stable"), label: "", config: t.config() });
-  await t.wait(async () => (await t.call("sessions.get", { id })).session.state === "recording");
-  const renderers = descendants("--type=renderer");
-  expect(renderers.length).toBeGreaterThan(0);
-  for (const pid of renderers) process.kill(pid, "SIGKILL");
-  await t.settled(id);
-  const { manifest } = await t.call("sessions.get", { id });
-  expect(manifest?.stopReason).toBe("crash");
-  expect((await t.call("network.list", { sessionId: id })).length).toBeGreaterThan(0);
-  expect(descendants("--type=renderer")).toEqual([]);
-});
+test.each(["while loading", "after loading"])(
+  "a page that crashes %s ends the recording with its reason",
+  async (when) => {
+    // Long enough to list the processes, which takes seconds on Windows.
+    const { id } = await t.call("sessions.start", {
+      ...t.at("/stable"),
+      label: "",
+      config: t.config({ maxDurationSec: 60 }),
+    });
+    await t.wait(async () => (await t.call("sessions.get", { id })).session.state === "recording");
+    if (when === "after loading") await t.wait(async () => hasRequests(t.events, id));
+    const renderers = descendants("--type=renderer");
+    expect(renderers.length).toBeGreaterThan(0);
+    for (const pid of renderers) process.kill(pid, "SIGKILL");
+    await t.settled(id);
+    const { manifest } = await t.call("sessions.get", { id });
+    // The notes are part of the check, so a failure says what was seen instead.
+    expect([manifest?.stopReason, manifest?.partial]).toEqual(["crash", [expect.stringContaining("crash")]]);
+    if (when === "after loading") expect(await t.call("network.list", { sessionId: id })).not.toEqual([]);
+    expect(descendants("--type=renderer")).toEqual([]);
+  },
+);
 
 test("a missing browser fails the session with a message, and the engine stays usable", async () => {
   const launch = vi

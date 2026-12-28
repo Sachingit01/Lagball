@@ -21,7 +21,7 @@ const work =
 const shop = (slow: boolean) =>
   document(
     "shop",
-    `<img src="/hero.svg?delay=${slow ? 700 : 50}" width="600" height="300" alt="Hero block">
+    `<img src="/hero.svg?delay=${slow ? 1500 : 50}" width="600" height="300" alt="Hero block">
 <script src="/shop.${slow ? "aaaa1111" : "bbbb2222"}.js"></script>
 ${slow ? '<script src="/legacy-widget.js"></script>' : ""}`,
   );

@@ -1,0 +1,22 @@
+# Security
+
+PULSE opens web pages you choose and stores what it records on your computer. Test only sites you are authorized to test.
+
+**Boundaries**
+
+- The interface runs sandboxed with context isolation, without Node, with a strict Content-Security-Policy, without
+  navigation, new windows or permissions. The main process checks the sender, and every command is validated.
+- Recorded pages run in a separate Chrome with its sandbox on, a PULSE-owned profile, and a pipe instead of a debugging port.
+- Your personal Chrome profile is never used. Certificate errors are never ignored.
+- Cookies, authorization headers and bodies are not stored. Query parameters with sensitive names are redacted.
+- Secrets for journeys stay in memory, and their values are masked in stored text. Password-like input is not captured.
+- Imported archives are limited in size and entry count, accept known file names only, are checked by schema and
+  checksum, and are added as new sessions. They are never unpacked to paths they name.
+- Reports are self-contained, escape page content and contain no scripts from it.
+
+**What to treat as sensitive:** the data folder. Raw traces, CPU profiles, heap snapshots, screenshots, source text and
+Lighthouse reports can contain anything the page contained. The folder is not encrypted.
+
+**Dependencies:** `pnpm audit --prod` reported no known vulnerabilities on 2026-12-28. This changes over time.
+
+**Reporting:** the owner has not set up a public contact yet. Report problems to the owner directly.

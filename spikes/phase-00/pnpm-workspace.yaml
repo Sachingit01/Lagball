@@ -1,0 +1,2 @@
+allowBuilds:
+  better-sqlite3: false # ships N-API prebuilds; no compile

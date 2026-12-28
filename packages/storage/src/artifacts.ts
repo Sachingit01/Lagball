@@ -1,0 +1,122 @@
+// Raw artifacts live on disk; SQLite keeps name, size and checksum.
+
+import { createHash } from "node:crypto";
+import { type FileHandle, mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Id, PulseError } from "@pulse/contracts";
+import { and, eq } from "drizzle-orm";
+import type { Db } from "./database.ts";
+import { artifacts, sessions } from "./schema.ts";
+
+const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+const SAFE_NAME = /^[a-z0-9][a-z0-9._-]{0,80}$/;
+
+export function artifactStore(db: Db, root: string) {
+  const dir = (sessionId: string) => join(root, Id.parse(sessionId));
+  const path = (sessionId: string, name: string) => {
+    if (!SAFE_NAME.test(name)) throw new PulseError("invalid_input", "Unsafe artifact name");
+    return join(dir(sessionId), name);
+  };
+  const row = (sessionId: string, name: string) =>
+    db
+      .select()
+      .from(artifacts)
+      .where(and(eq(artifacts.sessionId, sessionId), eq(artifacts.name, name)))
+      .get();
+
+  function register(sessionId: string, name: string, checksum: string, bytes: number): void {
+    db.transaction((tx) => {
+      tx.delete(artifacts)
+        .where(and(eq(artifacts.sessionId, sessionId), eq(artifacts.name, name)))
+        .run();
+      tx.insert(artifacts)
+        .values({ sessionId, name, sha256: checksum, bytes, createdAt: new Date().toISOString() })
+        .run();
+    });
+  }
+
+  return {
+    /** Stored bytes per session. */
+    sizes: (): Map<string, number> => {
+      const totals = new Map<string, number>();
+      for (const { sessionId, bytes } of db.select().from(artifacts).all()) {
+        totals.set(sessionId, (totals.get(sessionId) ?? 0) + bytes);
+      }
+      return totals;
+    },
+    list: (sessionId: string) => db.select().from(artifacts).where(eq(artifacts.sessionId, sessionId)).all(),
+    async write(sessionId: string, name: string, data: string | Buffer): Promise<void> {
+      const target = path(sessionId, name);
+      const buffer = Buffer.from(data);
+      await mkdir(dir(sessionId), { recursive: true, mode: 0o700 });
+      await writeFile(`${target}.tmp`, buffer, { mode: 0o600 });
+      await rename(`${target}.tmp`, target);
+      register(sessionId, name, sha256(buffer), buffer.length);
+    },
+    /** For data that is too large to hold in memory. Nothing is kept unless `produce` succeeds. */
+    async writeStream(
+      sessionId: string,
+      name: string,
+      maxBytes: number,
+      produce: (write: (chunk: string) => Promise<void>) => Promise<void>,
+    ): Promise<number> {
+      const target = path(sessionId, name);
+      await mkdir(dir(sessionId), { recursive: true, mode: 0o700 });
+      const hash = createHash("sha256");
+      let bytes = 0;
+      let file: FileHandle | undefined;
+      try {
+        file = await open(`${target}.tmp`, "w", 0o600);
+        const out = file;
+        await produce(async (chunk) => {
+          const buffer = Buffer.from(chunk);
+          bytes += buffer.length;
+          if (bytes > maxBytes) throw new PulseError("storage", `${name} exceeds ${Math.round(maxBytes / 2 ** 20)} MB`);
+          hash.update(buffer);
+          await out.write(buffer);
+        });
+        await file.close();
+        file = undefined;
+        await rename(`${target}.tmp`, target);
+      } catch (error) {
+        await file?.close();
+        await rm(`${target}.tmp`, { force: true });
+        throw error;
+      }
+      register(sessionId, name, hash.digest("hex"), bytes);
+      return bytes;
+    },
+    async read(sessionId: string, name: string): Promise<Buffer> {
+      const record = row(sessionId, name);
+      if (!record) throw new PulseError("not_found", `Session has no ${name}`);
+      const data = await readFile(path(sessionId, name));
+      if (sha256(data) !== record.sha256) throw new PulseError("storage", `Checksum mismatch for ${name}`);
+      return data;
+    },
+    async deleteSession(sessionId: string): Promise<void> {
+      await rm(dir(sessionId), { recursive: true, force: true });
+      db.delete(artifacts).where(eq(artifacts.sessionId, sessionId)).run();
+    },
+    /** Crash recovery: drop temp files and folders whose session no longer exists. */
+    async reconcile(): Promise<void> {
+      await mkdir(root, { recursive: true, mode: 0o700 });
+      const known = new Set(
+        db
+          .select({ id: sessions.id })
+          .from(sessions)
+          .all()
+          .map((s) => s.id),
+      );
+      for (const entry of await readdir(root, { withFileTypes: true })) {
+        if (!entry.isDirectory() || !Id.safeParse(entry.name).success) continue;
+        const folder = join(root, entry.name);
+        if (!known.has(entry.name)) await rm(folder, { recursive: true, force: true });
+        else {
+          for (const file of await readdir(folder)) {
+            if (file.endsWith(".tmp")) await rm(join(folder, file));
+          }
+        }
+      }
+    },
+  };
+}

@@ -1,0 +1,12 @@
+# PULSE agent notes
+
+Master documents, which win over this file: `PULSE-AGENT-LOOP.md` and `PULSE-PHASE-PROMPTS.md`.
+Verified status: `PROGRESS.md`. Decisions: `docs/adr/`. Commands: `README.md`.
+
+- One phase at a time, and stop for the owner's approval unless the owner says otherwise.
+- Never show invented measurements. Fixtures and stress data are labeled as such.
+- Layers: renderer -> preload -> main -> engine (utility process) -> packages. The renderer has no Node access.
+- New commands go in `packages/contracts/src/commands.ts`; both sides are validated from there.
+- Migrations in `packages/storage/src/migrations.ts` are append-only.
+- The command line tool (`apps/cli`) uses the engine directly. Do not add logic there that the app also needs.
+- `docs/limitations.md` lists what is untested or missing. Keep it true.

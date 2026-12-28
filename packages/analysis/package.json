@@ -1,0 +1,17 @@
+{
+  "name": "@pulse/analysis",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@pulse/contracts": "workspace:*",
+    "tldts-icann": "7.6.10",
+    "zod": "4.6.7"
+  }
+}

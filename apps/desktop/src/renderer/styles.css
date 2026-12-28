@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "dockview-react/dist/styles/dockview.css";
+
+/* Design tokens. Semantic colours are shared by tables and canvases. */
+:root {
+  --base: #11171d;
+  --surface: #202932;
+  --line: #34414d;
+  --text: #e8eef3;
+  --muted: #9fb0bf;
+  --accent: #4ddfc0;
+  --accent-text: #06231d;
+  --network: #5aa9ff;
+  --scripting: #f2c14e;
+  --rendering: #b48cff;
+  --paint: #6fcf73;
+  --memory: #ff8fb1;
+  --warning: #ffb454;
+  --danger: #ff6b6b;
+  --good: #6fcf73;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --base: #f4f6f8;
+  --surface: #ffffff;
+  --line: #cbd4dc;
+  --text: #15202a;
+  --muted: #4d5f6e;
+  --accent: #0a7a66;
+  --accent-text: #ffffff;
+  --network: #1666c5;
+  --scripting: #8a6200;
+  --rendering: #6b3fc4;
+  --paint: #23752a;
+  --memory: #b0245a;
+  --warning: #8f5200;
+  --danger: #b3261e;
+  --good: #23752a;
+  color-scheme: light;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--base);
+  color: var(--text);
+  font:
+    13px / 1.45 Geist,
+    Inter,
+    system-ui,
+    sans-serif;
+}
+.mono {
+  font-family: "Geist Mono", ui-monospace, "JetBrains Mono", monospace;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.danger {
+  color: var(--danger);
+}
+button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+input,
+select,
+textarea {
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+}
+th,
+td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+dialog {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+canvas {
+  display: block;
+}
+.dockview-theme-dark,
+.dockview-theme-github-light {
+  --dv-group-view-background-color: var(--base);
+  --dv-tabs-and-actions-container-background-color: var(--surface);
+}
+/* :not(#_) lifts specificity above component rules without !important. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(#_) {
+    animation: none;
+    transition: none;
+  }
+}

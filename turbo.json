@@ -1,0 +1,2 @@
+{ "$schema": "https://turborepo.com/schema.json", "globalEnv": ["PULSE_SCREENSHOTS", "PULSE_DATA_DIR", "PULSE_SITE_URL"],
+  "tasks": { "typecheck": { "outputs": [] } } }

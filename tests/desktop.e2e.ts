@@ -1,0 +1,281 @@
+// Drives the packaged desktop app against the controlled fixture.
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { _electron, type ElectronApplication, type Page } from "playwright";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { startFixture } from "../fixtures/site.ts";
+
+const executablePath = join(import.meta.dirname, "../apps/desktop/out/PULSE-linux-x64/pulse");
+const data = mkdtempSync(join(tmpdir(), "pulse-desktop-"));
+const shots = process.env.PULSE_SCREENSHOTS;
+const errors: string[] = [];
+let app: ElectronApplication;
+let page: Page;
+let fixture: Awaited<ReturnType<typeof startFixture>>;
+
+async function launch() {
+  app = await _electron.launch({
+    executablePath,
+    env: { ...process.env, PULSE_DATA_DIR: data } as Record<string, string>,
+    chromiumSandbox: true,
+  });
+  page = await app.firstWindow();
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("dialog", (d) => void d.accept());
+  await page.getByRole("heading", { name: "PULSE", exact: true }).waitFor();
+}
+
+const nav = (name: string) => page.getByRole("navigation", { name: "Modules" }).getByRole("button", { name }).click();
+const panel = (name: string) => page.locator(`section[aria-label="${name}"]`);
+const idle = () => page.getByRole("status").filter({ hasText: /^idle/ }).waitFor({ timeout: 90_000 });
+const shot = async (name: string) => shots && (await page.screenshot({ path: join(shots, `${name}.png`) }));
+
+async function record(mode: string) {
+  await nav("Recording setup");
+  await panel("Recording setup").getByLabel("Capture mode").selectOption(mode);
+  await page.getByRole("button", { name: "● Record" }).click();
+  await page.getByRole("button", { name: "■ Stop" }).waitFor();
+  await idle();
+}
+
+beforeAll(async () => {
+  fixture = await startFixture();
+  await launch();
+});
+afterAll(async () => {
+  await app.close();
+  await fixture.close();
+  rmSync(data, { recursive: true, force: true });
+});
+
+test("renderer is isolated and rejects invalid commands", async () => {
+  expect(
+    await page.evaluate(() => [
+      typeof (globalThis as { require?: unknown }).require,
+      typeof (globalThis as { process?: unknown }).process,
+    ]),
+  ).toEqual(["undefined", "undefined"]);
+  const reply = await page.evaluate(() =>
+    window.pulse.request({ requestId: crypto.randomUUID(), command: "shell.exec" as never, input: {} }),
+  );
+  expect(reply).toMatchObject({ ok: false, error: { code: "unsupported" } });
+  const health = await page.evaluate(() =>
+    window.pulse.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }),
+  );
+  expect(health).toMatchObject({ ok: true });
+  expect(page.url()).toBe("app://pulse/index.html");
+  const inlineRan = await page.evaluate(() => {
+    const script = document.createElement("script");
+    script.textContent = "window.__inline = true";
+    document.head.append(script);
+    return "__inline" in window;
+  });
+  expect(inlineRan).toBe(false);
+  errors.length = 0; // the refusal above is logged by design
+});
+
+test("project and environment survive a restart", async () => {
+  const projects = panel("Projects");
+  await projects.getByLabel("Project name").fill("Fixture shop");
+  await projects.getByRole("button", { name: "Create project" }).click();
+  await projects.getByLabel("Environment name").fill("local");
+  await projects.getByLabel("Base URL").fill(fixture.url);
+  await projects.getByRole("button", { name: "Add environment" }).click();
+  await projects.getByRole("cell", { name: fixture.url }).waitFor();
+  await app.close();
+  await launch();
+  await panel("Projects").getByRole("cell", { name: fixture.url }).waitFor();
+});
+
+test("record in every mode and inspect the evidence", async () => {
+  await nav("Recording setup");
+  const setup = panel("Recording setup");
+  await setup.getByText("Browser: Google Chrome").waitFor({ timeout: 30_000 });
+  await setup.getByLabel("Headless").check();
+  await setup.getByLabel("Stop automatically").fill("4");
+
+  await record("lightweight");
+  await nav("Live");
+  await panel("Live monitor").getByText("no interaction").waitFor();
+  await panel("Live monitor").getByText("Saved recording").waitFor();
+  await shot("live");
+
+  await nav("Network");
+  const network = panel("Network");
+  await network.getByRole("button", { name: /image\.svg/ }).click();
+  await network.getByLabel("Selected request").getByText("Response headers").waitFor();
+  await panel("Evidence inspector").getByText("reported by the browser").first().waitFor();
+  await shot("network");
+  await network.getByRole("button", { name: "Group by origin" }).click();
+  await network.getByRole("table", { name: "Totals by origin" }).waitFor();
+  const target = join(data, "export.json");
+  await app.evaluate(
+    ({ session }, path) => session.defaultSession.once("will-download", (_e, item) => item.setSavePath(path)),
+    target,
+  );
+  await network.getByRole("button", { name: "Export sanitized JSON" }).click();
+  await expect
+    .poll(() => existsSync(target) && readFileSync(target, "utf8").includes("image.svg"), { timeout: 10_000 })
+    .toBe(true);
+
+  await nav("Findings");
+  await panel("Findings")
+    .getByText(/long task\(s\) blocked/)
+    .waitFor();
+  await shot("findings");
+
+  await record("trace");
+  await nav("Timeline");
+  await panel("Timeline")
+    .getByText(/long task\(s\) in view/)
+    .waitFor();
+  await panel("Timeline").getByRole("button", { name: "Zoom in" }).click();
+  await shot("timeline");
+  await panel("Timeline").getByLabel("Search the timeline").fill("Layout");
+  await panel("Timeline")
+    .getByText(/match\(es\), highlighted/)
+    .waitFor();
+  await panel("Timeline").getByLabel("Network", { exact: true }).uncheck();
+  const timeline = panel("Timeline");
+  const tracks = timeline.getByRole("img", { name: /Timeline of main thread/ });
+  // Drag to select a time range; a plain click only selects when it lands on an event.
+  await tracks.dragTo(tracks, {
+    sourcePosition: { x: 100, y: 40 },
+    targetPosition: { x: 300, y: 40 },
+  });
+  await timeline.getByLabel("Annotation text").fill("first long task");
+  await timeline.getByRole("button", { name: "Add annotation" }).click();
+  await timeline.getByText("first long task").waitFor();
+
+  await record("cpu");
+  await nav("CPU");
+  await panel("CPU profile").getByRole("button", { name: "pulseFixtureBlockingWork" }).click();
+  await shot("cpu");
+  await panel("CPU profile").getByRole("button", { name: "Flame graph" }).click();
+  await panel("CPU profile").getByRole("img", { name: "Aggregated flame graph of sampled stacks" }).waitFor();
+  await shot("flame-graph");
+  await panel("CPU profile").getByRole("button", { name: "Call tree" }).click();
+  await nav("Timeline");
+  await shot("timeline-cpu");
+});
+
+test("audit from the workspace", async () => {
+  await nav("Audit");
+  await panel("Audit").getByRole("button", { name: "Run audit" }).click();
+  await idle();
+  await panel("Audit")
+    .getByRole("button", { name: /Performance:/ })
+    .waitFor({ timeout: 90_000 });
+  await panel("Audit")
+    .getByText(/violated rule/)
+    .waitFor();
+  await shot("audit");
+});
+
+test("palette, theme, shortcuts and layout persistence", async () => {
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Search commands").fill("toggle light");
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+  await shot("light");
+  await nav("Sessions");
+  await page.waitForTimeout(800); // layout save is debounced
+  await app.close();
+  await launch();
+  await panel("Sessions").waitFor();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await shot("small");
+  // The dock relayouts asynchronously after a resize.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBe(0);
+  expect(errors).toEqual([]);
+});
+
+const processesUsing = (needle: string) =>
+  readdirSync("/proc").filter((pid) => {
+    if (!/^\d+$/.test(pid)) return false;
+    try {
+      return readFileSync(`/proc/${pid}/cmdline`, "utf8").includes(needle);
+    } catch {
+      return false; // exited mid-scan
+    }
+  });
+
+test("a crashed engine is restarted and closing leaves no processes", async () => {
+  await nav("Recording setup");
+  await panel("Recording setup").getByLabel("Headless").check();
+  await panel("Recording setup").getByLabel("Stop automatically").fill("60");
+  // Compare process ids, so browsers belonging to other programs cannot affect the result.
+  const before = new Set(processesUsing("--remote-debugging-pipe"));
+  const started = () => processesUsing("--remote-debugging-pipe").filter((pid) => !before.has(pid));
+  await page.getByRole("button", { name: "● Record" }).click();
+  await page.getByRole("button", { name: "■ Stop" }).waitFor();
+  await expect.poll(() => started().length).toBeGreaterThan(0);
+  const health = () =>
+    page.evaluate(() => window.pulse.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }));
+  await page.waitForTimeout(7_000); // longer than the checkpoint interval
+  const first = await health();
+  const pid = first.ok ? (first.output as { pid: number }).pid : 0;
+  process.kill(pid, "SIGKILL");
+  await expect
+    .poll(async () => {
+      const reply = await health();
+      return reply.ok && (reply.output as { pid: number }).pid !== pid;
+    })
+    .toBe(true);
+  await idle(); // the interrupted recording is shown as finished
+  // What was captured before the crash survives it.
+  const saved = await page.evaluate(async () => {
+    const ask = async (command: string, input: object) => {
+      const reply = await window.pulse.request({ requestId: crypto.randomUUID(), command, input } as never);
+      if (!reply.ok) throw new Error(JSON.stringify(reply));
+      return reply.output as never;
+    };
+    const [project] = (await ask("projects.list", {})) as { id: string }[];
+    const list = (await ask("sessions.list", { projectId: project?.id })) as { id: string; state: string }[];
+    const interrupted = list.filter((s) => s.state === "failed").at(0);
+    const sessionId = interrupted?.id;
+    const telemetry = (await ask("telemetry.get", { sessionId })) as { samples: unknown[] } | null;
+    const requests = (await ask("network.list", { sessionId })) as unknown[];
+    return { samples: telemetry?.samples.length ?? 0, requests: requests.length };
+  });
+  expect(saved.samples).toBeGreaterThan(0);
+  expect(saved.requests).toBeGreaterThan(0);
+  await expect.poll(() => started(), { timeout: 10_000 }).toEqual([]);
+  await app.close();
+  await expect.poll(() => processesUsing(data).length, { timeout: 10_000 }).toBe(0);
+  await launch();
+});
+
+test("the data folder can be changed only to an empty or PULSE folder", async () => {
+  const change = async (folder: string) => {
+    await app.evaluate(({ app: electron, dialog }, path) => {
+      electron.relaunch = () => {}; // the test relaunches itself so the new process stays controlled
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] });
+    }, folder);
+    return page.evaluate(() =>
+      window.pulse.changeDataFolder().then(
+        () => "ok",
+        (e: Error) => e.message,
+      ),
+    );
+  };
+  expect(await change(data)).toContain("empty folder");
+  const fresh = mkdtempSync(join(tmpdir(), "pulse-moved-"));
+  const closed = app.waitForEvent("close");
+  await change(fresh).catch(() => {}); // the app quits while the call is in flight
+  await closed;
+  await launch();
+  await panel("Projects").getByText("Create a project").waitFor();
+  expect(existsSync(join(fresh, "pulse.sqlite"))).toBe(true);
+  rmSync(join(data, "location.json"));
+  await app.close();
+  await launch();
+  await nav("Projects"); // the restored layout may show another tab
+  await panel("Projects").getByRole("cell", { name: fixture.url }).waitFor();
+  rmSync(fresh, { recursive: true, force: true });
+});

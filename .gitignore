@@ -1,0 +1,8 @@
+node_modules/
+artifacts/
+.vite/
+out/
+.turbo/
+dist/
+.pulse/
+.claude/settings.local.json

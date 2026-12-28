@@ -1,0 +1,39 @@
+{
+  "name": "pulse",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @pulse/desktop start",
+    "test": "vitest run",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome check .",
+    "package": "pnpm --filter @pulse/desktop package",
+    "e2e": "vitest run --config vitest.e2e.config.ts",
+    "bench": "vitest run --config vitest.perf.config.ts",
+    "build:cli": "pnpm --filter @pulse/cli build",
+    "notices": "node scripts/notices.mjs",
+    "deb": "node scripts/deb.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "24.19.5",
+    "turbo": "2.11.17",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "pino": "10.4.0",
+    "@pulse/contracts": "workspace:*",
+    "playwright": "1.66.1",
+    "@paulirish/trace_engine": "0.0.72",
+    "@pulse/storage": "workspace:*",
+    "@pulse/engine": "workspace:*",
+    "@pulse/trace-engine": "workspace:*",
+    "@pulse/collectors": "workspace:*"
+  }
+}

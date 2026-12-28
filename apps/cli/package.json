@@ -1,0 +1,23 @@
+{
+  "name": "@pulse/cli",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "pulse": "dist/pulse.mjs"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@pulse/contracts": "workspace:*",
+    "@pulse/engine": "workspace:*",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  }
+}

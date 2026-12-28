@@ -1,0 +1,30 @@
+{
+  "name": "pulse-phase-00-spike",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "spike": "node src/spike.ts",
+    "overhead": "node src/overhead.ts",
+    "electron-check": "electron src/electron-check.cjs",
+    "test": "node --test src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@paulirish/trace_engine": "0.0.72",
+    "better-sqlite3": "13.2.0",
+    "lighthouse": "13.9.1",
+    "playwright": "1.66.1",
+    "puppeteer-core": "26.3.0",
+    "web-vitals": "6.2.3"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "24.19.5",
+    "electron": "45.8.2",
+    "typescript": "7.1.2"
+  }
+}

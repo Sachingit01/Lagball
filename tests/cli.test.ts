@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { build } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { FIXTURE_PASSWORD, startLab } from "../fixtures/lab.ts";
+import { descendants, isRunning, REMOVE } from "./platform.ts";
 
 const cli = join(import.meta.dirname, "../apps/cli");
 const dir = mkdtempSync(join(tmpdir(), "pulse-cli-"));
@@ -16,7 +17,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await lab.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, REMOVE);
 });
 
 function start(args: string[], env: Record<string, string> = {}) {
@@ -134,25 +135,22 @@ test("a scenario takes its secret from the environment", async () => {
   expect(right.stdout + right.stderr + wrong.stderr).not.toContain("password");
 });
 
-test("Ctrl+C closes the browser, keeps the data readable and exits with 1", async () => {
-  const file = config("interrupt", { capture: { maxDurationSec: 60 }, runs: 5 });
-  const { child, done } = start(["run", "--config", file]);
-  await new Promise((resolve) => setTimeout(resolve, 5000));
-  child.kill("SIGINT");
-  const { code, stderr } = await done;
-  expect(code).toBe(1);
-  expect(stderr).toContain("Stopping");
-  const left = readdirSync("/proc").filter((pid) => {
-    if (!/^\d+$/.test(pid)) return false;
-    try {
-      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-      return Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]) === child.pid;
-    } catch {
-      return false; // exited mid-scan
-    }
-  });
-  expect(left).toEqual([]);
-  // The data folder is usable again at once.
-  const next = await pulse(["record", "--config", config("interrupt", { capture: { maxDurationSec: 3 } })]);
-  expect(next.code).toBe(0);
-});
+// Windows has no signal that another program can send: kill() ends the process at once there.
+test.skipIf(process.platform === "win32")(
+  "Ctrl+C closes the browser, keeps the data readable and exits with 1",
+  async () => {
+    const file = config("interrupt", { capture: { maxDurationSec: 60 }, runs: 5 });
+    const { child, done } = start(["run", "--config", file]);
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    const browser = descendants("--remote-debugging-pipe", child.pid);
+    expect(browser.length).toBeGreaterThan(0);
+    child.kill("SIGINT");
+    const { code, stderr } = await done;
+    expect(code).toBe(1);
+    expect(stderr).toContain("Stopping");
+    expect(browser.filter(isRunning)).toEqual([]);
+    // The data folder is usable again at once.
+    const next = await pulse(["record", "--config", config("interrupt", { capture: { maxDurationSec: 3 } })]);
+    expect(next.code).toBe(0);
+  },
+);

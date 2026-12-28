@@ -4,12 +4,15 @@ import { type Response as EngineResponse, Request } from "@pulse/contracts";
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from "electron";
 import { dataLocation, setDataLocation } from "./data-location.ts";
 import { createEngineHost } from "./engine-host.ts";
+import { runSetupEvent } from "./setup-event.ts";
 
 declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string | undefined;
 declare const MAIN_WINDOW_VITE_NAME: string;
 
 const APP_URL = "app://pulse/index.html";
 const rendererUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL ?? APP_URL;
+
+runSetupEvent();
 
 // PULSE_DATA_DIR lets tests run against a throwaway profile.
 if (process.env.PULSE_DATA_DIR) app.setPath("userData", process.env.PULSE_DATA_DIR);

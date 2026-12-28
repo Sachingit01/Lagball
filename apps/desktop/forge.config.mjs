@@ -1,9 +1,13 @@
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EXTERNAL } from "./externals.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "../..");
+const { version } = JSON.parse(readFileSync(join(here, "package.json"), "utf8"));
+const icon = join(here, "assets/pulse"); // the packager adds the extension of the target system
 
 /** Node's lookup: the closest node_modules above `from` that holds the package. */
 function locate(name, from) {
@@ -33,17 +37,44 @@ function copyExternals(buildPath) {
   for (const dir of seen) cpSync(dir, join(buildPath, relative(root, dir)), { recursive: true });
 }
 
+/** Apple silicon runs only signed code. This local signature has no identity, so macOS still warns about the app. */
+function signLocally({ platform, outputPaths }) {
+  if (platform !== "darwin") return;
+  for (const path of outputPaths) {
+    execFileSync("codesign", ["--force", "--deep", "--sign", "-", join(path, "PULSE.app")], { stdio: "inherit" });
+  }
+}
+
 export default {
   // better-sqlite3 ships N-API prebuilds that already match Electron, so nothing is compiled.
   rebuildConfig: { onlyModules: [] },
   packagerConfig: {
     asar: { unpack: "**/*.node" },
     executableName: "pulse",
+    icon,
+    appBundleId: "io.github.sachingit01.pulse",
+    extraResource: ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md"].map((file) => join(root, file)),
     // Vite bundles everything except the externals, which the hook below copies in.
     ignore: (path) => path !== "" && !/^\/(\.vite|package\.json)(\/|$)/.test(path),
     prune: false,
   },
-  hooks: { packageAfterCopy: async (_config, buildPath) => copyExternals(buildPath) },
+  hooks: {
+    packageAfterCopy: async (_config, buildPath) => copyExternals(buildPath),
+    postPackage: async (_config, result) => signLocally(result),
+  },
+  makers: [
+    {
+      name: "@electron-forge/maker-squirrel",
+      platforms: ["win32"],
+      config: {
+        name: "pulse_workstation",
+        exe: "pulse.exe",
+        setupExe: `pulse-workstation_${version}_x64-setup.exe`,
+        setupIcon: `${icon}.ico`,
+        noMsi: true,
+      },
+    },
+  ],
   plugins: [
     {
       name: "@electron-forge/plugin-vite",

@@ -1,2 +1,16 @@
-{ "$schema": "https://turborepo.com/schema.json", "globalEnv": ["PULSE_SCREENSHOTS", "PULSE_DATA_DIR", "PULSE_SITE_URL"],
-  "tasks": { "typecheck": { "outputs": [] } } }
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalEnv": [
+    "PULSE_SCREENSHOTS",
+    "PULSE_DATA_DIR",
+    "PULSE_SITE_URL",
+    "PULSE_INSTALL_TEST",
+    "LOCALAPPDATA",
+    "APPDATA"
+  ],
+  "tasks": {
+    "typecheck": {
+      "outputs": []
+    }
+  }
+}

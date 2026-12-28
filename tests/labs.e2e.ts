@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { _electron, type ElectronApplication, type Page } from "playwright";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { startLab } from "../fixtures/lab.ts";
+import { packagedApp, REMOVE } from "./platform.ts";
 
-const executablePath = join(import.meta.dirname, "../apps/desktop/out/PULSE-linux-x64/pulse");
 const data = mkdtempSync(join(tmpdir(), "pulse-labs-"));
 const shots = process.env.PULSE_SCREENSHOTS;
 const errors: string[] = [];
@@ -33,7 +33,7 @@ async function record(path: string, mode: string, seconds = "4") {
 beforeAll(async () => {
   lab = await startLab();
   app = await _electron.launch({
-    executablePath,
+    executablePath: packagedApp,
     env: { ...process.env, PULSE_DATA_DIR: data } as Record<string, string>,
     chromiumSandbox: true,
   });
@@ -54,7 +54,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close();
   await lab.close();
-  rmSync(data, { recursive: true, force: true });
+  rmSync(data, REMOVE);
 });
 
 test("rendering lab: slow frames, and a shift with images before and after", async () => {

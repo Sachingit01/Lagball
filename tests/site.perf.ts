@@ -14,6 +14,7 @@ import {
   DEFAULT_CAPTURE,
 } from "../packages/contracts/src/index.ts";
 import { createEngine } from "../packages/engine/src/engine.ts";
+import { REMOVE } from "./platform.ts";
 
 const url = process.env.PULSE_SITE_URL;
 const report = (name: string, data: object) => process.stdout.write(`SITE ${name} ${JSON.stringify(data)}\n`);
@@ -97,6 +98,6 @@ test.skipIf(!url)("a real site in every capture mode and an audit", async () => 
     report("independent", await independently(site.href));
   } finally {
     await engine.shutdown();
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, REMOVE);
   }
 });

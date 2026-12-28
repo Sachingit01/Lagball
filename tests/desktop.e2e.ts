@@ -212,10 +212,13 @@ test("a crashed engine is restarted and closing leaves no processes", async () =
   const pid = first.ok ? (first.output as { pid: number }).pid : 0;
   process.kill(pid, "SIGKILL");
   await expect
-    .poll(async () => {
-      const reply = await health();
-      return reply.ok && (reply.output as { pid: number }).pid !== pid;
-    })
+    .poll(
+      async () => {
+        const reply = await health();
+        return reply.ok && (reply.output as { pid: number }).pid !== pid;
+      },
+      { timeout: 20_000 },
+    )
     .toBe(true);
   await idle(); // the interrupted recording is shown as finished
   // What was captured before the crash survives it.

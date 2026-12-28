@@ -175,7 +175,8 @@ test("a crashed page ends the recording with its reason and keeps what was measu
   for (const pid of renderers) process.kill(pid, "SIGKILL");
   await t.settled(id);
   const { manifest } = await t.call("sessions.get", { id });
-  expect(manifest?.stopReason).toBe("crash");
+  // The notes are part of the check, so a failure says what was seen instead.
+  expect([manifest?.stopReason, manifest?.partial]).toEqual(["crash", [expect.stringContaining("crash")]]);
   expect((await t.call("network.list", { sessionId: id })).length).toBeGreaterThan(0);
   expect(descendants("--type=renderer")).toEqual([]);
 });

@@ -156,7 +156,16 @@ describe("recording", () => {
     // Reconcile long tasks with the DevTools trace engine on the same file.
     const raw = JSON.parse(readFileSync(join(dir, "artifacts", id, "trace.json"), "utf8"));
     const { parsedTrace } = await analyzeEvents(raw.traceEvents);
-    const theirs = parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? [];
+    // They also report the main thread of the browser itself, which is not part of the page.
+    const renderers = raw.traceEvents
+      .filter(
+        (e: { name: string; args?: { name?: string } }) =>
+          e.name === "thread_name" && e.args?.name === "CrRendererMain",
+      )
+      .map((e: { pid: number }) => e.pid);
+    const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? []).filter((e) =>
+      renderers.includes(e.pid),
+    );
     expect(theirs.map((e) => Math.round(e.dur / 1000)).sort()).toEqual(
       view?.longTasks.map((t) => Math.round(t.durationMs)).sort(),
     );

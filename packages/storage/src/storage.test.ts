@@ -7,7 +7,13 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { artifactStore } from "./artifacts.ts";
 import { type Db, lockFolder, openDatabase } from "./database.ts";
 import { migrations } from "./migrations.ts";
-import { environmentRepository, projectRepository, sessionRepository, settingsRepository } from "./repositories.ts";
+import {
+  budgetRepository,
+  environmentRepository,
+  projectRepository,
+  sessionRepository,
+  settingsRepository,
+} from "./repositories.ts";
 
 let dir: string;
 let db: Db;
@@ -106,6 +112,20 @@ describe("storage", () => {
       conditions: null,
     });
     upgraded.sqlite.close();
+  });
+
+  test("records created in the same millisecond keep their order", () => {
+    const { id } = project();
+    const names = Array.from({ length: 30 }, (_, i) => `Budget ${i}`);
+    const rest = { metric: "LCP", resourceType: null, urlContains: null, warn: 1, fail: 2 } as const;
+    for (const name of names) {
+      budgetRepository(db).create(id, { ...rest, name, kind: "absolute", missing: "incomplete" });
+    }
+    expect(
+      budgetRepository(db)
+        .list(id)
+        .map((b) => b.name),
+    ).toEqual(names);
   });
 
   test("a damaged database is reported with what to do, and left alone", () => {

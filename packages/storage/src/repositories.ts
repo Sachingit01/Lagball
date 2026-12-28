@@ -16,7 +16,7 @@ import {
   type SessionState,
   type Settings,
 } from "@pulse/contracts";
-import { desc, eq, getTableColumns } from "drizzle-orm";
+import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Db } from "./database.ts";
 import {
   annotations,
@@ -31,6 +31,8 @@ import {
   settings,
 } from "./schema.ts";
 
+/** Insertion order. Ids made within the same millisecond are not ordered. */
+const inserted = sql`rowid`;
 const now = () => new Date().toISOString();
 
 function found<T>(row: T | undefined, what: string): T {
@@ -51,7 +53,7 @@ function unique<T>(message: string, write: () => T): T {
 
 export function projectRepository(db: Db) {
   return {
-    list: (): Project[] => db.select().from(projects).orderBy(desc(projects.updatedAt), desc(projects.id)).all(),
+    list: (): Project[] => db.select().from(projects).orderBy(desc(projects.updatedAt), desc(inserted)).all(),
     get: (id: string): Project => found(db.select().from(projects).where(eq(projects.id, id)).get(), "Project"),
     create(fields: { name: string; description: string }): Project {
       const at = now();
@@ -116,7 +118,7 @@ export function sessionRepository(db: Db) {
   return {
     get,
     list: (projectId: string): Session[] =>
-      db.select().from(sessions).where(eq(sessions.projectId, projectId)).orderBy(desc(sessions.id)).all(),
+      db.select().from(sessions).where(eq(sessions.projectId, projectId)).orderBy(desc(inserted)).all(),
     create(
       fields: Pick<Session, "projectId" | "environmentId" | "label" | "kind"> &
         Partial<Pick<Session, "groupId" | "variant" | "release" | "createdAt">>,
@@ -223,7 +225,7 @@ export function metricRepository(db: Db) {
 export function runGroupRepository(db: Db) {
   return {
     list: (projectId: string): RunGroup[] =>
-      db.select().from(runGroups).where(eq(runGroups.projectId, projectId)).orderBy(desc(runGroups.id)).all(),
+      db.select().from(runGroups).where(eq(runGroups.projectId, projectId)).orderBy(desc(inserted)).all(),
     get: (id: string): RunGroup => found(db.select().from(runGroups).where(eq(runGroups.id, id)).get(), "Run group"),
     create(fields: Omit<RunGroup, "id" | "createdAt">): RunGroup {
       const row = { id: randomUUIDv7(), ...fields, createdAt: now() };
@@ -240,7 +242,7 @@ export function budgetRepository(db: Db) {
   });
   return {
     list: (projectId: string): Budget[] =>
-      db.select().from(budgets).where(eq(budgets.projectId, projectId)).orderBy(budgets.id).all().map(flat),
+      db.select().from(budgets).where(eq(budgets.projectId, projectId)).orderBy(inserted).all().map(flat),
     create(projectId: string, data: BudgetFields): Budget {
       const row = { id: randomUUIDv7(), projectId, data };
       db.insert(budgets).values(row).run();
@@ -260,7 +262,7 @@ export function scenarioRepository(db: Db) {
   return {
     get,
     list: (projectId: string): Scenario[] =>
-      db.select().from(scenarios).where(eq(scenarios.projectId, projectId)).orderBy(desc(scenarios.id)).all(),
+      db.select().from(scenarios).where(eq(scenarios.projectId, projectId)).orderBy(desc(inserted)).all(),
     create(projectId: string, definition: ScenarioFields): Scenario {
       const row = { id: randomUUIDv7(), projectId, revision: 1, definition, updatedAt: now() };
       db.insert(scenarios).values(row).run();

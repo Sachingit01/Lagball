@@ -17,6 +17,10 @@ import { startLab } from "../fixtures/lab.ts";
 import { createEngine } from "../packages/engine/src/engine.ts";
 import { REMOVE } from "./platform.ts";
 
+/** True once a recording has seen traffic. How soon that is depends on the computer, so no fixed time fits all. */
+export const hasRequests = (events: readonly PulseEvent[], sessionId: string): boolean =>
+  events.some((e) => e.type === "live" && e.sessionId === sessionId && e.requests > 0);
+
 export async function labEngine() {
   const dir = mkdtempSync(join(tmpdir(), "pulse-lab-"));
   const lab = await startLab();

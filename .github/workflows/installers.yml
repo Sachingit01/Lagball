@@ -51,4 +51,5 @@ jobs:
           PULSE_INSTALL_TEST: "1"
       - name: Test the engine and the command line tool
         if: ${{ !cancelled() }}
-        run: pnpm test
+        # One file at a time: these tests measure time, and the runners have few processors.
+        run: pnpm test --no-file-parallelism

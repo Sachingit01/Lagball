@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 (2026-12-28)
+
+Installers for Windows x64, macOS on Apple silicon and macOS on Intel. Fixes found by testing there:
+
+- Page events are placed exactly on the recording clock. A busy page used to shift them.
+- A page that crashes while loading is reported as crashed, not as a navigation error.
+- A recording can be read while it is saved or deleted.
+- Budgets, sessions and scenarios created within the same millisecond keep their order.
+- Screenshots taken before the device size was applied are left out.
+- A damaged database file is released, so it can be moved away on Windows.
+
 ## 0.1.0 (2026-12-28)
 
 First version, for Ubuntu x64 with Google Chrome.

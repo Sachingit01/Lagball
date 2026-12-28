@@ -11,6 +11,7 @@ import pino from "pino";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { BLOCKING_FN, startFixture } from "../fixtures/site.ts";
 import { createEngine, type Engine } from "../packages/engine/src/engine.ts";
+import { hasRequests } from "./lab-engine.ts";
 import { descendants, REMOVE } from "./platform.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "pulse-e2e-"));
@@ -25,6 +26,8 @@ async function call<K extends CommandName>(command: K, input: CommandInput<K>): 
   if (!response.ok) throw new Error(`${response.error.code}: ${response.error.message}`);
   return response.output as CommandOutput<K>;
 }
+
+const traffic = (id: string) => expect.poll(() => hasRequests(events, id), { timeout: 20_000 }).toBe(true);
 
 async function settled(id: string): Promise<Session> {
   for (;;) {
@@ -156,16 +159,16 @@ describe("recording", () => {
     // Reconcile long tasks with the DevTools trace engine on the same file.
     const raw = JSON.parse(readFileSync(join(dir, "artifacts", id, "trace.json"), "utf8"));
     const { parsedTrace } = await analyzeEvents(raw.traceEvents);
-    // They also report the main thread of the browser itself, which is not part of the page.
-    const renderers = raw.traceEvents
-      .filter(
-        (e: { name: string; args?: { name?: string } }) =>
-          e.name === "thread_name" && e.args?.name === "CrRendererMain",
-      )
-      .map((e: { pid: number }) => e.pid);
-    const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? []).filter((e) =>
-      renderers.includes(e.pid),
+    // They also report the browser itself and renderers without a page, so compare the process that ran the page.
+    const pages = new Set<number>(
+      raw.traceEvents
+        .filter((e: { name: string; args?: object }) => {
+          return e.name === "EvaluateScript" && JSON.stringify(e.args).includes(fixture.url);
+        })
+        .map((e: { pid: number }) => e.pid),
     );
+    expect(pages.size).toBe(1);
+    const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? []).filter((e) => pages.has(e.pid));
     expect(theirs.map((e) => Math.round(e.dur / 1000)).sort()).toEqual(
       view?.longTasks.map((t) => Math.round(t.durationMs)).sort(),
     );
@@ -182,13 +185,13 @@ describe("recording", () => {
 
   test("stop keeps data, cancel discards it", async () => {
     const first = await record({ maxDurationSec: 60 });
-    await sleep(2500);
+    await traffic(first.id);
     await call("sessions.stop", { id: first.id });
     await call("sessions.stop", { id: first.id });
     expect((await settled(first.id)).state).toBe("completed");
 
     const second = await record({ maxDurationSec: 60 });
-    await sleep(1500);
+    await traffic(second.id);
     await call("sessions.cancel", { id: second.id });
     expect((await settled(second.id)).state).toBe("cancelled");
     // Periodically saved data goes too.
@@ -199,7 +202,7 @@ describe("recording", () => {
 
   test("a killed browser ends the session as failed with partial data", async () => {
     const { id } = await record({ maxDurationSec: 60 });
-    await sleep(2000);
+    await traffic(id);
     for (const pid of chromeProcesses()) process.kill(pid, "SIGKILL");
     expect((await settled(id)).state).toBe("failed");
     const { manifest } = await call("sessions.get", { id });

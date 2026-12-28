@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AccessNotice } from "@/components/access-notice";
 import { CopyButton } from "@/components/copy-button";
-import { RecommendedBuild } from "@/components/recommended-build";
+import { DownloadCards } from "@/components/download-cards";
 import { PageHead } from "@/components/text-page";
 import { site } from "@/config/site";
 import { day, megabytes } from "@/lib/format";
@@ -72,7 +72,7 @@ export default async function DownloadsPage() {
   const previous = releases.filter((r) => r !== latest);
   return (
     <>
-      <PageHead title="Downloads">
+      <PageHead title="Downloads" center>
         {latest
           ? `Version ${latest.version}, ${latest.channel}, published on ${day(latest.publishedAt)}. Free and open source.`
           : "There is no stable version yet."}
@@ -84,11 +84,8 @@ export default async function DownloadsPage() {
             <h2 id="latest" className="sr-only">
               Latest stable version
             </h2>
-            <RecommendedBuild builds={latest.builds} />
-            <div className="mt-8">
-              <Builds release={latest} />
-            </div>
-            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <DownloadCards builds={latest.builds} />
+            <p className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
               <Link className="link" href={`/changelog#${latest.tag}`}>
                 Release notes
               </Link>

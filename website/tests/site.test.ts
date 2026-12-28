@@ -197,16 +197,26 @@ describe("the built site", { concurrency: 3 }, () => {
       await page.getByText("fail, exit code 2").waitFor({ state: "hidden" });
     }));
 
-  test("downloads are recommended for the visitor's system", async () => {
-    for (const [userAgent, text] of [
-      ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/150.0", "Download for Windows, x64"],
-      ["Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)", "There is no build for this device"],
+  test("downloads mark the visitor's system and list every build", async () => {
+    for (const [userAgent, system, button] of [
+      ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/150.0", "Windows", "Download for Windows"],
+      ["Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) Firefox/150.0", "macOS", "Download for Apple silicon"],
+      ["Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)", null, null],
     ])
-      await withPage({ userAgent }, async (page) => {
+      await withPage({ userAgent: userAgent ?? "" }, async (page) => {
         // As in browsers that do not offer client hints.
         await page.addInitScript(() => Object.defineProperty(navigator, "userAgentData", { value: undefined }));
         await page.goto(`${ORIGIN}/downloads`);
-        await page.getByText(text ?? "").waitFor();
+        if (!system) {
+          await page.getByText("There is no build for this device").waitFor();
+          assert.equal(await page.getByText("Your system").count(), 0);
+          return;
+        }
+        const card = page.getByRole("article", { name: system });
+        await card.getByText("Your system").waitFor();
+        await card.getByRole("link", { name: button ?? "", exact: true }).waitFor();
+        assert.equal(await page.getByText("Your system").count(), 1);
+        assert.equal(await page.locator("article a[download]").count(), 4, "one download icon per build");
       });
   });
 

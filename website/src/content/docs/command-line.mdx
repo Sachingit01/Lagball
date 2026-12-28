@@ -1,0 +1,77 @@
+The command line tool runs the same engine without a window. It is not published as a package: build it from the repository. It needs Node 24 and Google Chrome.
+
+```bash
+pnpm install && pnpm build:cli
+node apps/cli/dist/pulse.mjs init --url https://example.com/
+node apps/cli/dist/pulse.mjs run --json > result.json
+```
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `init --url <url>` | Writes an example configuration |
+| `record` | Records the configured path once |
+| `audit` | Runs Lighthouse and axe-core once |
+| `run` | Runs every scenario, checks budgets, writes reports |
+| `compare <base> <candidate>` | Compares two selections of sessions |
+| `budget check <sessions>` | Checks budgets for recorded sessions |
+| `report export <sessions>` | Writes a report |
+
+A selection is a release name, `pinned`, or session ids separated by commas.
+
+## Configuration
+
+`pulse.config.json` is checked when it is read. Unknown keys are errors.
+
+```json
+{
+  "version": 1,
+  "project": "shop",
+  "baseUrl": "http://localhost:3000/",
+  "path": "/",
+  "capture": { "device": "mobile", "network": "slow4g", "cpuSlowdown": 4 },
+  "runs": 5,
+  "budgets": [
+    {
+      "name": "LCP",
+      "metric": "LCP",
+      "kind": "absolute",
+      "warn": 2500,
+      "fail": 4000,
+      "missing": "incomplete",
+      "resourceType": null,
+      "urlContains": null
+    }
+  ],
+  "output": { "dir": "pulse-reports", "formats": ["html", "json"] }
+}
+```
+
+[Recording configuration in detail](/docs/recording-configuration) lists the values for `capture`.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success. All budgets passed, warnings included |
+| 1 | It could not run: configuration, browser, unreachable page or interruption |
+| 2 | A budget failed |
+| 3 | A measurement is incomplete, so the result is not a pass |
+
+If several apply, 1 wins over 2, and 2 wins over 3. Results go to standard output, progress and errors to standard error.
+
+## In CI
+
+```yaml
+- run: pnpm install --frozen-lockfile && pnpm build:cli
+- run: node apps/cli/dist/pulse.mjs run --release "$GITHUB_SHA" --json > result.json
+  env:
+    PULSE_SECRET_LOGIN: ${{ secrets.TEST_LOGIN }}
+```
+
+A step that refers to the secret `LOGIN` reads it from `PULSE_SECRET_LOGIN`.
+
+<Warning>
+Shared machines vary in speed. Compare only runs from the same kind of machine. PULSE gives no verdict when the recorded hardware differs.
+</Warning>

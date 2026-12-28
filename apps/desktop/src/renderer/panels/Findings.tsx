@@ -4,6 +4,7 @@ import { call } from "../api.ts";
 import { useStore } from "../store.ts";
 import { Empty, keyed, ms, Panel, SessionData } from "../ui.tsx";
 
+const EDGE = { critical: "border-l-(--danger)", warning: "border-l-(--warning)", info: "border-l-(--muted)" };
 const TONE = { critical: "text-(--danger)", warning: "text-(--warning)", info: "text-(--muted)" };
 
 function List({ findings }: { findings: Finding[] }) {
@@ -20,9 +21,12 @@ function List({ findings }: { findings: Finding[] }) {
       </select>
       <ul className="m-0 list-none p-0">
         {shown.map((f) => (
-          <li key={f.ruleId} className="mt-2 rounded border border-(--line) p-3">
+          <li
+            key={f.ruleId}
+            className={`mt-2 border border-l-2 border-(--line) bg-(--surface) p-3 ${EDGE[f.severity]}`}
+          >
             <h3 className="m-0 text-[13px]">
-              <span className={TONE[f.severity]}>{f.severity.toUpperCase()}</span> {f.title}
+              <span className={TONE[f.severity]}>{f.severity}:</span> {f.title}
             </h3>
             <p className="my-1 whitespace-pre-wrap break-all">{f.detail}</p>
             <p className="my-1 text-(--muted)">

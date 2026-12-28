@@ -1,0 +1,39 @@
+Start from the symptom, and use the lightest capture mode that can answer the question.
+
+## The page loads slowly
+
+1. Record in Lightweight mode and open **Findings**.
+2. Expand **LCP attribution** in **Live**. It splits LCP into delays.
+3. Follow the largest one:
+
+| Largest part | Look at |
+| --- | --- |
+| Time to first byte | Server time and redirects, in Network |
+| Resource load delay | Why the browser found the resource late. Often a script or stylesheet comes first |
+| Resource load time | Its size and format, in Resources |
+| Element render delay | Main thread work between download and paint, in Timeline |
+
+## A click feels slow
+
+1. Create a [journey](/docs/user-journeys) that does the click, with a check at the end.
+2. Record it in CPU mode.
+3. Open **Timeline**, select the red long task near the click, then open **CPU**.
+4. Sort by self time. Split the work, move it to a worker, or do it later.
+
+## Scrolling or animation stutters
+
+1. Record in Rendering mode while you scroll.
+2. Choose a slow frame and open **Timeline**.
+3. Much purple means style and layout, green means paint, yellow means script.
+
+## Content jumps
+
+Record in Rendering mode with screenshots. For each shift, look at what loaded just before it, not at the element that moved.
+
+## The page gets slower over time
+
+Record in Memory mode and compare [two snapshots](/docs/memory-analysis#look-for-growth) of the same state.
+
+## It is only slow for some visitors
+
+A lab cannot show this directly. Use field data to find the affected device and connection. Then approximate them with device, network and CPU settings.

@@ -1,6 +1,6 @@
 // The installer of this operating system: its contents, and the app started from it.
-// Linux and macOS unpack into a temporary folder. Windows installs for the current user and uninstalls again,
-// so it runs only when PULSE_INSTALL_TEST is set, as in the workflow.
+// Linux and macOS unpack into a temporary folder. The tests that really install and remove PULSE, on Windows and
+// with apt, run only when PULSE_INSTALL_TEST is set, as in the workflows.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -38,6 +38,7 @@ async function keepsProject(executablePath: string): Promise<void> {
 }
 
 const linux = test.runIf(process.platform === "linux");
+const debian = test.runIf(process.platform === "linux" && process.env.PULSE_INSTALL_TEST);
 const macos = test.runIf(process.platform === "darwin");
 const windows = test.runIf(process.platform === "win32" && process.env.PULSE_INSTALL_TEST);
 
@@ -59,6 +60,15 @@ linux("deb: contents belong to root and only the sandbox helper is setuid", () =
 linux("deb: the unpacked app starts, stores a project and finds it again", async () => {
   run("dpkg-deb", ["--extract", installer("amd64.deb"), join(dir, "root")]);
   await keepsProject(join(dir, "root/opt/pulse-workstation/pulse"));
+});
+
+debian("apt: installs, starts with the browser sandbox, and removes", async () => {
+  const app = "/opt/pulse-workstation/pulse";
+  expect(existsSync(app)).toBe(false);
+  run("sudo", ["apt-get", "install", "-y", installer("amd64.deb")]);
+  await keepsProject(app);
+  run("sudo", ["apt-get", "remove", "-y", "pulse-workstation"]);
+  expect(existsSync(app)).toBe(false);
 });
 
 macos("dmg: the copied app has a valid signature and works", async () => {

@@ -1,0 +1,50 @@
+# Collects the installers of a passed "Installers" run, adds the Debian package and prepares a draft release.
+# Started by hand. The draft is visible to maintainers only, and publishing it is a separate decision.
+name: Release draft
+on:
+  workflow_dispatch:
+    inputs:
+      installers_run:
+        description: Number of the passed Installers run, from its address
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.installers_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.2
+      - name: Check that the installers passed their tests
+        run: |
+          test "$(gh run view "$RUN" --json workflowName,conclusion --jq '.workflowName + " " + .conclusion')" = "Installers success"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package
+      - run: pnpm deb
+      - name: Install, start and remove the Debian package
+        run: xvfb-run -a pnpm e2e tests/installer.e2e.ts -t apt
+        env:
+          PULSE_INSTALL_TEST: "1"
+      - name: Create the draft
+        run: |
+          version=$(node -p 'require("./apps/desktop/package.json").version')
+          gh run download "$RUN" --dir downloads
+          mv downloads/*/* dist/
+          cd dist
+          for suffix in amd64.deb x64-setup.exe arm64.dmg x64.dmg; do test -s "pulse-workstation_${version}_$suffix"; done
+          sha256sum pulse-workstation_* | tee SHA256SUMS
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "PULSE $version" --notes "See CHANGELOG.md" pulse-workstation_* SHA256SUMS

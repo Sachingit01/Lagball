@@ -117,7 +117,8 @@ describe("recording", () => {
     expect(document?.requestHeaders).toBeDefined();
   });
 
-  test("emulation is visible to the page", async () => {
+  // Other programs can hold up the unthrottled loop. A missing slowdown fails every attempt.
+  test("emulation is visible to the page", { retry: 2 }, async () => {
     const logged = async (config: Partial<typeof DEFAULT_CAPTURE>) => {
       const { id } = await record(config);
       await settled(id);

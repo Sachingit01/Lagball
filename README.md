@@ -2,6 +2,8 @@
 
 **Find out why your website is slow, and prove that your fix made it faster.**
 
+**[Website and documentation](https://pulse-sage-speed.vercel.app)** (temporary address)
+
 ## What is PULSE?
 
 PULSE is a desktop app for Windows, macOS and Linux that tests how fast and smooth a website is. It opens your page in
@@ -106,7 +108,7 @@ the app itself: recording, audits, comparison and reports.
 The skipped engine test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the
 Windows and macOS apps by hand yet.
 
-[Website and full documentation](website/README.md) · [Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
+[Website source](website/README.md) · [Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
 [Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks.md) ·
 License: [Apache-2.0](LICENSE) ([third-party notices](THIRD-PARTY-NOTICES.md))
 

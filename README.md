@@ -92,18 +92,18 @@ Removing PULSE on any system keeps your recordings.
 
 ## Is it tested?
 
-Version 0.1.1 passed on GitHub Actions on 2026-12-28. Automated tests installed PULSE from each installer (on macOS:
+Version 0.2.0 passed on GitHub Actions on 2026-12-28. Automated tests installed PULSE from each installer (on macOS:
 copied it from the disk image), started it, stored a project and found it again. On Windows and macOS they then used
 the app itself: recording, audits, comparison and reports.
 
 | System | Installer and app tests | Engine and command line tests | Run |
 | --- | --- | --- | --- |
-| Windows Server 2025 (x64) | ✅ 14 passed | ✅ 117 passed, 1 skipped | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52352765958) |
-| macOS 15 (Apple silicon) | ✅ 14 passed | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52352765958) |
-| macOS 15 (Intel) | ✅ 14 passed | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52352765958) |
-| Ubuntu 24.04 (x64) | ✅ Installed, started and removed with `apt` | Not run on GitHub. ✅ 118 passed on a developer's Linux computer | [Release draft](https://github.com/Sachingit01/Pulse/actions/runs/52357680843) |
+| Windows Server 2025 (x64) | ✅ 15 passed, 4 skipped | ✅ 117 passed, 1 skipped | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52372886535) |
+| macOS 15 (Apple silicon) | ✅ 15 passed, 4 skipped | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52372886535) |
+| macOS 15 (Intel) | ✅ 15 passed, 4 skipped | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Pulse/actions/runs/52372886535) |
+| Ubuntu 24.04 (x64) | ✅ Installed, started and removed with `apt` | Not run on GitHub. ✅ 118 passed on a developer's Linux computer | [Release draft](https://github.com/Sachingit01/Pulse/actions/runs/52374682385) |
 
-The skipped test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the
+The skipped engine test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the
 Windows and macOS apps by hand yet.
 
 [Website and full documentation](website/README.md) · [Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·

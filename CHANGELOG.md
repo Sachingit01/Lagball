@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (2026-12-29)
+## 0.2.0 (2026-12-28)
 
 Redesigned interface. No feature was removed. The project also gets a website with documentation (`website/`).
 

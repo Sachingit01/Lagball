@@ -1,5 +1,45 @@
 [
   {
+    "tag_name": "v0.2.0",
+    "name": "PULSE 0.2.0",
+    "body": "PULSE finds out why a website is slow and shows whether a fix made it faster. This version has a redesigned interface.\n\n## Install\n\nGoogle Chrome must be installed.\n\n| System | File | Install |\n| --- | --- | --- |\n| Windows (x64) | `pulse-workstation_0.2.0_x64-setup.exe` | Open the file. PULSE is then in the Start menu |\n| Mac with Apple silicon (M1 or later) | `pulse-workstation_0.2.0_arm64.dmg` | Open it and drag PULSE to Applications |\n| Mac with Intel | `pulse-workstation_0.2.0_x64.dmg` | Open it and drag PULSE to Applications |\n| Ubuntu (x64) | `pulse-workstation_0.2.0_amd64.deb` | `sudo apt install ./pulse-workstation_0.2.0_amd64.deb` |\n\nThe installers are not signed, so Windows and macOS warn before the first start. On Windows choose \"More info\", then \"Run anyway\". On a Mac open PULSE once, then go to System Settings > Privacy & Security and choose \"Open Anyway\". `SHA256SUMS` holds the checksums.\n\nThere is no automatic update. Install over the old version; recordings are kept.\n\n## Changes\n\nRedesigned interface. No feature was removed.\n\n- One navigation: a grouped sidebar with icons that narrows to icons (Ctrl+B). Tabs are hidden until you turn them on.\n- A toolbar with the project, environment, the Record button, and the session only where a view shows one.\n- \"Split\" shows a second view beside the current one. The evidence inspector appears with the first selection.\n- Shorter forms: rare recording settings are under Advanced, and new project forms open on request.\n- New colours, themed dropdowns, loading and empty states, and arrow keys in the sidebar and command palette.\n\nThe repository also has a website with full documentation in `website/`.\n\n## Known limits\n\n- Tested automatically on Windows Server 2025, macOS 15 (Apple silicon and Intel) and Ubuntu 24.04. Not yet tried by hand on Windows or macOS, and not tested on Windows 10 or 11.\n- Recorded traces, heap snapshots and screenshots are not redacted. Treat the data folder as sensitive.\n\nFull list: `docs/limitations.md`. License: Apache-2.0.\n",
+    "html_url": "https://github.com/Sachingit01/Pulse/releases/tag/v0.2.0",
+    "prerelease": false,
+    "published_at": "2026-12-28T20:07:55Z",
+    "assets": [
+      {
+        "name": "pulse-workstation_0.2.0_amd64.deb",
+        "size": 120083944,
+        "digest": "sha256:045a44acdabdbf65ee45c7cd05654f6aae9dd411f9b7eecc76d0c136392512cd",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.2.0/pulse-workstation_0.2.0_amd64.deb"
+      },
+      {
+        "name": "pulse-workstation_0.2.0_arm64.dmg",
+        "size": 170670328,
+        "digest": "sha256:ab773210daf0de675b74728e02da4be15a247427aa5a2d16ce986bc9c119439d",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.2.0/pulse-workstation_0.2.0_arm64.dmg"
+      },
+      {
+        "name": "pulse-workstation_0.2.0_x64-setup.exe",
+        "size": 186657280,
+        "digest": "sha256:bd9d4066bff7ad78816d449790c410b33a1525ce7cd166d5e9a8d0ffe616f3ec",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.2.0/pulse-workstation_0.2.0_x64-setup.exe"
+      },
+      {
+        "name": "pulse-workstation_0.2.0_x64.dmg",
+        "size": 178419660,
+        "digest": "sha256:aae4b85683e09e5846b7160b0dc312c887487c920ee3ac3bcf07d6b57bfecedf",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.2.0/pulse-workstation_0.2.0_x64.dmg"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 402,
+        "digest": "sha256:97c02891c9fb323fbb276874f115cb05e8c99ac876ff242b9e37538aa5804664",
+        "browser_download_url": "https://github.com/Sachingit01/Pulse/releases/download/v0.2.0/SHA256SUMS"
+      }
+    ]
+  },
+  {
     "tag_name": "v0.1.1",
     "name": "PULSE 0.1.1",
     "body": "PULSE finds out why a website is slow and shows whether a fix made it faster. This version adds Windows and macOS.\n\n## Install\n\nGoogle Chrome must be installed.\n\n| System | File | Install |\n| --- | --- | --- |\n| Windows (x64) | `pulse-workstation_0.1.1_x64-setup.exe` | Open the file. PULSE is then in the Start menu |\n| Mac with Apple silicon (M1 or later) | `pulse-workstation_0.1.1_arm64.dmg` | Open it and drag PULSE to Applications |\n| Mac with Intel | `pulse-workstation_0.1.1_x64.dmg` | Open it and drag PULSE to Applications |\n| Ubuntu (x64) | `pulse-workstation_0.1.1_amd64.deb` | `sudo apt install ./pulse-workstation_0.1.1_amd64.deb` |\n\nThe installers are not signed, so Windows and macOS warn before the first start. On Windows choose \"More info\", then \"Run anyway\". On a Mac open PULSE once, then go to System Settings > Privacy & Security and choose \"Open Anyway\". `SHA256SUMS` holds the checksums.\n\n## Changes\n\nInstallers for Windows x64, macOS on Apple silicon and macOS on Intel. Fixes found by testing there:\n\n- Page events are placed exactly on the recording clock. A busy page used to shift them.\n- A page that crashes while loading is reported as crashed, not as a navigation error.\n- A recording can be read while it is saved or deleted.\n- Budgets, sessions and scenarios created within the same millisecond keep their order.\n- Screenshots taken before the device size was applied are left out.\n- A damaged database file is released, so it can be moved away on Windows.\n\n\n## Known limits\n\n- Tested automatically on Windows Server 2025, macOS 15 (Apple silicon and Intel) and Ubuntu 24.04. Not yet tried by hand on Windows or macOS, and not tested on Windows 10 or 11.\n- No automatic updates.\n- Recorded traces, heap snapshots and screenshots are not redacted. Treat the data folder as sensitive.\n\nFull list: `docs/limitations.md`. License: Apache-2.0.\n",

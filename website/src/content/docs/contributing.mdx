@@ -11,16 +11,17 @@ Lagball is licensed under [Apache-2.0](/license). Contributions are accepted und
 2. Set up [local development](/docs/local-development).
 3. Make the smallest change that solves the problem.
 4. Add or update a test for each change of behavior.
-5. Run the checks:
+5. Run the checks before you open the pull request. All of them must pass on your computer:
 
 ```bash
 pnpm typecheck
 node_modules/.bin/tsc -p tests
 pnpm lint
+pnpm knip
 pnpm test
 ```
 
-For the interface, also run `pnpm package && pnpm deb && pnpm e2e` on Linux.
+For the interface, also run `pnpm package && pnpm deb && pnpm e2e` on Linux. For the website, run `pnpm typecheck && pnpm knip && pnpm test && pnpm e2e && pnpm test:site` in `website/`.
 
 6. Open a pull request against the `development` branch. Its tests run automatically, and a maintainer merges it.
 

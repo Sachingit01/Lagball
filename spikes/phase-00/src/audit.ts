@@ -1,4 +1,4 @@
-// Lighthouse runs in its own browser so PULSE collectors never change audit conditions.
+// Lighthouse runs in its own browser so Lagball collectors never change audit conditions.
 import lighthouse from "lighthouse";
 import puppeteer from "puppeteer-core";
 import { assertSafeLaunch, descendants, launchSafety, survivors } from "./procs.ts";

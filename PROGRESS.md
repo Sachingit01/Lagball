@@ -1,4 +1,4 @@
-# PULSE progress
+# Lagball progress
 
 ## Phase 00: Technical feasibility
 
@@ -28,7 +28,7 @@ One external site authorized by the owner was tested (section below).
 | 07 Audits and findings | APPROVED | Lighthouse navigation, axe-core, raw export, rule-based findings | No authenticated audits, timespan or snapshot; no dedicated SEO checks beyond Lighthouse |
 
 Also unverified: headed recording from the app, `pnpm dev` beyond start and renderer connect,
-Lighthouse scores of the PULSE UI itself, screen reader behaviour.
+Lighthouse scores of the Lagball UI itself, screen reader behaviour.
 
 Measurements (`pnpm bench`, generated stress data, one machine):
 
@@ -43,7 +43,7 @@ Measurements (`pnpm bench`, generated stress data, one machine):
   mid-recording in the packaged app (test failed before the change, passes after). Cancel removes the saved data.
 - Real site `https://sachu-dev.vercel.app/` (owner authorized), headless, unthrottled, one run per mode
   (`tests/site.perf.ts`): all recordings and the mobile Lighthouse audit completed. Request count was 29, 35 or 42
-  across runs; plain Playwright without PULSE saw 29 to 37, so the page itself varies. The one failed request,
+  across runs; plain Playwright without Lagball saw 29 to 37, so the page itself varies. The one failed request,
   `grainy-gradients.vercel.app/noise.svg` with HTTP 402, was confirmed with curl. LCP 1.9 to 3.2 s, so single
   runs vary widely. Lighthouse: Performance 67 to 73, Accessibility 73, Best Practices 96, SEO 100.
   Not compared with DevTools values. Headless runs without a GPU may inflate long-task counts.
@@ -69,7 +69,7 @@ Real site `https://boulevard-sable.vercel.app/` (owner authorized), headless, un
 
 - `tests/site.perf.ts`, one run per mode: all recordings and the mobile audit completed, 29 requests, none failed.
   LCP 680 to 904 ms, CLS 0.001. Lighthouse Performance 100, Accessibility 96, Best Practices 100, SEO 100. axe: color contrast.
-  Plain Playwright without PULSE saw 27 requests and FCP 516 ms, so page load time varies between runs.
+  Plain Playwright without Lagball saw 27 requests and FCP 516 ms, so page load time varies between runs.
 - Command line, 3 runs of 10 s: exit code 0, median LCP 604 ms, HTML, JSON and PDF reports written.
 
 Faults with a test: crashed page, missing browser (simulated launch error), unwritable session folder (stands in for a full
@@ -86,7 +86,7 @@ Windows Server 2025 x64, macOS 15 Apple silicon and macOS 15 Intel all passed.
   The packaged app tests and the engine tests run too. Windows also checks the Start menu entry and the removal.
 - It took eight runs. Failures led to the fixes in `CHANGELOG.md` and to steadier timing tests.
   One failure was not explained: on macOS Intel, the long task finding was missing once. The test now shows what was stored.
-  Chrome's version changed during one run, which PULSE reported correctly. A Windows removal once left `pulse.exe`
+  Chrome's version changed during one run, which Lagball reported correctly. A Windows removal once left `lagball.exe`
   behind; the test now waits for the app to end first, and the cause is an assumption.
 - Decisions: `docs/adr/0004-windows-and-macos.md`. Open: signing, a trial by hand on real computers.
 - Release 0.1.1, approved by the owner: `.github/workflows/release.yml`, run 52357680843, collected the tested files, and

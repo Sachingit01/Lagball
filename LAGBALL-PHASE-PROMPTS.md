@@ -1,7 +1,7 @@
-# PULSE — Detailed Phase Implementation Prompts
+# Lagball — Detailed Phase Implementation Prompts
 
 **Version:** 1.0  
-**Companion:** `PULSE-AGENT-LOOP.md` (permanent engineering rules, architecture, technology choices, product scope and single-agent operating workflow).  
+**Companion:** `LAGBALL-AGENT-LOOP.md` (permanent engineering rules, architecture, technology choices, product scope and single-agent operating workflow).  
 **Status:** Planning documents only. No implementation has started.
 
 ## How to use this file
@@ -97,7 +97,7 @@ Build pnpm workspace with Turborepo, Electron Forge and Vite React TypeScript re
 
 ### Prompt
 
-Build a responsive desktop-oriented interface using React, Tailwind, shadcn/Radix and Dockview, with original PULSE design tokens and scalable component patterns. Prioritize efficient workstation use at common laptop sizes, not landing-page aesthetics.
+Build a responsive desktop-oriented interface using React, Tailwind, shadcn/Radix and Dockview, with original Lagball design tokens and scalable component patterns. Prioritize efficient workstation use at common laptop sizes, not landing-page aesthetics.
 
 - Welcome/recent projects, project manager, environment configuration, browser setup, recording setup.
 - Top toolbar: project/environment selector, device profile, browser status, record/stop/cancel, session selection, command palette.
@@ -235,7 +235,7 @@ Implement dedicated Lighthouse runner, starting with navigation mode; evaluate s
 
 ## Phase 08 — Baselines, comparison, budgets and MVP reports
 
-**Goal:** Turn PULSE from one-time inspection into a repeatable engineering tool.
+**Goal:** Turn Lagball from one-time inspection into a repeatable engineering tool.
 
 ### Prompt
 
@@ -342,16 +342,16 @@ Create structured, versioned scenario model with stable step IDs, action type, t
 
 ## Phase 11 — CLI, portable artifacts and professional export
 
-**Goal:** Make PULSE shareable and usable headlessly without duplicating the engine.
+**Goal:** Make Lagball shareable and usable headlessly without duplicating the engine.
 
 ### Prompt
 
-Implement standalone Node CLI that imports engine/contracts/storage directly; no Electron requirement or background hosted service. Validate a versioned pulse.config.json (base URL/scenarios/device/collectors/runs/budgets/output/retention), flags override documented config. Proposed commands: init, record, audit, run, compare, budget check, report export. Include --help and machine-readable JSON option, error and progress channels appropriate for terminal, graceful SIGINT cleanup. Pin runtime and install instructions.
+Implement standalone Node CLI that imports engine/contracts/storage directly; no Electron requirement or background hosted service. Validate a versioned lagball.config.json (base URL/scenarios/device/collectors/runs/budgets/output/retention), flags override documented config. Proposed commands: init, record, audit, run, compare, budget check, report export. Include --help and machine-readable JSON option, error and progress channels appropriate for terminal, graceful SIGINT cleanup. Pin runtime and install instructions.
 
 Standard exit codes: 0 success/budgets pass; 1 execution/config failure; 2 budget violation; 3 incomplete/invalid measurement. Define priority if multiple outcomes; never falsely mark incomplete measurement as pass. Headless runtime setup with no GUI. Optional example CI commands in documentation only; do not add actual GitHub workflow or publish unless authorized.
 
 - Export report JSON, CSV observations, safe standalone HTML, printable PDF from trusted local template, HAR-compatible sanitized network where fields available, raw CPU/trace with explicit artifact selection. Include versions, config, methodology, observation vs estimate, evidence, results and incomplete flags. Do not generate invalid HAR fields to pretend completeness.
-- Portable .pulse archive: manifest/schema/format versions, allowed entries and checksums, metrics/artifact references, annotations and findings, optional raw files after explicit review. Default sanitized metadata; exclude auth state, sensitive input/header/body/raw heap/screenshots unless explicit and safe. Import validates archive paths, entry count, decompressed/total sizes, checksums, schema, symlinks, duplicate paths and collision handling. No arbitrary extraction or unsafe execution; bounded parsing; transactional registration.
+- Portable .lagball archive: manifest/schema/format versions, allowed entries and checksums, metrics/artifact references, annotations and findings, optional raw files after explicit review. Default sanitized metadata; exclude auth state, sensitive input/header/body/raw heap/screenshots unless explicit and safe. Import validates archive paths, entry count, decompressed/total sizes, checksums, schema, symlinks, duplicate paths and collision handling. No arbitrary extraction or unsafe execution; bounded parsing; transactional registration.
 - Report workspace: choose export format/artifact selection, preview, progress/cancel, destination picker and clear privacy summary. Offline reports self-contained and accessible. Include practical reproduction instructions.
 - Add export/import compatibility tests, migrations for older supported formats or descriptive refusal, CLI reproducibility fixtures, report visual checks, headless process cleanup.
 
@@ -405,7 +405,7 @@ Do not automatically implement these. Select a single research item, define feas
 - Optional AI diagnosis: deterministic findings first; disabled by default. Allow user-approved minimal/redacted selected evidence and optional source snippets, clearly identify provider and data sent, no made-up metrics or causal certainty. Offline functionality must remain identical without API key. Do not implement or buy an AI provider unless user requests.
 - Real Android/device capture: explicit device authorization, ADB subject to platform behavior, version/capability detection, measured actual hardware vs emulation, no bypass.
 - Browser extension: explicit debugger permissions and domain restrictions; distinguish extension capture scope vs full desktop CDP, no silently reading user's browsing or secrets. Native messaging if necessary, secured local transport.
-- Perfetto processor integration: evaluate supported JSON/protobuf formats and native binaries, benchmark parsing accuracy/memory/speed; preserve PULSE data contract; original visual UX.
+- Perfetto processor integration: evaluate supported JSON/protobuf formats and native binaries, benchmark parsing accuracy/memory/speed; preserve Lagball data contract; original visual UX.
 - Rust/native acceleration: only move demonstrated bottlenecks, compare cost/benefit/packaging, test parity and fallback.
 - Framework markers: explicit instrumentation for React/Next.js component/hydration profiling only if app makes markers/instrumentation available and authorized; no generic precise claim.
 - Optional field monitoring: opt-in site instrumentation and collector requires different privacy/retention and infrastructure decisions; not part of local-first V1.

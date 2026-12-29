@@ -84,10 +84,10 @@ async function startTrace(cdp: CDPSession) {
 async function exercise(page: Page, url: string): Promise<string[]> {
   await page.goto(url, { waitUntil: "load" });
   await page.waitForTimeout(900); // lets the fixture's scheduled long task and late banner happen
-  const vitalsBeforeInteraction = await page.evaluate(() => Object.keys((window as unknown as { __pulse: ProbeState }).__pulse.vitals));
+  const vitalsBeforeInteraction = await page.evaluate(() => Object.keys((window as unknown as { __lagball: ProbeState }).__lagball.vitals));
   await page.click("#work");
   // web-vitals reports INP from an idle callback, noticeably after the event entry itself.
-  await page.waitForFunction(() => "INP" in (window as unknown as { __pulse: ProbeState }).__pulse.vitals, undefined, { timeout: 10_000 });
+  await page.waitForFunction(() => "INP" in (window as unknown as { __lagball: ProbeState }).__lagball.vitals, undefined, { timeout: 10_000 });
   return vitalsBeforeInteraction;
 }
 
@@ -115,7 +115,7 @@ export async function recordPage(browser: Browser, url: string, mode: "trace" | 
 
     const cpuProfile = mode === "cpu" ? (await cdp.send("Profiler.stop")).profile : undefined;
     const trace = await stopTrace?.();
-    const probe = await page.evaluate(() => (window as unknown as { __pulse: ProbeState }).__pulse);
+    const probe = await page.evaluate(() => (window as unknown as { __lagball: ProbeState }).__lagball);
     const clocks = await clockAnchor(cdp, page);
     return { network, probe, vitalsBeforeInteraction, clocks, trace, cpuProfile };
   } finally {

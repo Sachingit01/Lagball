@@ -1,6 +1,6 @@
 # Lagball agent notes
 
-Master documents, which win over this file: `PULSE-AGENT-LOOP.md` and `PULSE-PHASE-PROMPTS.md`.
+Master documents, which win over this file: `LAGBALL-AGENT-LOOP.md` and `LAGBALL-PHASE-PROMPTS.md`.
 Verified status: `PROGRESS.md`. Decisions: `docs/adr/`. Commands: `README.md`.
 
 - One phase at a time, and stop for the owner's approval unless the owner says otherwise.

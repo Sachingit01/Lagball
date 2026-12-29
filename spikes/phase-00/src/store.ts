@@ -11,7 +11,7 @@ export interface Artifact {
 }
 
 function open(dir: string) {
-  const db = new Database(join(dir, "pulse-spike.sqlite"));
+  const db = new Database(join(dir, "lagball-spike.sqlite"));
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   return db;

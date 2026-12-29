@@ -98,6 +98,8 @@ interface Shell {
   /** Groups of the sidebar that the user closed. */
   readonly closed: readonly string[];
   readonly browser: BrowserLayout;
+  /** True once the saved layout is back. A view asked for before that would be lost. */
+  readonly restored: boolean;
 }
 /** Where the tools of the browser workspace are, and which share of the space the page has. */
 export interface BrowserLayout {
@@ -113,6 +115,7 @@ export const useShell = create<Shell>(() => ({
   sidebar: true,
   closed: [],
   browser: DEFAULT_BROWSER,
+  restored: false,
 }));
 
 /** Inspector and log sit beside the view that is being worked in; they never count as the current view. */
@@ -264,6 +267,7 @@ export function Workspace() {
       if (kept.some((key) => next[key] !== last[key])) persist();
     });
     sync();
+    useShell.setState({ restored: true });
   }
   return (
     <div className={`h-full ${tabs ? "show-tabs" : "hide-tabs"}`}>

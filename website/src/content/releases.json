@@ -1,5 +1,45 @@
 [
   {
+    "tag_name": "v0.3.0",
+    "name": "Lagball 0.3.0",
+    "body": "Lagball finds out why a website is slow and shows whether a fix made it faster. PULSE is now called Lagball, and this version adds a debug browser.\n\n## Install\n\nGoogle Chrome must be installed.\n\n| System | File | Install |\n| --- | --- | --- |\n| Windows (x64) | `lagball_0.3.0_x64-setup.exe` | Open the file. Lagball is then in the Start menu |\n| Mac with Apple silicon (M1 or later) | `lagball_0.3.0_arm64.dmg` | Open it and drag Lagball to Applications |\n| Mac with Intel | `lagball_0.3.0_x64.dmg` | Open it and drag Lagball to Applications |\n| Ubuntu (x64) | `lagball_0.3.0_amd64.deb` | `sudo apt install ./lagball_0.3.0_amd64.deb` |\n\nThe installers are not signed, so Windows and macOS warn before the first start. On Windows choose \"More info\", then \"Run anyway\". On a Mac open Lagball once, then go to System Settings > Privacy & Security and choose \"Open Anyway\". `SHA256SUMS` holds the checksums. There is no automatic update.\n\n## Coming from PULSE\n\n- Recordings and settings are kept by the app.\n- Windows and macOS: Lagball installs as a new app. Uninstall PULSE afterwards.\n- Linux: the new package replaces `pulse-workstation`.\n- Command line: `lagball` replaces `pulse`, the config file is `lagball.config.json`, variables start with `LAGBALL_`, and the default data folder is `.lagball` (set `dataDir` to `.pulse` to keep old data). Old `.pulse` archives still open.\n\n## Changes\n\n- New name and logo, an animated tour, \"Fix with AI\" prompts for findings, request details in tabs.\n- Debug browser for one open page: elements, console, sources with breakpoints, application storage, network, device and network conditions, audits and memory leaks. Nothing in it is stored or counted as a measurement.\n\n## Known limits\n\n- Tested automatically on Windows Server 2025, macOS 15 (Apple silicon and Intel) and Ubuntu. Not tried by hand on Windows or macOS, and not tested on Windows 10 or 11.\n- Upgrading an installed PULSE to Lagball has not been tried.\n- Recorded traces, heap snapshots and screenshots are not redacted. Treat the data folder as sensitive.\n\nFull list: `docs/limitations.md`. License: Apache-2.0.\n",
+    "html_url": "https://github.com/Sachingit01/Lagball/releases/tag/v0.3.0",
+    "prerelease": false,
+    "published_at": "2026-12-29T15:34:31Z",
+    "assets": [
+      {
+        "name": "lagball_0.3.0_amd64.deb",
+        "size": 120519954,
+        "digest": "sha256:2b40493438b2647fc6e743c5dc172835c2b25698ab441c4991d5dd7e34c0b974",
+        "browser_download_url": "https://github.com/Sachingit01/Lagball/releases/download/v0.3.0/lagball_0.3.0_amd64.deb"
+      },
+      {
+        "name": "lagball_0.3.0_arm64.dmg",
+        "size": 170985455,
+        "digest": "sha256:d269bdf89b84d794e489c8708b57703580e23c9887904076c4aaa0f9464689ce",
+        "browser_download_url": "https://github.com/Sachingit01/Lagball/releases/download/v0.3.0/lagball_0.3.0_arm64.dmg"
+      },
+      {
+        "name": "lagball_0.3.0_x64-setup.exe",
+        "size": 187037184,
+        "digest": "sha256:c9b2547fc34123a7a24e615c9e784f2174ae2465e2b54bf1e2619da07a5e2b2b",
+        "browser_download_url": "https://github.com/Sachingit01/Lagball/releases/download/v0.3.0/lagball_0.3.0_x64-setup.exe"
+      },
+      {
+        "name": "lagball_0.3.0_x64.dmg",
+        "size": 178074447,
+        "digest": "sha256:6cc90ffbccaabe6fc3d0668e865dffb20a5bbf93afbb0db495fa71c714ad8f7c",
+        "browser_download_url": "https://github.com/Sachingit01/Lagball/releases/download/v0.3.0/lagball_0.3.0_x64.dmg"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 362,
+        "digest": "sha256:64b9e246e68818afe0f9d6b02ab10d2415d6e2498041d7f1e018affb76378c21",
+        "browser_download_url": "https://github.com/Sachingit01/Lagball/releases/download/v0.3.0/SHA256SUMS"
+      }
+    ]
+  },
+  {
     "tag_name": "v0.2.0",
     "name": "Lagball 0.2.0",
     "body": "This version was released under the name PULSE. Its files and the app inside keep that name.\n\nLagball finds out why a website is slow and shows whether a fix made it faster. This version has a redesigned interface.\n\n## Install\n\nGoogle Chrome must be installed.\n\n| System | File | Install |\n| --- | --- | --- |\n| Windows (x64) | `pulse-workstation_0.2.0_x64-setup.exe` | Open the file. Lagball is then in the Start menu |\n| Mac with Apple silicon (M1 or later) | `pulse-workstation_0.2.0_arm64.dmg` | Open it and drag Lagball to Applications |\n| Mac with Intel | `pulse-workstation_0.2.0_x64.dmg` | Open it and drag Lagball to Applications |\n| Ubuntu (x64) | `pulse-workstation_0.2.0_amd64.deb` | `sudo apt install ./pulse-workstation_0.2.0_amd64.deb` |\n\nThe installers are not signed, so Windows and macOS warn before the first start. On Windows choose \"More info\", then \"Run anyway\". On a Mac open Lagball once, then go to System Settings > Privacy & Security and choose \"Open Anyway\". `SHA256SUMS` holds the checksums.\n\nThere is no automatic update. Install over the old version; recordings are kept.\n\n## Changes\n\nRedesigned interface. No feature was removed.\n\n- One navigation: a grouped sidebar with icons that narrows to icons (Ctrl+B). Tabs are hidden until you turn them on.\n- A toolbar with the project, environment, the Record button, and the session only where a view shows one.\n- \"Split\" shows a second view beside the current one. The evidence inspector appears with the first selection.\n- Shorter forms: rare recording settings are under Advanced, and new project forms open on request.\n- New colours, themed dropdowns, loading and empty states, and arrow keys in the sidebar and command palette.\n\nThe repository also has a website with full documentation in `website/`.\n\n## Known limits\n\n- Tested automatically on Windows Server 2025, macOS 15 (Apple silicon and Intel) and Ubuntu 24.04. Not yet tried by hand on Windows or macOS, and not tested on Windows 10 or 11.\n- Recorded traces, heap snapshots and screenshots are not redacted. Treat the data folder as sensitive.\n\nFull list: `docs/limitations.md`. License: Apache-2.0.\n\n",

@@ -16,3 +16,6 @@ supportedArchitectures:
   os: [current]
   cpu: [current]
   libc: [current]
+# node-gyp, which only packaging tools use, still asks for tar 7, which has open advisories.
+overrides:
+  tar: 8.2.3

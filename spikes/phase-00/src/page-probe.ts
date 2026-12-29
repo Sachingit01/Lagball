@@ -11,7 +11,7 @@ export const OBSERVED_TYPES = ["longtask", "layout-shift", "largest-contentful-p
 export const probeScript = `${readFileSync(iife, "utf8")}
 ;(() => {
   const state = { vitals: {}, entries: [], unsupported: [] };
-  window.__pulse = state;
+  window.__lagball = state;
   const record = (m) => { state.vitals[m.name] = { value: m.value, rating: m.rating, attribution: m.attribution }; };
   for (const on of ["onTTFB", "onFCP", "onLCP", "onCLS", "onINP"]) webVitals[on](record, { reportAllChanges: true });
   for (const type of ${JSON.stringify(OBSERVED_TYPES)}) {

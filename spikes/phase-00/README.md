@@ -14,7 +14,7 @@ Needs Linux, Node 24, pnpm 11 and an installed Google Chrome stable. `pnpm insta
     pnpm spike           # headless; add --headed for a visible window
     pnpm overhead        # paired overhead experiment
 
-Output goes to `artifacts/` (git-ignored): `trace.json` (loads in Chrome DevTools, Performance, Load profile), `profile.cpuprofile`, `lighthouse.json`, `network.ndjson`, `page-probe.json`, `pulse-spike.sqlite`, `summary.json`.
+Output goes to `artifacts/` (git-ignored): `trace.json` (loads in Chrome DevTools, Performance, Load profile), `profile.cpuprofile`, `lighthouse.json`, `network.ndjson`, `page-probe.json`, `lagball-spike.sqlite`, `summary.json`.
 
 ## Environment measured (2026-12-28)
 

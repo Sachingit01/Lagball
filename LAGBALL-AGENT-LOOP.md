@@ -1,17 +1,17 @@
-# PULSE — Master Engineering Agent Loop
+# Lagball — Master Engineering Agent Loop
 
 **Document version:** 1.0  
 **Status:** Planning specification; no implementation has started.  
-**Companion:** `PULSE-PHASE-PROMPTS.md` (the canonical phase-by-phase implementation plan).  
-**Product:** PULSE — Advanced Web Performance Studio.
+**Companion:** `LAGBALL-PHASE-PROMPTS.md` (the canonical phase-by-phase implementation plan).  
+**Product:** Lagball — Advanced Web Performance Studio.
 
-Place both files in the root of the PULSE project. This document is the permanent operating guide for a single coding assistant (Claude Code or Codex) and the human owner. Read both documents before making any change. If the documents disagree, do not silently choose a different architecture: record the conflict and ask for a decision. Explicit user decisions outrank this plan.
+Place both files in the root of the Lagball project. This document is the permanent operating guide for a single coding assistant (Claude Code or Codex) and the human owner. Read both documents before making any change. If the documents disagree, do not silently choose a different architecture: record the conflict and ask for a decision. Explicit user decisions outrank this plan.
 
 ## 1. Mission and non-negotiable outcomes
 
-Build an original, professional, standalone web performance engineering workstation. PULSE combines real browser instrumentation, reproducible testing, profiling, correlation and historical comparison. It is **not** a SaaS, a generic dashboard, a cloned proprietary UI, or an AI wrapper.
+Build an original, professional, standalone web performance engineering workstation. Lagball combines real browser instrumentation, reproducible testing, profiling, correlation and historical comparison. It is **not** a SaaS, a generic dashboard, a cloned proprietary UI, or an AI wrapper.
 
-The target user is a frontend, full-stack, QA or performance engineer investigating an application they own or have authorization to test. PULSE must support localhost, authorized deployed sites and authenticated workflows using isolated browser contexts.
+The target user is a frontend, full-stack, QA or performance engineer investigating an application they own or have authorization to test. Lagball must support localhost, authorized deployed sites and authenticated workflows using isolated browser contexts.
 
 All results must originate from actual observations or explicitly identified algorithms operating on observations. Never invent metrics, substitute random values, present fixture data as live data, fabricate a score, or hide missing measurements. Clearly mark sampling estimates, audit simulations, provisional observations, unsupported features, incomplete captures and export redactions. The product can run with no mandatory paid service or hosted backend. Optional offline/online integrations must not break the core workflow.
 
@@ -97,9 +97,9 @@ The browser under test must not be the Electron UI renderer. Main process must s
 Create packages incrementally as required, not dozens of empty packages.
 
 ```text
-pulse/
-├── PULSE-AGENT-LOOP.md
-├── PULSE-PHASE-PROMPTS.md
+lagball/
+├── LAGBALL-AGENT-LOOP.md
+├── LAGBALL-PHASE-PROMPTS.md
 ├── AGENTS.md                    # compact repo-specific instructions, references both master files
 ├── PROGRESS.md                  # append concise verified status per phase
 ├── apps/
@@ -237,7 +237,7 @@ Linux (Ubuntu x64) is initial development/packaging target. Later verify Windows
 
 Copy both master files to the empty project directory and open that directory in Claude Code or Codex. Use:
 
-> Read PULSE-AGENT-LOOP.md and PULSE-PHASE-PROMPTS.md in full. You are the sole implementation agent for PULSE. Inspect the current workspace without changing unrelated files. Begin only Phase 00 (technical feasibility) from the phase file after presenting its concise plan and required local checks. Follow the agreed architecture, real-measurement policy, free/local-first constraints and completion report format. Do not implement later phases, delegate to other agents, add GitHub/remote CI, deploy anything, or run unrelated package.json scripts. Perform targeted verification required by this phase, record actual results and blockers, and stop for my approval before beginning another phase. Do not claim measurements without real browser evidence.
+> Read LAGBALL-AGENT-LOOP.md and LAGBALL-PHASE-PROMPTS.md in full. You are the sole implementation agent for Lagball. Inspect the current workspace without changing unrelated files. Begin only Phase 00 (technical feasibility) from the phase file after presenting its concise plan and required local checks. Follow the agreed architecture, real-measurement policy, free/local-first constraints and completion report format. Do not implement later phases, delegate to other agents, add GitHub/remote CI, deploy anything, or run unrelated package.json scripts. Perform targeted verification required by this phase, record actual results and blockers, and stop for my approval before beginning another phase. Do not claim measurements without real browser evidence.
 
 For subsequent phases, explicitly request the next phase number. The assistant should read the master files and progress, implement that phase and stop for approval.
 

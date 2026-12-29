@@ -5,7 +5,7 @@ Status: accepted with the approval of Phases 08 to 12. Date: 2026-12-28.
 | Topic | Built | Reason | Cost to change |
 | --- | --- | --- | --- |
 | Debian package | `scripts/deb.mjs` with `dpkg-deb` instead of the Forge maker | The maker needs `fakeroot`, which is not installed | Low |
-| `.pulse` archive | Compressed JSON with checksums, not ZIP | Nothing is unpacked to disk, so no path or symlink attacks, and no new dependency | Medium: format version |
+| `.lagball` archive | Compressed JSON with checksums, not ZIP | Nothing is unpacked to disk, so no path or symlink attacks, and no new dependency | Medium: format version |
 | Secrets | Memory only, at least 4 characters | No key store integration. Masking shorter values would damage unrelated text | Medium |
 | Heap snapshots | Parsed in the engine process, 256 MB limit, refused while secrets are set | Measured fast enough. A heap can contain the secrets | Medium |
 | Lighthouse | Page load audits only | Journeys already measure interactions. User flows need a second browser driver on the same page | Medium |

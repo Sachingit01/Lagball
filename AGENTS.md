@@ -20,4 +20,4 @@ Verified status: `PROGRESS.md`. Decisions: `docs/adr/`. Commands: `README.md`.
 
 With a release: remove the remarks "the release after <old version>" (search `website/src` and `README.md`).
 After publishing a release: run `pnpm snapshot` in `website/`, commit `releases.json`, merge, and check the live
-downloads and changelog pages. While the repository is private, the site shows only what is in that file.
+downloads and changelog pages. The site shows that file when GitHub does not answer.

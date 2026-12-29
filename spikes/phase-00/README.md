@@ -39,7 +39,7 @@ The trace/CPU figures come from two separate passes, so heavy collectors never r
 ## Overhead experiment (inconclusive)
 
 Network events plus web-vitals and observers, against bare loads. Each run: 15 paired loads, alternating order. Median `loadEventEnd` delta across five runs: +4.9, -3.4, -2.3, -5.2, +4.9 ms on a ~325 ms load. The sign flips between runs, so the overhead is below this method's noise (IQR up to about 11 ms). No overhead percentage is claimed and the 5% target is not proven. Phase 04 needs a CPU-bound fixture and more samples.
-The first two runs' raw files were overwritten by the next run; the last three are kept as `artifacts/overhead-*.json`.
+The first two runs' raw files were overwritten by the next run; the last three were kept until 2026-12-29, then the folder was removed.
 
 ## Stability
 

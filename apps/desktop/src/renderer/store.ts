@@ -10,7 +10,7 @@ import {
 import { create } from "zustand";
 import { call } from "./api.ts";
 
-export interface Selection {
+interface Selection {
   /** Shared time range in ms from recording start. */
   readonly range: readonly [number, number] | null;
   /** Request id of the selected network request. */

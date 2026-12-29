@@ -97,7 +97,7 @@ const STEP_MS = 6000;
 const CARD_WIDTH = 360;
 const GAP = 14;
 
-export const useTour = create<{ step: number | null }>(() => ({ step: null }));
+const useTour = create<{ step: number | null }>(() => ({ step: null }));
 let before: PanelId = "overview";
 export function startTour(): void {
   before = useShell.getState().current;

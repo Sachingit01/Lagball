@@ -24,7 +24,7 @@ const RATING: Record<Vital["rating"], { tone: Tone; text: string }> = {
   poor: { tone: "danger", text: "Poor" },
 };
 export const vitalText = (name: VitalName, value: number) => (name === "CLS" ? value.toFixed(3) : ms(value));
-export const vitalTone = (vital: Vital): Tone => RATING[vital.rating].tone;
+const vitalTone = (vital: Vital): Tone => RATING[vital.rating].tone;
 
 export function VitalCards({ vitals }: { vitals: ReadonlyMap<string, Vital> }) {
   return (

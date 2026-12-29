@@ -12,6 +12,8 @@
       "!**/out",
       "!**/dist",
       "!**/.next",
+      "!**/test-results",
+      "!**/playwright-report",
       "!website/next-env.d.ts",
       "!website/src/components/ui"
     ]

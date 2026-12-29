@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["website/**", "spikes/**"],
+  "ignoreBinaries": ["build", "dpkg-deb", "hdiutil"],
+  "workspaces": {
+    ".": {},
+    "apps/desktop": { "ignoreDependencies": ["better-sqlite3"] }
+  }
+}

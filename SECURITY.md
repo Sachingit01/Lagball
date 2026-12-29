@@ -19,4 +19,6 @@ Lighthouse reports can contain anything the page contained. The folder is not en
 
 **Dependencies:** `pnpm audit --prod` reported no known vulnerabilities on 2026-12-28. This changes over time.
 
-**Reporting:** the owner has not set up a public contact yet. Report problems to the owner directly.
+**Reporting:** open the **Security** tab of the repository on GitHub and choose **Report a vulnerability**. The report
+is visible to the maintainers only. If that button is missing, open an issue that only asks for a private contact, without
+any details. Only the newest release gets fixes.

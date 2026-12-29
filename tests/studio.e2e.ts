@@ -106,12 +106,13 @@ test("elements: open the browser, find an element and change its styles", async 
   await nav("Browser");
   await page.getByRole("button", { name: "Choose in the page" }).click();
   await page.getByRole("button", { name: "Click an element in the page" }).waitFor();
-  await panel("Browser")
-    .getByLabel("Page", { exact: true })
-    .click({ position: { x: 40, y: 30 } });
+  // The lower corner is below the content on every system, so the choice is the document, not an element in it.
+  const mirror = panel("Browser").getByLabel("Page", { exact: true });
+  const box = await mirror.boundingBox();
+  await mirror.click({ position: { x: (box?.width ?? 0) - 6, y: (box?.height ?? 0) - 6 } });
   await page.getByRole("button", { name: "Choose in the page" }).waitFor();
   await tool("Elements");
-  await expect.poll(() => card.innerText()).not.toContain('id="card"');
+  await expect.poll(async () => (await card.innerText()).split("\n")[0]).toMatch(/<(html|body)/);
 
   expect(await page.getByRole("button", { name: "Record", exact: true }).isDisabled()).toBe(true);
 });

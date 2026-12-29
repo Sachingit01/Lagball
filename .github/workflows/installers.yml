@@ -1,5 +1,5 @@
-# Builds and tests the Windows and macOS installers. Started by hand only, because it uses paid minutes in a
-# private repository. Nothing is published: the files are kept as artifacts of the run.
+# Builds and tests the Windows and macOS installers. Started by hand only, because it takes long. Nothing is
+# published: the files are kept as artifacts of the run.
 name: Installers
 on: workflow_dispatch
 permissions:

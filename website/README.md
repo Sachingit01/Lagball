@@ -31,7 +31,7 @@ Add a documentation page: add it to `src/config/docs.ts` and create the file wit
 
 ## Releases
 
-Pages read the releases from GitHub once an hour, without a token. A new release appears by itself. If GitHub does not answer, or the repository is private, `src/content/releases.json` is used. While the repository is private, the site tells visitors that downloads need access. The notice disappears when it is public.
+Pages read the releases from GitHub once an hour, without a token. A new release appears by itself. If GitHub does not answer, `src/content/releases.json` is used.
 
 Run `pnpm snapshot` after each release, so that the saved copy stays current.
 

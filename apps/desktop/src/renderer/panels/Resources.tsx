@@ -1,9 +1,11 @@
-import { type Tile, treemap } from "@pulse/analysis";
-import type { BundleView, NetworkRequest, PageResources, ResourceReport } from "@pulse/contracts";
+import { type Tile, treemap } from "@lagball/analysis";
+import type { BundleView, NetworkRequest, PageResources, ResourceReport } from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { FixWithAi } from "../shell/AiFix.tsx";
 import { useStore } from "../store.ts";
 import { bytes, DataTable, FilePicker, Heading, keyed, ms, Note, Panel, SessionData } from "../ui.tsx";
+import { Badge, Bar, Breakdown, Card, Stat, Stats } from "../viz.tsx";
 
 const WIDTH = 900;
 const HEIGHT = 260;
@@ -27,7 +29,9 @@ function Treemap({ chunk }: { chunk: BundleView["chunks"][number] }) {
             height={t.height}
             fill={t.name.includes("node_modules") ? "var(--network)" : "var(--accent)"}
             fillOpacity="0.25"
-            stroke="var(--line)"
+            stroke="var(--base)"
+            strokeWidth="2"
+            rx="4"
           />
           {t.width > 90 && t.height > 16 && (
             <text x={t.x + 4} y={t.y + 13} fontSize="11" fill="var(--text)">
@@ -64,7 +68,7 @@ function Bundle({ sessionId }: { sessionId: string }) {
         A recording cannot tell which packages are in a bundle. Pick build statistics of the same build: webpack stats,
         an esbuild metafile, or Rollup or Vite output chunks as JSON.
       </Note>
-      <div className="px-3">
+      <div className="px-4">
         <FilePicker label="Build statistics" accept=".json" onPick={(file) => void load(file)} />
       </div>
       {bundle && (
@@ -86,7 +90,7 @@ function Bundle({ sessionId }: { sessionId: string }) {
         />
       )}
       {chunk && chunk.modules.length > 0 && (
-        <div className="p-3">
+        <div className="p-4">
           <Treemap chunk={chunk} />
           <DataTable
             label="Packages in the chunk"
@@ -157,11 +161,17 @@ function PageDetails({
   return (
     <>
       <Heading>Document at the end of the recording</Heading>
-      <Note>
-        {dom.elements.toLocaleString()} elements, depth {dom.maxDepth}, at most {dom.maxChildren} children (
-        <span className="mono">{dom.maxChildrenAt}</span>), {dom.frames} frame(s) whose content is not counted. A large
-        document is a sign of complexity, not proof of slowness.
-      </Note>
+      <Stats>
+        <Stat label="Elements" value={dom.elements.toLocaleString()} />
+        <Stat label="Depth" value={dom.maxDepth} />
+        <Stat
+          label="Most children of one element"
+          value={dom.maxChildren}
+          hint={<span className="mono break-all">{dom.maxChildrenAt}</span>}
+        />
+        <Stat label="Frames" value={dom.frames} hint="Their content is not counted" />
+      </Stats>
+      <Note>A large document is a sign of complexity, not proof of slowness.</Note>
       <DataTable
         label="Largest subtrees"
         heads={["Subtree", "Depth", "Elements", "Share", "Children"]}
@@ -173,14 +183,9 @@ function PageDetails({
             </span>,
             s.depth,
             s.elements,
-            <meter
-              key="share"
-              className="w-24"
-              aria-label="Share of elements"
-              min={0}
-              max={dom.elements}
-              value={s.elements}
-            />,
+            <Bar key="share" value={s.elements} max={dom.elements}>
+              {`${Math.round((s.elements / Math.max(1, dom.elements)) * 100)}%`}
+            </Bar>,
             s.children,
           ],
         }))}
@@ -213,8 +218,21 @@ function PageDetails({
 }
 
 function Parties({ report }: { report: ResourceReport }) {
+  const heaviest = Math.max(0, ...report.parties.map((p) => p.transferBytes));
+  const sum = (firstParty: boolean) =>
+    report.parties.filter((p) => p.firstParty === firstParty).reduce((n, p) => n + p.transferBytes, 0);
   return (
     <>
+      <Card className="m-4 mb-0" title="Who the page loads from">
+        <Breakdown
+          label="Transferred by party"
+          format={bytes}
+          parts={[
+            { label: "First party", value: sum(true), token: "network" },
+            { label: "Third parties", value: sum(false), token: "scripting" },
+          ]}
+        />
+      </Card>
       <Heading>First and third parties</Heading>
       <DataTable
         label="Parties"
@@ -224,10 +242,14 @@ function Parties({ report }: { report: ResourceReport }) {
           key: `${p.firstParty}${p.domain}`,
           cells: [
             p.domain || "(no host)",
-            p.firstParty ? "first" : "third",
+            <Badge key="party" tone={p.firstParty ? "accent" : "muted"} icon={false}>
+              {p.firstParty ? "first" : "third"}
+            </Badge>,
             p.requests,
             p.failed,
-            bytes(p.transferBytes),
+            <Bar key="size" value={p.transferBytes} max={heaviest}>
+              {bytes(p.transferBytes)}
+            </Bar>,
             bytes(p.decodedBytes),
             p.cpuSelfMs === null ? "needs a CPU recording" : ms(p.cpuSelfMs),
           ],
@@ -244,7 +266,7 @@ function Parties({ report }: { report: ResourceReport }) {
 
 export function Resources() {
   return (
-    <Panel title="Resources">
+    <Panel view="resources" actions={<FixWithAi view="resources" />}>
       <SessionData
         empty=""
         load={async (sessionId) => {

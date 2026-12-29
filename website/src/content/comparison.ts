@@ -7,7 +7,7 @@ interface Tool {
 export const COMPARISON_ROWS = ["Runs", "Looks at", "Repeats and compares", "Choose it for"] as const;
 export const COMPARISON: readonly Tool[] = [
   {
-    name: "PULSE",
+    name: "Lagball",
     source: null,
     cells: [
       "On your computer, with the installed Chrome",
@@ -36,7 +36,7 @@ export const COMPARISON: readonly Tool[] = [
       "In DevTools, on the command line, as a Node module, in PageSpeed Insights",
       "Audits for performance, accessibility, best practices and SEO",
       "Each run gives a report with a score per category",
-      "A quick check with advice. PULSE includes it",
+      "A quick check with advice. Lagball includes it",
     ],
   },
   {

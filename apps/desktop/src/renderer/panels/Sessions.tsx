@@ -1,20 +1,22 @@
-import type { Manifest, Session } from "@pulse/contracts";
+import type { Manifest, Session } from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { conditionKey, sessionName } from "../sessions.ts";
 import { isActive, useStore } from "../store.ts";
 import { DataTable, Field, Panel, SessionData } from "../ui.tsx";
+import { Badge, Card, type Tone } from "../viz.tsx";
 
 function Details({ manifest }: { manifest: Manifest }) {
   const { config, browser, host, targets, partial } = manifest;
   return (
-    <div className="p-3">
+    <Card title="How it was recorded" className="m-4">
       {partial.length > 0 && (
         <p role="alert" className="mt-0 text-(--warning)">
           Partial recording: {partial.join("; ")}
         </p>
       )}
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+      <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 [&>dt]:text-(--muted)">
         <dt>URL</dt>
         <dd className="mono m-0 break-all">{manifest.url}</dd>
         <dt>Mode</dt>
@@ -43,7 +45,7 @@ function Details({ manifest }: { manifest: Manifest }) {
           ))}
         </dd>
       </dl>
-    </div>
+    </Card>
   );
 }
 
@@ -53,7 +55,7 @@ function Labels({ session }: { session: Session }) {
   const [release, setRelease] = useState(session.release);
   return (
     <form
-      className="flex flex-wrap items-end gap-3 px-3 pt-3"
+      className="card m-4 mb-0 flex flex-wrap items-end gap-3 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         call("sessions.update", { id: session.id, label, release }).then(upsertSession, report);
@@ -72,6 +74,11 @@ function Labels({ session }: { session: Session }) {
   );
 }
 
+const STATE_TONES: Partial<Record<Session["state"], Tone>> = {
+  completed: "good",
+  failed: "danger",
+  cancelled: "muted",
+};
 const SORTS = {
   newest: (a: Session, b: Session) => b.createdAt.localeCompare(a.createdAt),
   oldest: (a: Session, b: Session) => a.createdAt.localeCompare(b.createdAt),
@@ -100,7 +107,7 @@ export function Sessions() {
   }
   return (
     <Panel
-      title="Sessions"
+      view="sessions"
       actions={
         <>
           <input
@@ -134,10 +141,15 @@ export function Sessions() {
             <button key="pick" type="button" aria-pressed={s.id === sessionId} onClick={() => selectSession(s.id)}>
               {new Date(s.createdAt).toLocaleString()}
             </button>,
-            s.kind,
+            <span key="kind" className="flex items-center gap-1.5">
+              <Icon name={s.kind === "audit" ? "audit" : "record"} size={14} />
+              {s.kind}
+            </span>,
             s.label,
             s.release,
-            s.state,
+            <Badge key="state" tone={STATE_TONES[s.state] ?? "accent"}>
+              {s.state}
+            </Badge>,
             <span key="actions" className="flex gap-2">
               <button
                 type="button"
@@ -145,6 +157,7 @@ export function Sessions() {
                 disabled={isActive(s)}
                 onClick={() => call("sessions.update", { id: s.id, pinned: !s.pinned }).then(upsertSession, report)}
               >
+                <Icon name="pin" size={13} />
                 {s.pinned ? "Pinned" : "Pin as baseline"}
               </button>
               <button type="button" className="danger" disabled={isActive(s)} onClick={() => void remove(s.id)}>

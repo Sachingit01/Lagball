@@ -1,5 +1,5 @@
 {
-  "name": "@pulse/analysis",
+  "name": "@lagball/analysis",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@pulse/contracts": "workspace:*",
+    "@lagball/contracts": "workspace:*",
     "tldts-icann": "7.6.10",
     "zod": "4.6.7"
   }

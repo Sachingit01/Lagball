@@ -4,7 +4,7 @@ import { PageHead } from "@/components/text-page";
 import { site } from "@/config/site";
 import { pageMetadata } from "@/lib/page-metadata";
 
-const INTRO = "PULSE is open source under the Apache License, Version 2.0.";
+const INTRO = "Lagball is open source under the Apache License, Version 2.0.";
 export const metadata = pageMetadata("License", INTRO, "/license");
 
 export default async function LicensePage() {
@@ -17,7 +17,7 @@ export default async function LicensePage() {
       </PageHead>
       <div className="shell py-14">
         <p className="prose">
-          PULSE contains packages of other authors. Their licenses are listed in the{" "}
+          Lagball contains packages of other authors. Their licenses are listed in the{" "}
           <a href={`${site.links.github}/blob/main/THIRD-PARTY-NOTICES.md`}>third-party notices</a>.
         </p>
         <div className="mt-8 max-w-[52rem] rounded-md border bg-card p-6 font-mono text-[0.8rem] leading-relaxed break-words whitespace-pre-wrap">

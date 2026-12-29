@@ -9,22 +9,22 @@ import {
   type CommandName,
   type CommandOutput,
   DEFAULT_CAPTURE,
-  type PulseEvent,
+  type LagballEvent,
   type Session,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import pino from "pino";
 import { startLab } from "../fixtures/lab.ts";
 import { createEngine } from "../packages/engine/src/engine.ts";
 import { REMOVE } from "./platform.ts";
 
 /** True once a recording has seen traffic. How soon that is depends on the computer, so no fixed time fits all. */
-export const hasRequests = (events: readonly PulseEvent[], sessionId: string): boolean =>
+export const hasRequests = (events: readonly LagballEvent[], sessionId: string): boolean =>
   events.some((e) => e.type === "live" && e.sessionId === sessionId && e.requests > 0);
 
 export async function labEngine() {
-  const dir = mkdtempSync(join(tmpdir(), "pulse-lab-"));
+  const dir = mkdtempSync(join(tmpdir(), "lagball-lab-"));
   const lab = await startLab();
-  const events: PulseEvent[] = [];
+  const events: LagballEvent[] = [];
   const engine = await createEngine({ dataDir: dir, emit: (e) => events.push(e), log: pino({ level: "silent" }) });
 
   async function call<K extends CommandName>(command: K, input: CommandInput<K>): Promise<CommandOutput<K>> {

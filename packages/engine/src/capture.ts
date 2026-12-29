@@ -1,7 +1,7 @@
 // The journey recorder: a visible browser whose clicks and typing become draft steps. Nothing is measured.
-import { captureJourney } from "@pulse/automation";
-import { launchBrowser, type ManagedBrowser } from "@pulse/browser-manager";
-import { DEFAULT_CAPTURE, PulseError, type Step } from "@pulse/contracts";
+import { captureJourney } from "@lagball/automation";
+import { launchBrowser, type ManagedBrowser } from "@lagball/browser-manager";
+import { DEFAULT_CAPTURE, LagballError, type Step } from "@lagball/contracts";
 
 export function createJourneyCapture(profilesDir: string) {
   let active: { browser: ManagedBrowser; finish: () => Promise<{ steps: Step[]; notes: string[] }> } | undefined;
@@ -11,7 +11,7 @@ export function createJourneyCapture(profilesDir: string) {
       return starting || active !== undefined;
     },
     async start(url: string): Promise<void> {
-      if (this.isBusy) throw new PulseError("conflict", "A journey is already being recorded");
+      if (this.isBusy) throw new LagballError("conflict", "A journey is already being recorded");
       starting = true;
       try {
         const browser = await launchBrowser({ config: DEFAULT_CAPTURE, profileDir: profilesDir });
@@ -22,7 +22,7 @@ export function createJourneyCapture(profilesDir: string) {
           active = { browser, finish: () => capture.finish() };
         } catch (error) {
           await browser.close();
-          throw new PulseError("browser", `Could not open the page: ${(error as Error).message.split("\n")[0]}`);
+          throw new LagballError("browser", `Could not open the page: ${(error as Error).message.split("\n")[0]}`);
         }
       } finally {
         starting = false;
@@ -30,7 +30,7 @@ export function createJourneyCapture(profilesDir: string) {
     },
     /** Also works after the user closed the window: the steps are kept here, not in the page. */
     async stop(): Promise<{ steps: Step[]; notes: string[] }> {
-      if (!active) throw new PulseError("conflict", "No journey is being recorded");
+      if (!active) throw new LagballError("conflict", "No journey is being recorded");
       const { browser, finish } = active;
       active = undefined;
       try {

@@ -8,7 +8,7 @@ import {
   type NetworkRequest,
   type ResourceDelta,
   type Stats,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import { median, statsOf } from "./stats.ts";
 
 export const MIN_RUNS = 3;

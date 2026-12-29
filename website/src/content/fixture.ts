@@ -1,4 +1,4 @@
-// Values that PULSE measured on its own test pages on 2026-12-29 (fixtures/site.ts and fixtures/lab.ts, Chrome
+// Values that Lagball measured on its own test pages on 2026-12-29 (fixtures/site.ts and fixtures/lab.ts, Chrome
 // 159.0.8154.107). The demonstrations on this website use them, and say that they come from a test page.
 
 export interface FixtureRequest {

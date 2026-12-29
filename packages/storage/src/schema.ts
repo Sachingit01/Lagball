@@ -1,5 +1,5 @@
 // Drizzle view of the tables created in migrations.ts.
-import type { BudgetFields, ScenarioFields } from "@pulse/contracts";
+import type { BudgetFields, ScenarioFields } from "@lagball/contracts";
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 const stamps = { createdAt: text("created_at").notNull(), updatedAt: text("updated_at").notNull() };

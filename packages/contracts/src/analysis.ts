@@ -93,11 +93,56 @@ export const Finding = z.object({
 });
 export type Finding = z.infer<typeof Finding>;
 
+export const ISSUE_LEVELS = ["critical", "high", "medium", "low"] as const;
+/** One finding, written out for a person or an AI assistant that has the source code but not Lagball. */
+export const Issue = z.object({
+  /** The rule of the finding behind it. */
+  ruleId: z.string(),
+  title: z.string(),
+  level: z.enum(ISSUE_LEVELS),
+  /** Markdown with the evidence, the location, the fix and how to check it. */
+  body: z.string(),
+});
+export type Issue = z.infer<typeof Issue>;
+export const IssueReport = z.object({
+  /** Markdown about the page and the conditions, the same for every issue. */
+  context: z.string(),
+  issues: z.array(Issue),
+});
+export type IssueReport = z.infer<typeof IssueReport>;
+
+export const AuditThrottling = z.strictObject({
+  /** simulate: Lighthouse models the slowdown. devtools: Chrome applies it. provided: no throttling. */
+  method: z.enum(["simulate", "devtools", "provided"]),
+  /** Null keeps the values that Lighthouse uses for the form factor. */
+  custom: z
+    .strictObject({
+      latencyMs: z.number().min(0).max(5000),
+      downloadKbps: z.number().min(1).max(1_000_000),
+      uploadKbps: z.number().min(1).max(1_000_000),
+      cpuSlowdown: z.number().min(1).max(20),
+    })
+    .nullable(),
+});
+export type AuditThrottling = z.infer<typeof AuditThrottling>;
+
+/** What Lighthouse expects from fixing one audit. */
+export const Opportunity = z.object({
+  savingsMs: z.number().nullable(),
+  savingsBytes: z.number().nullable(),
+  /** Estimated savings by metric, such as LCP. CLS has no unit, the others are milliseconds. */
+  metrics: z.record(z.string(), z.number()),
+  items: z.array(z.object({ what: z.string(), wastedMs: z.number().nullable(), wastedBytes: z.number().nullable() })),
+});
+export type Opportunity = z.infer<typeof Opportunity>;
+
 export const AuditSummary = z.object({
   lighthouseVersion: z.string(),
   url: z.string(),
   formFactor: z.string(),
   throttlingMethod: z.string(),
+  /** The values behind the method, when they are not the ones of Lighthouse. */
+  throttlingValues: z.string().optional(),
   warnings: z.array(z.string()),
   runtimeError: z.string().nullable(),
   categories: z.array(z.object({ id: z.string(), title: z.string(), score: z.number().nullable() })),
@@ -111,6 +156,8 @@ export const AuditSummary = z.object({
       displayValue: z.string(),
       description: z.string(),
       numericValue: z.number().nullable(),
+      /** Missing in audits made before this was read from the report. */
+      opportunity: Opportunity.optional(),
     }),
   ),
   axe: z
@@ -123,6 +170,8 @@ export const AuditSummary = z.object({
           help: z.string(),
           helpUrl: z.string(),
           nodes: z.array(z.string()),
+          /** What axe says is wrong with each node. Missing in audits made before this was kept. */
+          reasons: z.array(z.string()).optional(),
         }),
       ),
       incomplete: z.number(),

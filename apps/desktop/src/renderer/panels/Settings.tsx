@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { useStore } from "../store.ts";
-import { bytes, DataTable, ErrorText, Field, Heading, Note, Panel, useLoad } from "../ui.tsx";
+import { bytes, DataTable, ErrorText, Field, Panel, useLoad } from "../ui.tsx";
+import { Bar, Breakdown, Card } from "../viz.tsx";
 
 function Preferences() {
   const { report, note } = useStore();
@@ -19,7 +21,7 @@ function Preferences() {
     }).then(() => note("Settings saved"), report);
   return (
     <form
-      className="flex max-w-[640px] flex-col gap-3 p-3"
+      className="flex max-w-[640px] flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         void save();
@@ -66,12 +68,21 @@ function Storage() {
   const total = data.artifactBytes + data.databaseBytes;
   return (
     <>
-      <Note>
-        Recordings {bytes(data.artifactBytes)}, database {bytes(data.databaseBytes)}, free on this disk{" "}
-        {bytes(data.freeBytes)}.
-      </Note>
+      <Breakdown
+        label="Use of the warning limit"
+        format={bytes}
+        parts={[
+          { label: "Recordings", value: data.artifactBytes, token: "network" },
+          { label: "Database", value: data.databaseBytes, token: "memory" },
+          { label: "Left", value: Math.max(0, data.warnBytes - total), token: "muted" },
+        ]}
+      />
+      <p className="mt-2 mb-4 text-(--muted)">
+        The bar shows your limit of {bytes(data.warnBytes)}. {bytes(data.freeBytes)} are free on this disk.
+      </p>
       {total > data.warnBytes && (
-        <p role="alert" className="m-0 px-3 text-(--warning)">
+        <p role="alert" className="mt-0 flex items-start gap-2 text-(--warning)">
+          <Icon name="warning" />
           Stored data exceeds your limit of {bytes(data.warnBytes)}. Delete old sessions below.
         </p>
       )}
@@ -79,9 +90,18 @@ function Storage() {
         label="Storage by project"
         heads={["Project", "Sessions", "Recorded files"]}
         empty="No projects."
-        rows={data.projects.map((p) => ({ key: p.projectId, cells: [p.name, p.sessions, bytes(p.bytes)] }))}
+        rows={data.projects.map((p) => ({
+          key: p.projectId,
+          cells: [
+            p.name,
+            p.sessions,
+            <Bar key="size" value={p.bytes} max={data.artifactBytes}>
+              {bytes(p.bytes)}
+            </Bar>,
+          ],
+        }))}
       />
-      <div className="flex flex-wrap items-end gap-3 p-3">
+      <div className="flex flex-wrap items-end gap-3 py-4">
         <Field label={`Delete sessions of ${project?.name ?? "the project"} older than (days)`}>
           <input type="number" min={0} max={3650} value={days} onChange={(e) => setDays(Number(e.target.value))} />
         </Field>
@@ -97,20 +117,25 @@ function Storage() {
           Back up the database
         </button>
       </div>
-      <Note>
+      <p className="m-0 max-w-[78ch] text-(--muted)">
         The backup holds projects, sessions, requests, metrics, budgets and journeys. Traces, profiles, snapshots and
         other recorded files are not in it.
-      </Note>
+      </p>
     </>
   );
 }
 
 export function Settings() {
   return (
-    <Panel title="Settings and storage">
-      <Preferences />
-      <Heading>Storage</Heading>
-      <Storage />
+    <Panel view="settings">
+      <div className="mx-auto flex max-w-[980px] flex-col gap-3 p-4">
+        <Card title="Preferences">
+          <Preferences />
+        </Card>
+        <Card title="Storage" hint="Everything Lagball keeps is on this computer">
+          <Storage />
+        </Card>
+      </div>
     </Panel>
   );
 }

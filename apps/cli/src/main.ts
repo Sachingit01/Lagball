@@ -1,16 +1,16 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { type BudgetResult, HttpUrl, type Metric, PulseError } from "@pulse/contracts";
+import { type BudgetResult, HttpUrl, LagballError, type Metric } from "@lagball/contracts";
 import { type Client, connect, type Finished } from "./client.ts";
 import { type Config, exampleConfig, loadConfig, REPORT_FORMATS } from "./config.ts";
 
-const HELP = `PULSE: local web performance measurements
+const HELP = `Lagball: local web performance measurements
 
-Usage: pulse <command> [options]
+Usage: lagball <command> [options]
 
 Commands
-  init --url <url>            Write an example pulse.config.json
+  init --url <url>            Write an example lagball.config.json
   record                      Record the configured path once
   audit                       Run Lighthouse and axe once
   run                         Run every scenario, check budgets, write reports
@@ -21,7 +21,7 @@ Commands
 A selection is a release name, "pinned", or session ids separated by commas.
 
 Options
-  --config <file>       Config file (default pulse.config.json)
+  --config <file>       Config file (default lagball.config.json)
   --url <url>           Override baseUrl
   --path <path>         Override path
   --runs <n>            Override runs
@@ -33,7 +33,7 @@ Options
   --json                Print one JSON document to stdout
   --help                Show this text
 
-Secrets that scenarios refer to are read from PULSE_SECRET_<NAME>.
+Secrets that scenarios refer to are read from LAGBALL_SECRET_<NAME>.
 
 Exit codes
   0  Success, and all budgets passed
@@ -59,7 +59,7 @@ const { values: flags, positionals } = (() => {
     return parseArgs({
       allowPositionals: true,
       options: {
-        config: { type: "string", default: "pulse.config.json" },
+        config: { type: "string", default: "lagball.config.json" },
         url: { type: "string" },
         path: { type: "string" },
         runs: { type: "string" },
@@ -73,7 +73,7 @@ const { values: flags, positionals } = (() => {
       },
     });
   } catch (error) {
-    progress(`${(error as Error).message}\nTry: pulse --help`);
+    progress(`${(error as Error).message}\nTry: lagball --help`);
     process.exit(EXIT.failure);
   }
 })();
@@ -185,7 +185,7 @@ async function compare(client: Client, base: string, candidate: string): Promise
 
 async function init(): Promise<Outcome> {
   const url = HttpUrl.safeParse(flags.url);
-  if (!url.success) throw new Error("Give the site to measure: pulse init --url https://example.com/");
+  if (!url.success) throw new Error("Give the site to measure: lagball init --url https://example.com/");
   const path = resolve(flags.config);
   // "wx" never overwrites a config that exists.
   await writeFile(path, `${JSON.stringify(exampleConfig(url.data), null, 2)}\n`, { flag: "wx" }).catch((error) => {
@@ -200,7 +200,7 @@ async function main(): Promise<Outcome> {
   const command = positionals.slice(0, ["budget", "report"].includes(positionals[0] ?? "") ? 2 : 1).join(" ");
   const [first, second] = positionals.slice(command.split(" ").length);
   const need = (value: string | undefined, what: string): string => {
-    if (!value) throw new Error(`${command} needs ${what}. Try: pulse --help`);
+    if (!value) throw new Error(`${command} needs ${what}. Try: lagball --help`);
     return value;
   };
   if (command === "init") return init();
@@ -234,7 +234,7 @@ async function main(): Promise<Outcome> {
     },
   };
   const action = Object.hasOwn(commands, command) ? commands[command] : undefined;
-  if (!action) throw new Error(`Unknown command "${command}". Try: pulse --help`);
+  if (!action) throw new Error(`Unknown command "${command}". Try: lagball --help`);
 
   const configPath = resolve(flags.config);
   const loaded = await loadConfig(configPath);
@@ -258,7 +258,7 @@ async function main(): Promise<Outcome> {
   process.on("SIGINT", interrupt).on("SIGTERM", interrupt).on("SIGHUP", interrupt);
   try {
     for (const [key, value] of Object.entries(process.env)) {
-      const name = key.startsWith("PULSE_SECRET_") ? key.slice("PULSE_SECRET_".length) : "";
+      const name = key.startsWith("LAGBALL_SECRET_") ? key.slice("LAGBALL_SECRET_".length) : "";
       if (name && value) await client.call("secrets.set", { name, value });
     }
     return await action(client, config, dirname(configPath));
@@ -277,7 +277,7 @@ if (flags.help || !positionals.length) {
     process.exitCode = stopping ? EXIT.failure : code;
   } catch (error) {
     const { message } = error as Error;
-    const code = error instanceof PulseError ? error.code : "error";
+    const code = error instanceof LagballError ? error.code : "error";
     if (flags.json) process.stdout.write(`${JSON.stringify({ exitCode: EXIT.failure, error: { code, message } })}\n`);
     progress(stopping ? "Stopped before the measurement was complete." : `Error: ${message}`);
     process.exitCode = EXIT.failure;

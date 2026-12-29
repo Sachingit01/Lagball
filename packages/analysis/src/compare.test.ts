@@ -1,4 +1,4 @@
-import type { Budget, Metric, NetworkRequest } from "@pulse/contracts";
+import type { Budget, Metric, NetworkRequest } from "@lagball/contracts";
 import { describe, expect, test } from "vitest";
 import { evaluateBudgets } from "./budgets.ts";
 import { compareRuns, type Run, resourceIdentity } from "./compare.ts";

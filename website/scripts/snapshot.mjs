@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
-const repository = process.argv[2] ?? "Sachingit01/Pulse";
+const repository = process.argv[2] ?? "Sachingit01/Lagball";
 const releases = JSON.parse(execFileSync("gh", ["api", `repos/${repository}/releases`], { encoding: "utf8" }));
 const kept = releases
   .filter((r) => !r.draft)

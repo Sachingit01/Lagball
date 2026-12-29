@@ -1,5 +1,5 @@
 {
-  "name": "@pulse/collectors",
+  "name": "@lagball/collectors",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@pulse/contracts": "workspace:*",
+    "@lagball/contracts": "workspace:*",
     "playwright": "1.66.1",
     "web-vitals": "6.2.3",
     "zod": "4.6.7",
-    "@pulse/analysis": "workspace:*"
+    "@lagball/analysis": "workspace:*"
   }
 }

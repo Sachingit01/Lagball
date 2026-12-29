@@ -1,8 +1,8 @@
-// The .pulse file: gzip over one JSON document. Entries are named data, never file paths to extract.
+// The .lagball file: gzip over one JSON document. Entries are named data, never file paths to extract.
 import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
-import { PulseError } from "@pulse/contracts";
+import { LagballError } from "@lagball/contracts";
 import { z } from "zod";
 
 export const ARCHIVE_VERSION = 1;
@@ -44,7 +44,7 @@ const Archive = z.strictObject({
 
 const checksum = (text: string) => createHash("sha256").update(text).digest("hex");
 const refuse = (why: string, cause?: unknown) =>
-  new PulseError("invalid_input", `Cannot import this archive: ${why}`, { cause });
+  new LagballError("invalid_input", `Cannot import this archive: ${why}`, { cause });
 
 export async function packArchive(sessions: readonly ArchivedSession[], createdAt: string): Promise<Buffer> {
   const entries = sessions.flatMap((files, session) =>
@@ -52,7 +52,7 @@ export async function packArchive(sessions: readonly ArchivedSession[], createdA
   );
   const size = entries.reduce((n, e) => n + e.text.length, 0);
   if (size > LIMITS.expanded * 0.8) {
-    throw new PulseError(
+    throw new LagballError(
       "invalid_input",
       "The selection is too large for one archive. Leave out raw files or sessions.",
     );
@@ -70,11 +70,11 @@ export async function unpackArchive(data: Buffer): Promise<ArchivedSession[]> {
     raw = JSON.parse((await promisify(gunzip)(data, { maxOutputLength: LIMITS.expanded })).toString("utf8"));
   } catch (cause) {
     const tooLarge = (cause as { code?: string }).code === "ERR_BUFFER_TOO_LARGE";
-    throw refuse(tooLarge ? "it expands to more than 300 MB" : "it is damaged or not a .pulse file", cause);
+    throw refuse(tooLarge ? "it expands to more than 300 MB" : "it is damaged or not a .lagball file", cause);
   }
   const version = (raw as { version?: unknown } | null)?.version;
   if (typeof version === "number" && version > ARCHIVE_VERSION) {
-    throw refuse(`it uses format ${version}, and this PULSE reads up to ${ARCHIVE_VERSION}. Update PULSE.`);
+    throw refuse(`it uses format ${version}, and this Lagball reads up to ${ARCHIVE_VERSION}. Update Lagball.`);
   }
   const parsed = Archive.safeParse(raw);
   if (!parsed.success) {

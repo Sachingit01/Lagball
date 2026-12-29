@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { type Response as EngineResponse, Request } from "@pulse/contracts";
+import { type Response as EngineResponse, Request } from "@lagball/contracts";
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session } from "electron";
 import { dataLocation, setDataLocation } from "./data-location.ts";
 import { createEngineHost } from "./engine-host.ts";
@@ -9,13 +10,18 @@ import { runSetupEvent } from "./setup-event.ts";
 declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string | undefined;
 declare const MAIN_WINDOW_VITE_NAME: string;
 
-const APP_URL = "app://pulse/index.html";
+const APP_URL = "app://lagball/index.html";
 const rendererUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL ?? APP_URL;
 
 runSetupEvent();
 
-// PULSE_DATA_DIR lets tests run against a throwaway profile.
-if (process.env.PULSE_DATA_DIR) app.setPath("userData", process.env.PULSE_DATA_DIR);
+// LAGBALL_DATA_DIR lets tests run against a throwaway profile.
+if (process.env.LAGBALL_DATA_DIR) app.setPath("userData", process.env.LAGBALL_DATA_DIR);
+else {
+  // The app was called PULSE up to 0.2.0. Its folder stays in use, so that nobody loses their recordings.
+  const former = join(app.getPath("appData"), "PULSE");
+  if (existsSync(former)) app.setPath("userData", former);
+}
 
 // Two windows on one data folder would fight over the recorder.
 if (!app.requestSingleInstanceLock()) app.exit(0);
@@ -54,7 +60,10 @@ function lockDown(window: BrowserWindow): void {
   session.defaultSession.webRequest.onHeadersReceived((details, done) =>
     done({ responseHeaders: { ...details.responseHeaders, "Content-Security-Policy": [CSP] } }),
   );
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, allow) => allow(false));
+  // Writing plain text to the clipboard is what the copy buttons do. Reading it stays forbidden.
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, allow) =>
+    allow(permission === "clipboard-sanitized-write"),
+  );
 }
 
 app.whenReady().then(() => {
@@ -64,8 +73,8 @@ app.whenReady().then(() => {
     height: 850,
     minWidth: 1024,
     minHeight: 640,
-    backgroundColor: "#11171D",
-    title: "PULSE",
+    backgroundColor: "#08080a",
+    title: "Lagball",
     autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, "preload.cjs"), sandbox: true, contextIsolation: true },
   });
@@ -76,7 +85,7 @@ app.whenReady().then(() => {
   });
 
   const engine = createEngineHost(join(__dirname, "engine.cjs"), dataLocation(), (event) => {
-    if (!window.isDestroyed()) window.webContents.send("pulse:event", event);
+    if (!window.isDestroyed()) window.webContents.send("lagball:event", event);
   });
 
   const trusted = (event: Electron.IpcMainInvokeEvent) => {
@@ -84,15 +93,15 @@ app.whenReady().then(() => {
       throw new Error("rejected IPC sender");
     }
   };
-  ipcMain.handle("pulse:request", (event, message: unknown): Promise<EngineResponse> => {
+  ipcMain.handle("lagball:request", (event, message: unknown): Promise<EngineResponse> => {
     trusted(event);
     return engine.send(Request.parse(message));
   });
   // The path comes from the native dialog only; the renderer cannot supply one.
-  ipcMain.handle("pulse:change-data-folder", async (event): Promise<string | null> => {
+  ipcMain.handle("lagball:change-data-folder", async (event): Promise<string | null> => {
     trusted(event);
     const picked = await dialog.showOpenDialog(window, {
-      title: "Choose the PULSE data folder (existing data is not moved)",
+      title: "Choose the Lagball data folder (existing data is not moved)",
       defaultPath: dataLocation(),
       properties: ["openDirectory", "createDirectory"],
     });

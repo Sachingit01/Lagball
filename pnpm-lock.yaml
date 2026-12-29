@@ -11,24 +11,24 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.12
         version: 2.6.12
+      '@lagball/collectors':
+        specifier: workspace:*
+        version: link:packages/collectors
+      '@lagball/contracts':
+        specifier: workspace:*
+        version: link:packages/contracts
+      '@lagball/engine':
+        specifier: workspace:*
+        version: link:packages/engine
+      '@lagball/storage':
+        specifier: workspace:*
+        version: link:packages/storage
+      '@lagball/trace-engine':
+        specifier: workspace:*
+        version: link:packages/trace-engine
       '@paulirish/trace_engine':
         specifier: 0.0.72
         version: 0.0.72
-      '@pulse/collectors':
-        specifier: workspace:*
-        version: link:packages/collectors
-      '@pulse/contracts':
-        specifier: workspace:*
-        version: link:packages/contracts
-      '@pulse/engine':
-        specifier: workspace:*
-        version: link:packages/engine
-      '@pulse/storage':
-        specifier: workspace:*
-        version: link:packages/storage
-      '@pulse/trace-engine':
-        specifier: workspace:*
-        version: link:packages/trace-engine
       '@types/better-sqlite3':
         specifier: 9.6.0
         version: 9.6.0
@@ -56,10 +56,10 @@ importers:
 
   apps/cli:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@pulse/engine':
+      '@lagball/engine':
         specifier: workspace:*
         version: link:../../packages/engine
       pino:
@@ -71,13 +71,13 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@pulse/analysis':
+      '@lagball/analysis':
         specifier: workspace:*
         version: link:../../packages/analysis
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@pulse/engine':
+      '@lagball/engine':
         specifier: workspace:*
         version: link:../../packages/engine
       '@tanstack/react-virtual':
@@ -114,6 +114,12 @@ importers:
       '@electron-forge/plugin-vite':
         specifier: 8.1.2
         version: 8.1.2(@types/react@19.3.4)
+      '@fontsource-variable/archivo':
+        specifier: 6.0.1
+        version: 6.0.1
+      '@fontsource-variable/spline-sans-mono':
+        specifier: 6.0.1
+        version: 6.0.1
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))
@@ -135,7 +141,7 @@ importers:
 
   packages/analysis:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       tldts-icann:
@@ -147,7 +153,7 @@ importers:
 
   packages/automation:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       playwright:
@@ -159,7 +165,7 @@ importers:
 
   packages/browser-manager:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       playwright:
@@ -168,10 +174,10 @@ importers:
 
   packages/collectors:
     dependencies:
-      '@pulse/analysis':
+      '@lagball/analysis':
         specifier: workspace:*
         version: link:../analysis
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       playwright:
@@ -190,33 +196,54 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
-  packages/engine:
+  packages/debugger:
     dependencies:
-      '@pulse/analysis':
+      '@lagball/analysis':
         specifier: workspace:*
         version: link:../analysis
-      '@pulse/automation':
-        specifier: workspace:*
-        version: link:../automation
-      '@pulse/browser-manager':
+      '@lagball/browser-manager':
         specifier: workspace:*
         version: link:../browser-manager
-      '@pulse/collectors':
+      '@lagball/collectors':
         specifier: workspace:*
         version: link:../collectors
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@pulse/lighthouse-runner':
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
+
+  packages/engine:
+    dependencies:
+      '@lagball/analysis':
+        specifier: workspace:*
+        version: link:../analysis
+      '@lagball/automation':
+        specifier: workspace:*
+        version: link:../automation
+      '@lagball/browser-manager':
+        specifier: workspace:*
+        version: link:../browser-manager
+      '@lagball/collectors':
+        specifier: workspace:*
+        version: link:../collectors
+      '@lagball/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@lagball/debugger':
+        specifier: workspace:*
+        version: link:../debugger
+      '@lagball/lighthouse-runner':
         specifier: workspace:*
         version: link:../lighthouse-runner
-      '@pulse/reports':
+      '@lagball/reports':
         specifier: workspace:*
         version: link:../reports
-      '@pulse/storage':
+      '@lagball/storage':
         specifier: workspace:*
         version: link:../storage
-      '@pulse/trace-engine':
+      '@lagball/trace-engine':
         specifier: workspace:*
         version: link:../trace-engine
       pino:
@@ -231,7 +258,7 @@ importers:
 
   packages/lighthouse-runner:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       axe-core:
@@ -246,7 +273,7 @@ importers:
 
   packages/reports:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       playwright:
@@ -258,7 +285,7 @@ importers:
 
   packages/storage:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       better-sqlite3:
@@ -270,7 +297,7 @@ importers:
 
   packages/trace-engine:
     dependencies:
-      '@pulse/contracts':
+      '@lagball/contracts':
         specifier: workspace:*
         version: link:../contracts
       zod:
@@ -447,6 +474,12 @@ packages:
     resolution: {integrity: sha512-hyRE175pWNxU3R0k7B7Zwm4KpSgK/Ql+7yqUPRfnYc9K06uVPJDLvXH6oXpl/RAKbLu0Y114xuH6BdjDhF/pKA==}
     engines: {node: '>=22.12.0'}
     hasBin: true
+
+  '@fontsource-variable/archivo@6.0.1':
+    resolution: {integrity: sha512-e28Wt+ngitAEXLJ71rhouPdTuZx9NPD7rN8jOwEk4Y5ptb7dkXnnK6jsU3tGoN8HcGiFSBiSwPtW4UL7CQHyXw==}
+
+  '@fontsource-variable/spline-sans-mono@6.0.1':
+    resolution: {integrity: sha512-UJbWEMOmrYJa3h0aYTyJhmkBd2FVuESf14aGi2XDtECVjuJNKmPADD/UmlWdKrzi7Wbi6GTzOuZIkTPDUPqgJA==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -2413,6 +2446,10 @@ snapshots:
       postject: 1.0.0-alpha.6
     transitivePeerDependencies:
       - supports-color
+
+  '@fontsource-variable/archivo@6.0.1': {}
+
+  '@fontsource-variable/spline-sans-mono@6.0.1': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 

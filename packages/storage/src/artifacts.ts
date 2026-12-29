@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, renameSync } from "node:fs";
 import { type FileHandle, mkdir, open, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Id, PulseError } from "@pulse/contracts";
+import { Id, LagballError } from "@lagball/contracts";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "./database.ts";
 import { artifacts, sessions } from "./schema.ts";
@@ -15,7 +15,7 @@ const SAFE_NAME = /^[a-z0-9][a-z0-9._-]{0,80}$/;
 export function artifactStore(db: Db, root: string) {
   const dir = (sessionId: string) => join(root, Id.parse(sessionId));
   const path = (sessionId: string, name: string) => {
-    if (!SAFE_NAME.test(name)) throw new PulseError("invalid_input", "Unsafe artifact name");
+    if (!SAFE_NAME.test(name)) throw new LagballError("invalid_input", "Unsafe artifact name");
     return join(dir(sessionId), name);
   };
   const row = (sessionId: string, name: string) =>
@@ -74,7 +74,8 @@ export function artifactStore(db: Db, root: string) {
         await produce(async (chunk) => {
           const buffer = Buffer.from(chunk);
           bytes += buffer.length;
-          if (bytes > maxBytes) throw new PulseError("storage", `${name} exceeds ${Math.round(maxBytes / 2 ** 20)} MB`);
+          if (bytes > maxBytes)
+            throw new LagballError("storage", `${name} exceeds ${Math.round(maxBytes / 2 ** 20)} MB`);
           hash.update(buffer);
           await out.write(buffer);
         });
@@ -90,10 +91,10 @@ export function artifactStore(db: Db, root: string) {
     },
     async read(sessionId: string, name: string): Promise<Buffer> {
       const record = row(sessionId, name);
-      if (!record) throw new PulseError("not_found", `Session has no ${name}`);
+      if (!record) throw new LagballError("not_found", `Session has no ${name}`);
       // Synchronous like publish: a running recording cannot replace the file halfway, which Windows would refuse.
       const data = readFileSync(path(sessionId, name));
-      if (sha256(data) !== record.sha256) throw new PulseError("storage", `Checksum mismatch for ${name}`);
+      if (sha256(data) !== record.sha256) throw new LagballError("storage", `Checksum mismatch for ${name}`);
       return data;
     },
     async deleteSession(sessionId: string): Promise<void> {

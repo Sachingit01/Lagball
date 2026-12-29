@@ -1,6 +1,6 @@
 // JavaScript block coverage and CSS rule usage for the scripts and sheets alive when the recording stops.
-import { covered, executedRanges, type Range, union } from "@pulse/analysis";
-import { type CoverageEntry, type CoverageView, redactUrl } from "@pulse/contracts";
+import { covered, executedRanges, type Range, union } from "@lagball/analysis";
+import { type CoverageEntry, type CoverageView, redactUrl } from "@lagball/contracts";
 import type { CDPSession } from "playwright";
 import type { HeavyCollector } from "./heavy.ts";
 
@@ -54,7 +54,7 @@ export async function startCoverage(cdp: CDPSession, captureSource: boolean): Pr
 
       const { result } = await cdp.send("Profiler.takePreciseCoverage");
       for (const script of result) {
-        // Scripts without a URL are eval code and PULSE's own page probe.
+        // Scripts without a URL are eval code and Lagball's own page probe.
         if (!script.url) continue;
         try {
           const { scriptSource } = await cdp.send("Debugger.getScriptSource", { scriptId: script.scriptId });

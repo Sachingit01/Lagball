@@ -1,24 +1,30 @@
 // Everything derived from finished sessions: metrics, conditions, comparisons, budgets and report data.
 import {
   auditConditions,
+  buildIssues,
   CONDITION_OF,
   compareRuns,
   conditionsOf,
+  type Evidence,
   evaluateBudgets,
   findFindings,
+  type MemoryEvidence,
   metricsOf,
   type Run,
-} from "@pulse/analysis";
+  sessionContext,
+} from "@lagball/analysis";
 import {
   type BudgetResult,
   type CaptureConfig,
   type Comparison,
   type Finding,
-  PulseError,
+  type IssueReport,
+  LagballError,
   type Session,
   type SessionMetric,
-} from "@pulse/contracts";
-import { REPORT_LIMITATIONS, RETEST, type Report, type ReportSession } from "@pulse/reports";
+} from "@lagball/contracts";
+import { auditDetails } from "@lagball/lighthouse-runner";
+import { REPORT_LIMITATIONS, RETEST, type Report, type ReportSession } from "@lagball/reports";
 import type {
   annotationRepository,
   budgetRepository,
@@ -28,7 +34,7 @@ import type {
   runGroupRepository,
   sessionRepository,
   settingsRepository,
-} from "@pulse/storage";
+} from "@lagball/storage";
 import type { Views } from "./views.ts";
 
 export interface HistoryDeps {
@@ -45,6 +51,8 @@ export interface HistoryDeps {
 
 /** Slow frames in the stored metric use this factor; the rendering panel can show others. */
 const SLOW_FRAME_FACTOR = 1.5;
+/** Growth that repeats needs two steps. */
+const MIN_SNAPSHOTS = 3;
 const isFinished = (s: Session) => s.state === "completed" || s.state === "failed";
 
 export function createHistory(deps: HistoryDeps) {
@@ -77,7 +85,7 @@ export function createHistory(deps: HistoryDeps) {
   /** Sessions recorded before metrics were stored, or cut short by a crash, are summarized on first use. */
   async function finished(id: string): Promise<Session> {
     const session = sessions.get(id);
-    if (!isFinished(session)) throw new PulseError("conflict", "Only finished sessions can be used here");
+    if (!isFinished(session)) throw new LagballError("conflict", "Only finished sessions can be used here");
     if (session.conditions) return session;
     await summarize(id);
     return sessions.get(id);
@@ -115,14 +123,14 @@ export function createHistory(deps: HistoryDeps) {
   function assertSameProject(ids: readonly string[]): string {
     const owners = new Set(ids.map((id) => sessions.get(id).projectId));
     const [projectId] = owners;
-    if (!projectId || owners.size > 1) throw new PulseError("invalid_input", "Pick sessions of one project");
+    if (!projectId || owners.size > 1) throw new LagballError("invalid_input", "Pick sessions of one project");
     return projectId;
   }
 
   async function compare(baselineIds: readonly string[], candidateIds: readonly string[]): Promise<Comparison> {
     assertSameProject([...baselineIds, ...candidateIds]);
     if (baselineIds.some((id) => candidateIds.includes(id))) {
-      throw new PulseError("invalid_input", "A session cannot be on both sides");
+      throw new LagballError("invalid_input", "A session cannot be on both sides");
     }
     return compareRuns(
       await runsOf(baselineIds),
@@ -136,14 +144,40 @@ export function createHistory(deps: HistoryDeps) {
     return budgets.length ? evaluateBudgets(budgets, await runsOf(ids), await runsOf(baselineIds)) : [];
   }
 
-  const findings = async (id: string): Promise<Finding[]> =>
-    findFindings({
+  async function evidenceOf(id: string): Promise<Evidence> {
+    // Traces and profiles have no usable time without it, for example after a crash.
+    const timed = (await views.manifest(id))?.startSeconds !== undefined;
+    return {
       telemetry: await views.telemetry(id),
       requests: network.list(id),
       audit: await views.audit(id),
       page: await views.resources(id),
       coverage: await views.coverage(id),
-    });
+      rendering: timed ? await views.rendering(id, SLOW_FRAME_FACTOR) : null,
+      cpu: timed ? await views.cpu(id) : null,
+    };
+  }
+  const findings = async (id: string): Promise<Finding[]> => findFindings(await evidenceOf(id));
+
+  async function memoryOf(id: string): Promise<MemoryEvidence | null> {
+    const files = views.heapFiles(id);
+    const newest = files.at(-1);
+    if (!newest) return null;
+    return {
+      snapshots: files.length,
+      suspects: files.length < MIN_SNAPSHOTS ? [] : await views.heapSuspects(id),
+      detached: (await views.heap(id, newest.name)).detached,
+      allocations: await views.allocations(id),
+    };
+  }
+  async function issues(id: string): Promise<IssueReport> {
+    const evidence = { ...(await evidenceOf(id)), memory: await memoryOf(id) };
+    const report = await views.auditReport(id);
+    return {
+      context: sessionContext(await views.manifest(id), evidence),
+      issues: buildIssues(evidence, report === null ? undefined : auditDetails(report)),
+    };
+  }
 
   return {
     summarize,
@@ -151,6 +185,7 @@ export function createHistory(deps: HistoryDeps) {
     compare,
     evaluate,
     findings,
+    issues,
     async metricsOfProject(projectId: string): Promise<SessionMetric[]> {
       for (const s of sessions.list(projectId)) if (isFinished(s) && !s.conditions) await summarize(s.id);
       return metrics.byProject(projectId);

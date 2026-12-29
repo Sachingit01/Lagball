@@ -1,8 +1,10 @@
-import type { PageMark, RenderingView, Screenshot } from "@pulse/contracts";
+import type { PageMark, RenderingView, Screenshot } from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { FixWithAi } from "../shell/AiFix.tsx";
 import { useStore } from "../store.ts";
-import { DataTable, Field, Heading, keyed, LineChart, ms, Note, Panel, SessionData } from "../ui.tsx";
+import { DataTable, Heading, keyed, LineChart, ms, Note, Panel, SessionData } from "../ui.tsx";
+import { Bar, Stat, Stats } from "../viz.tsx";
 
 /** The viewport with the moved boxes. All numbers are CSS pixels, so the device pixel ratio does not matter. */
 function ShiftBox({
@@ -55,7 +57,7 @@ function ShiftBox({
 function Shift({ shift, images }: { shift: PageMark; images: readonly Screenshot[] | null }) {
   const at = shift.t / 1000;
   return (
-    <section aria-label="Selected layout shift" className="border-t border-(--line) p-3">
+    <section aria-label="Selected layout shift" className="card m-4 p-4">
       <p className="mt-0">
         Shift at {ms(at)}, score {shift.value?.toFixed(4)}
         {shift.hadRecentInput ? ", excluded from CLS because it followed user input" : ""}. The outlined elements moved.
@@ -78,29 +80,39 @@ function View({ view, images }: { view: RenderingView; images: readonly Screensh
   const [chosen, setChosen] = useState(0);
   const shift = view.shifts[chosen];
   const refresh = view.refreshMs;
+  const slowest = Math.max(0, ...view.slow.map((f) => f.durationMs));
+  const busiest = Math.max(0, ...view.work.map((w) => w.totalMs));
   const focus = (startMs: number, endMs: number) => select({ range: [startMs, endMs] });
   return (
     <>
-      <dl className="m-0 grid max-w-[700px] grid-cols-[max-content_1fr] gap-x-4 gap-y-1 p-3">
-        <dt>Refresh interval</dt>
-        <dd className="m-0">
-          {refresh === null
-            ? "unknown"
-            : `${ms(refresh)}, about ${Math.round(1000 / refresh)} Hz (median of compositor ticks)`}
-        </dd>
-        <dt>Frames drawn, dropped</dt>
-        <dd className="m-0">
-          {view.drawn}, {view.dropped}
-        </dd>
-        <dt>Slow frames</dt>
-        <dd className="m-0">
-          {refresh === null
-            ? "unknown"
-            : `${view.slow.length} longer than ${view.slowFactor} refresh intervals (${ms(refresh * view.slowFactor)})`}
-        </dd>
-        <dt>CLS from recorded shifts</dt>
-        <dd className="m-0">{view.cls.toFixed(4)}</dd>
-      </dl>
+      <Stats>
+        <Stat
+          label="Frames drawn"
+          value={view.drawn}
+          hint={
+            refresh === null
+              ? "Refresh interval unknown"
+              : `One every ${ms(refresh)} at best, about ${Math.round(1000 / refresh)} Hz (median of compositor ticks)`
+          }
+        />
+        <Stat label="Frames dropped" value={view.dropped} tone={view.dropped ? "warning" : "good"} />
+        <Stat
+          label="Slow frames"
+          value={refresh === null ? "unknown" : view.slow.length}
+          tone={refresh === null ? undefined : view.slow.length ? "warning" : "good"}
+          hint={
+            refresh === null
+              ? "Too few frames"
+              : `Longer than ${view.slowFactor} refresh intervals (${ms(refresh * view.slowFactor)})`
+          }
+        />
+        <Stat
+          label="CLS from recorded shifts"
+          value={view.cls.toFixed(4)}
+          tone={view.cls <= 0.1 ? "good" : view.cls <= 0.25 ? "warning" : "danger"}
+          hint={`${view.shifts.length} shift(s)`}
+        />
+      </Stats>
       {view.fps.length > 1 && (
         <LineChart
           label="Drawn frames per second, half-second windows with requested frames"
@@ -117,7 +129,9 @@ function View({ view, images }: { view: RenderingView; images: readonly Screensh
           key: String(f.startMs),
           cells: [
             ms(f.startMs),
-            ms(f.durationMs),
+            <Bar key="d" value={f.durationMs} max={slowest} token="warning">
+              {ms(f.durationMs)}
+            </Bar>,
             <button key="range" type="button" onClick={() => focus(f.startMs, f.startMs + f.durationMs)}>
               Select range for Timeline and Inspector
             </button>,
@@ -128,7 +142,17 @@ function View({ view, images }: { view: RenderingView; images: readonly Screensh
       <DataTable
         label="Rendering work"
         heads={["Kind", "Events", "Total", "Longest"]}
-        rows={view.work.map((w) => ({ key: w.category, cells: [w.category, w.count, ms(w.totalMs), ms(w.longestMs)] }))}
+        rows={view.work.map((w) => ({
+          key: w.category,
+          cells: [
+            w.category,
+            w.count,
+            <Bar key="t" value={w.totalMs} max={busiest} token="rendering">
+              {ms(w.totalMs)}
+            </Bar>,
+            ms(w.longestMs),
+          ],
+        }))}
       />
       <Heading>Layout shifts</Heading>
       <DataTable
@@ -170,11 +194,11 @@ function Shots({ images }: { images: readonly Screenshot[] }) {
   return (
     <>
       <Heading>Screenshots ({images.length}). They can show private content and are never exported by default.</Heading>
-      <ul className="m-0 flex list-none gap-2 overflow-x-auto p-3">
+      <ul className="m-0 flex list-none gap-3 overflow-x-auto px-4 pb-4">
         {images.map((i) => (
           <li key={i.atMs}>
             <img
-              className="h-32 w-auto max-w-none border border-(--line)"
+              className="h-36 w-auto max-w-none rounded-lg border border-(--line)"
               src={`data:image/jpeg;base64,${i.jpegBase64}`}
               alt={`Page at ${ms(i.atMs)}`}
             />
@@ -190,18 +214,25 @@ export function Rendering() {
   const [slowFactor, setSlowFactor] = useState(1.5);
   return (
     <Panel
-      title="Rendering"
+      view="rendering"
       actions={
-        <Field label="Slow means longer than this many refresh intervals">
-          <input
-            type="number"
-            min={1.1}
-            max={20}
-            step={0.1}
-            value={slowFactor}
-            onChange={(e) => e.target.validity.valid && setSlowFactor(e.target.valueAsNumber)}
-          />
-        </Field>
+        <>
+          <FixWithAi view="rendering" />
+          <label className="flex items-center gap-2 text-(--muted)">
+            Slow above
+            <input
+              type="number"
+              className="w-18"
+              aria-label="Slow means longer than this many refresh intervals"
+              min={1.1}
+              max={20}
+              step={0.1}
+              value={slowFactor}
+              onChange={(e) => e.target.validity.valid && setSlowFactor(e.target.valueAsNumber)}
+            />
+            refresh intervals
+          </label>
+        </>
       }
     >
       <SessionData

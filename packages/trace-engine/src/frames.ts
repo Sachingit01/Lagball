@@ -1,5 +1,5 @@
 // Compositor frame evidence from a trace. Separate from the page's requestAnimationFrame cadence.
-import type { PageMark, RenderingView } from "@pulse/contracts";
+import type { PageMark, RenderingView } from "@lagball/contracts";
 import { type RawEvent, traceEvents } from "./events.ts";
 import type { TraceIndex } from "./trace.ts";
 

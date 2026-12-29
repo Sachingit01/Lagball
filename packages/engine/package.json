@@ -1,5 +1,5 @@
 {
-  "name": "@pulse/engine",
+  "name": "@lagball/engine",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -10,17 +10,18 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@pulse/contracts": "workspace:*",
-    "@pulse/storage": "workspace:*",
+    "@lagball/contracts": "workspace:*",
+    "@lagball/storage": "workspace:*",
     "pino": "10.4.0",
     "playwright": "1.66.1",
-    "@pulse/browser-manager": "workspace:*",
-    "@pulse/collectors": "workspace:*",
-    "@pulse/trace-engine": "workspace:*",
-    "@pulse/analysis": "workspace:*",
-    "@pulse/lighthouse-runner": "workspace:*",
+    "@lagball/browser-manager": "workspace:*",
+    "@lagball/collectors": "workspace:*",
+    "@lagball/trace-engine": "workspace:*",
+    "@lagball/analysis": "workspace:*",
+    "@lagball/lighthouse-runner": "workspace:*",
     "zod": "4.6.7",
-    "@pulse/automation": "workspace:*",
-    "@pulse/reports": "workspace:*"
+    "@lagball/automation": "workspace:*",
+    "@lagball/reports": "workspace:*",
+    "@lagball/debugger": "workspace:*"
   }
 }

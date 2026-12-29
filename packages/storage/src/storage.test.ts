@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import { PulseError } from "@pulse/contracts";
+import { LagballError } from "@lagball/contracts";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { artifactStore } from "./artifacts.ts";
@@ -19,7 +19,7 @@ import {
 let dir: string;
 let db: Db;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "pulse-storage-"));
+  dir = mkdtempSync(join(tmpdir(), "lagball-storage-"));
   db = openDatabase(join(dir, "db.sqlite"));
 });
 afterEach(() => {
@@ -42,7 +42,7 @@ describe("storage", () => {
     const environments = environmentRepository(db);
     environments.create({ projectId: id, name: "local", baseUrl: "http://localhost:3000" });
     expect(() => environments.create({ projectId: id, name: "local", baseUrl: "http://localhost:1" })).toThrow(
-      PulseError,
+      LagballError,
     );
     projectRepository(db).delete(id);
     expect(environments.list(id)).toEqual([]);

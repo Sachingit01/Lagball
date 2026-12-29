@@ -1,64 +1,71 @@
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark *));
 
-/* PULSE is an instrument: graphite, one signal color, 4px corners. The colors match the application. */
+/* The colors of the application: near-black layers, violet for what is selected, one spectrum line as the mark. */
 :root {
-  --radius: 0.25rem;
-  --background: #f7f8fa;
-  --foreground: #14171e;
+  --radius: 0.5rem;
+  --spectrum: linear-gradient(90deg, var(--spectrum-1), var(--spectrum-2) 50%, var(--spectrum-3));
+  --background: #f7f7fa;
+  --foreground: #121217;
   --card: #ffffff;
-  --card-foreground: #14171e;
+  --card-foreground: #121217;
   --popover: #ffffff;
-  --popover-foreground: #14171e;
-  --primary: #08705c;
+  --popover-foreground: #121217;
+  --primary: #5b37c8;
   --primary-foreground: #ffffff;
-  --secondary: #eceef2;
-  --secondary-foreground: #14171e;
-  --muted: #eef0f4;
-  --muted-foreground: #4f596b;
-  --accent: #e6e9ee;
-  --accent-foreground: #14171e;
+  --secondary: #ededf2;
+  --secondary-foreground: #121217;
+  --muted: #efeff4;
+  --muted-foreground: #4f536a;
+  --accent: #e9e7f3;
+  --accent-foreground: #121217;
   --destructive: #ad221b;
-  --border: #d5dae2;
-  --input: #b9c1ce;
-  --ring: #08705c;
+  --border: #dddde6;
+  --input: #a9aabc;
+  --ring: #5b37c8;
   --network: #1560bd;
-  --scripting: #a87400;
+  --scripting: #805900;
   --warning: #874a00;
   --good: #1f6b27;
+  --spectrum-1: #0b8fa0;
+  --spectrum-2: #5b37c8;
+  --spectrum-3: #c2357a;
 }
 .dark {
-  --background: #101319;
-  --foreground: #eceff5;
-  --card: #161a22;
-  --card-foreground: #eceff5;
-  --popover: #1a1f29;
-  --popover-foreground: #eceff5;
-  --primary: #3fd6b3;
-  --primary-foreground: #04201a;
-  --secondary: #1f2530;
-  --secondary-foreground: #eceff5;
-  --muted: #1a1f29;
-  --muted-foreground: #a0aabc;
-  --accent: #232a36;
-  --accent-foreground: #eceff5;
-  --destructive: #ff7575;
-  --border: #2a313e;
-  --input: #3c4657;
-  --ring: #3fd6b3;
-  --network: #62a8ff;
-  --scripting: #efc14f;
-  --warning: #ffb257;
-  --good: #74cd7c;
+  --background: #0d0d10;
+  --foreground: #f0f0f6;
+  --card: #141417;
+  --card-foreground: #f0f0f6;
+  --popover: #1d1d23;
+  --popover-foreground: #f0f0f6;
+  --primary: #b39dff;
+  --primary-foreground: #150b33;
+  --secondary: #1d1d23;
+  --secondary-foreground: #f0f0f6;
+  --muted: #1d1d23;
+  --muted-foreground: #9ea4be;
+  --accent: #26242f;
+  --accent-foreground: #f0f0f6;
+  --destructive: #ff7580;
+  --border: #26262f;
+  --input: #3d3e4d;
+  --ring: #b39dff;
+  --network: #3987e5;
+  --scripting: #c98500;
+  --warning: #ffab5e;
+  --good: #5fd39b;
+  --spectrum-1: #35d0e0;
+  --spectrum-2: #8f7bff;
+  --spectrum-3: #ff8fb4;
 }
 
 @theme inline {
   --font-sans: var(--font-archivo), system-ui, sans-serif;
   --font-mono: var(--font-spline-mono), ui-monospace, monospace;
-  --radius-xs: 2px;
-  --radius-sm: 3px;
+  --radius-xs: 3px;
+  --radius-sm: 5px;
   --radius-md: var(--radius);
-  --radius-lg: 6px;
+  --radius-lg: 14px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -139,6 +146,12 @@
   background:
     repeating-linear-gradient(90deg, var(--input) 0 1px, transparent 1px 100px) 0 0 / auto 9px no-repeat,
     repeating-linear-gradient(90deg, var(--border) 0 1px, transparent 1px 10px) 0 0 / auto 5px no-repeat;
+}
+
+/* The mark of Lagball, as under the toolbar of the application. */
+@utility spectrum-line {
+  height: 2px;
+  background: var(--spectrum);
 }
 
 /* Text of the documentation and of the plain pages. */

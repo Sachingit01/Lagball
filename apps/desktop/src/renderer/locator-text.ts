@@ -1,5 +1,5 @@
 // One locator per line, so candidates can be edited as text: "role=button :: Save", "css=#save".
-import { Locator } from "@pulse/contracts";
+import { Locator } from "@lagball/contracts";
 
 export const formatLocators = (list: readonly Locator[]) =>
   list.map((l) => `${l.by}=${l.value}${l.name ? ` :: ${l.name}` : ""}`).join("\n");

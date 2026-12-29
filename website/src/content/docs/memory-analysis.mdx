@@ -16,9 +16,15 @@ Press **Take heap snapshot** while the recording runs. The page pauses for a mom
 
 If the count of a constructor grows by the number of repetitions, look at it more closely.
 
+## Suspected leaks
+
+Take three or more snapshots, with the same action before each. Lagball lists the constructors whose count grew every time. Growth in a single step is normal, because a page fills its caches once.
+
+This is a reason to look, not a proof. Follow the path that keeps such an object alive before you change anything.
+
 ## Find out what keeps an object
 
-Choose a constructor, then an object. PULSE shows the shortest path from a root to the object. Usually one link in it surprises you: a listener, a cache, a closure.
+Choose a constructor, then an object. Lagball shows the shortest path from a root to the object. Usually one link in it surprises you: a listener, a cache, a closure.
 
 | Term | Meaning |
 | --- | --- |
@@ -27,7 +33,7 @@ Choose a constructor, then an object. PULSE shows the shortest path from a root 
 | Detached node | An element that left the document, but is still referenced |
 
 <Note>
-Growth can be a cache that works as intended. PULSE shows it and what keeps it alive. It does not decide that something is a leak.
+Growth can be a cache that works as intended. Lagball shows it and what keeps it alive. It does not decide that something is a leak.
 </Note>
 
 ## Allocations

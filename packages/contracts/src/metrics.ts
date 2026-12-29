@@ -37,7 +37,7 @@ const score = (label: string): MetricDefinition => ({
   practical: { absolute: 3, relative: 0 },
 });
 
-/** The practical thresholds are PULSE defaults, not a standard. */
+/** The practical thresholds are Lagball defaults, not a standard. */
 export const METRICS = {
   TTFB: ms("TTFB", 50),
   FCP: ms("FCP", 50),

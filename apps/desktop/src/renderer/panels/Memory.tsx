@@ -1,8 +1,11 @@
-import type { HeapDiff, HeapView } from "@pulse/contracts";
+import type { HeapDiff, HeapView } from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
+import { FixWithAi } from "../shell/AiFix.tsx";
 import { useActiveSession, useStore } from "../store.ts";
 import { bytes, DataTable, ErrorText, Field, Heading, LineChart, Note, Panel, SessionData, useLoad } from "../ui.tsx";
+import { Bar, Spark, Stat, Stats } from "../viz.tsx";
 
 const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "-" : ""}${bytes(Math.abs(value))}`;
 
@@ -20,8 +23,9 @@ function Capture() {
       .finally(() => setBusy(false));
   }
   return (
-    <div className="flex flex-wrap items-center gap-3 px-3 py-2">
+    <div className="flex flex-wrap items-center gap-3 px-4 pt-4 pb-2">
       <button type="button" className="primary" disabled={!ready || busy} onClick={take}>
+        <Icon name="memory" />
         {busy ? "Taking snapshot…" : "Take heap snapshot"}
       </button>
       <label className="flex items-center gap-2">
@@ -88,19 +92,30 @@ function Snapshot({ sessionId, heap }: { sessionId: string; heap: HeapView }) {
   const [group, setGroup] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const pick = (name: string, label = name) => (
-    <button type="button" className="text-left" aria-pressed={group === name} onClick={() => setGroup(name)}>
+    <button type="button" className="link" aria-pressed={group === name} onClick={() => setGroup(name)}>
       {label}
     </button>
   );
+  const largest = Math.max(0, ...heap.groups.map((g) => g.shallowBytes));
   const rows = heap.groups.filter((g) => g.constructorName.toLowerCase().includes(filter.toLowerCase()));
   return (
     <>
-      <Note>
-        {heap.nodes.toLocaleString()} objects, {heap.edges.toLocaleString()} references, {bytes(heap.totalBytes)} in the
-        JavaScript heap. This is not the memory of the whole browser process.
-      </Note>
+      <Stats>
+        <Stat
+          label="JavaScript heap"
+          value={bytes(heap.totalBytes)}
+          hint="Not the memory of the whole browser process"
+        />
+        <Stat label="Objects" value={heap.nodes.toLocaleString()} />
+        <Stat label="References" value={heap.edges.toLocaleString()} />
+        <Stat
+          label="Detached DOM nodes"
+          value={heap.detached.length}
+          tone={heap.detached.length ? "warning" : undefined}
+        />
+      </Stats>
       <Heading>Constructors</Heading>
-      <div className="px-3 pb-2">
+      <div className="px-4 pb-2">
         <input
           type="search"
           aria-label="Filter constructors"
@@ -117,7 +132,14 @@ function Snapshot({ sessionId, heap }: { sessionId: string; heap: HeapView }) {
           rows={rows.map((g) => ({
             key: g.constructorName,
             selected: g.constructorName === group,
-            cells: [pick(g.constructorName), g.count, bytes(g.shallowBytes), bytes(g.largestRetainedBytes)],
+            cells: [
+              pick(g.constructorName),
+              g.count.toLocaleString(),
+              <Bar key="size" value={g.shallowBytes} max={largest} token="memory">
+                {bytes(g.shallowBytes)}
+              </Bar>,
+              bytes(g.largestRetainedBytes),
+            ],
           }))}
         />
       </div>
@@ -163,6 +185,49 @@ function Growth({ diff }: { diff: HeapDiff }) {
   );
 }
 
+function Suspects({ sessionId, snapshots }: { sessionId: string; snapshots: number }) {
+  const { data, error } = useLoad(`suspects ${sessionId} ${snapshots}`, async () =>
+    snapshots < 3 ? null : call("heap.suspects", { sessionId }),
+  );
+  return (
+    <>
+      <Heading>Suspected leaks</Heading>
+      {error && <ErrorText>{error}</ErrorText>}
+      {snapshots < 3 ? (
+        <Note>
+          Needs at least three snapshots with the same actions between them. This session has {snapshots}. A journey
+          with a snapshot after every round does this by itself.
+        </Note>
+      ) : (
+        <>
+          <Note>
+            Constructors with more objects in every snapshot than in the one before. This is a suspicion: a cache or a
+            list that is meant to grow looks the same. Check what keeps the objects alive below.
+          </Note>
+          <DataTable
+            label="Suspected leaks"
+            heads={["Constructor", "Objects in each snapshot", "Growth"]}
+            empty={data ? "Nothing grew in every step." : "Comparing snapshots…"}
+            rows={(data ?? []).map((s) => ({
+              key: s.constructorName,
+              cells: [
+                s.constructorName,
+                <div key="counts" className="flex items-center gap-3">
+                  <span className="w-24">
+                    <Spark points={s.counts} label={`Objects: ${s.counts.join(", ")}`} token="memory" height={22} />
+                  </span>
+                  {s.counts.join(", ")}
+                </div>,
+                signed(s.bytesDelta),
+              ],
+            }))}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
 function Snapshots({ sessionId, files }: { sessionId: string; files: readonly { name: string; bytes: number }[] }) {
   const [name, setName] = useState(files.at(-1)?.name ?? "");
   const [before, setBefore] = useState("");
@@ -177,7 +242,7 @@ function Snapshots({ sessionId, files }: { sessionId: string; files: readonly { 
   ));
   return (
     <>
-      <div className="flex flex-wrap gap-3 px-3">
+      <div className="flex flex-wrap gap-3 px-4">
         <Field label="Snapshot">
           <select value={name} onChange={(e) => setName(e.target.value)}>
             {options}
@@ -205,7 +270,7 @@ function Snapshots({ sessionId, files }: { sessionId: string; files: readonly { 
 
 export function Memory() {
   return (
-    <Panel title="Memory">
+    <Panel view="memory" actions={<FixWithAi view="memory" />}>
       <Capture />
       <Note>
         A snapshot pauses the page and contains everything it had in memory, which can include passwords and personal
@@ -227,9 +292,19 @@ export function Memory() {
       >
         {({ points, files, allocations }, sessionId) => (
           <>
-            {points.length > 1 && <LineChart label="JavaScript heap in use" points={points} format={(v) => bytes(v)} />}
+            {points.length > 1 && (
+              <LineChart
+                label="JavaScript heap in use"
+                points={points}
+                format={(v) => bytes(Math.round(v))}
+                token="memory"
+              />
+            )}
             {files.length ? (
-              <Snapshots key={sessionId} sessionId={sessionId} files={files} />
+              <>
+                <Suspects sessionId={sessionId} snapshots={files.length} />
+                <Snapshots key={sessionId} sessionId={sessionId} files={files} />
+              </>
             ) : (
               <Note>No heap snapshot in this session. Use the Memory mode, by hand or with a journey.</Note>
             )}

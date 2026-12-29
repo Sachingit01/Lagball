@@ -1,5 +1,5 @@
 {
-  "name": "@pulse/storage",
+  "name": "@lagball/storage",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@pulse/contracts": "workspace:*",
+    "@lagball/contracts": "workspace:*",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4"
   }

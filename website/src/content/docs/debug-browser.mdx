@@ -1,0 +1,65 @@
+<Note>
+</Note>
+
+The debug browser is one page, open in a separate Chrome, that five views look into: **Elements**, **Console**, **Sources**, **Application** and **Network**. It is for inspecting, not for measuring. Nothing you see is stored, and recordings and audits wait until you close it.
+
+## Open a page
+
+1. Choose the project and environment in the toolbar.
+2. Set the page to open in the toolbar and press **Inspect**. Or open **Browser** and press **Open debug browser**.
+3. Use the page in the Chrome window. All views follow it.
+
+The bar at the top of each view goes back, forward, reloads and closes the browser. **Conditions** changes the device, network, processor speed, color scheme and vision of the open page, and draws painted areas, layout shifts, layer borders or a frame rate meter over it.
+
+## Elements
+
+<Shot name="elements" alt="The open page beside its document tree, with the box model of the selected element" />
+
+- **Choose in the page** selects the element you click. **Find** accepts text, a CSS selector or an XPath.
+- **Styles** lists the rules from the strongest to the weakest. Change a value, switch a declaration off, or add one. The page changes at once.
+- **Computed**, **Listeners** and **HTML** show the final values, the event listeners with their code, and the markup, which you can edit.
+
+Changes last until the page is loaded again. Lagball does not write to your files.
+
+## Console
+
+<Shot name="console" alt="Messages of a page, an executed expression with its result, and a warning" />
+
+It shows messages, uncaught errors and what the browser itself reports. The line at the bottom runs JavaScript in the page with all its rights, `await` included. While the page is paused, it runs in the selected function.
+
+<Warning>
+Do not paste code that you do not understand. It can do anything on that site that you can do.
+</Warning>
+
+## Sources
+
+<Shot name="sources" alt="A page stopped at a breakpoint in an original TypeScript file, with the call stack and variables" />
+
+- Choose a script, or an original file if the script has a source map. Click a line number to set a breakpoint. It can have a condition.
+- When the page stops, you see the call stack and the variables of each scope, and can step over, into and out of functions.
+- **Pause on exceptions** stops where an error is thrown.
+
+A breakpoint survives a reload, but not closing the browser.
+
+## Application
+
+<Shot name="application" alt="The cookies of an open page, with the other kinds of storage in tabs" />
+
+Cookies, including those that scripts cannot read, local and session storage, IndexedDB, cache storage and service workers of the open page. You can change, delete and clear them. **Clear site data** removes all of it for that site.
+
+## Network
+
+[Network](/docs/network-analysis#live-requests) shows the live requests with all headers and the content of each response.
+
+## Limits
+
+Some come from the browser, some from Lagball:
+
+- The page itself is covered, not its workers, nor frames of other sites that run in their own process, nor windows it opens.
+- Chrome keeps response bodies only for the current page. After a navigation, they are gone. Lagball shows at most 1 MB of each.
+- Without a window (headless), you cannot choose an element by clicking or see what Chrome draws over the page.
+- Dialogs such as `alert()` are dismissed automatically.
+- Scripts cannot be edited, and minified code is not reformatted. Lines longer than 2,000 characters are cut.
+- Source maps that consist of sections are not supported.
+- Getters are listed but not run, because running them could change the page.
+- An emulated device changes the viewport, density, touch and user agent. The processor and the browser engine are still those of your computer.

@@ -1,10 +1,10 @@
 {
-  "name": "@pulse/desktop",
-  "productName": "PULSE",
-  "version": "0.2.0",
+  "name": "@lagball/desktop",
+  "productName": "Lagball",
+  "version": "0.3.0",
   "license": "Apache-2.0",
-  "description": "PULSE web performance engineering workstation",
-  "author": "PULSE authors",
+  "description": "Lagball web performance engineering workstation",
+  "author": "Lagball authors",
   "private": true,
   "type": "module",
   "main": ".vite/build/main.cjs",
@@ -15,27 +15,29 @@
     "make:windows": "electron-forge make --skip-package --platform win32 --arch x64"
   },
   "dependencies": {
-    "@pulse/contracts": "workspace:*",
-    "@pulse/engine": "workspace:*",
+    "@lagball/analysis": "workspace:*",
+    "@lagball/contracts": "workspace:*",
+    "@lagball/engine": "workspace:*",
+    "@tanstack/react-virtual": "3.15.4",
     "better-sqlite3": "13.2.0",
-    "pino": "10.4.0",
     "dockview-react": "8.11.1",
+    "pino": "10.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "zustand": "5.1.1",
     "uplot": "1.6.32",
-    "@tanstack/react-virtual": "3.15.4",
-    "@pulse/analysis": "workspace:*"
+    "zustand": "5.1.1"
   },
   "devDependencies": {
-    "electron": "45.8.2",
     "@electron-forge/cli": "8.1.2",
     "@electron-forge/maker-squirrel": "8.1.2",
     "@electron-forge/plugin-vite": "8.1.2",
+    "@fontsource-variable/archivo": "6.0.1",
+    "@fontsource-variable/spline-sans-mono": "6.0.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
-    "tailwindcss": "4.3.5",
-    "@tailwindcss/vite": "4.3.5"
+    "electron": "45.8.2",
+    "tailwindcss": "4.3.5"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@pulse/contracts",
+  "name": "@lagball/contracts",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",

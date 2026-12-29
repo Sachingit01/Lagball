@@ -12,7 +12,7 @@ export function CallToAction({ latest }: { latest: Release | null }) {
     <div>
       <div className="flex flex-wrap gap-3">
         <Button size="lg" asChild>
-          <Link href="/downloads">Download PULSE</Link>
+          <Link href="/downloads">Download Lagball</Link>
         </Button>
         <Button size="lg" variant="outline" asChild>
           <Link href="/docs">Explore Documentation</Link>
@@ -49,13 +49,14 @@ export function Hero({ latest }: { latest: Release | null }) {
       <MillisecondField />
       <div className="shell pt-10">
         <AppShot
-          name="network"
+          name="overview"
           priority
           sizes="(min-width: 82rem) 76rem, 100vw"
-          alt="PULSE showing the requests of a page as a waterfall, the phases of the selected request, and what it is related to"
+          alt="The overview in Lagball: web vitals of a recording, what to fix first, and what was loaded"
           className="shadow-[0_30px_80px_-40px_rgb(0_0_0/0.6)]"
         />
-        <p className="mt-3 text-sm text-muted-foreground">PULSE with a recording of a test page.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Lagball with a recording of a test page. Version 0.3.0 is not published yet. The newest download is 0.2.0,
+          named PULSE.</p>
       </div>
     </section>
   );

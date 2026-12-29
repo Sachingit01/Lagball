@@ -1,14 +1,16 @@
 ## Where recordings are
 
+If you used PULSE, its folder named `PULSE` stays in use instead, with all recordings.
+
 | System | Folder |
 | --- | --- |
-| Windows | `%APPDATA%\PULSE\data` |
-| macOS | `~/Library/Application Support/PULSE/data` |
-| Linux | `~/.config/PULSE/data` |
+| Windows | `%APPDATA%\Lagball\data` |
+| macOS | `~/Library/Application Support/Lagball/data` |
+| Linux | `~/.config/Lagball/data` |
 
 The folder holds a SQLite database with everything that is listed and compared, and one folder of files per session with traces, profiles and snapshots.
 
-**Change data folder** in the command search (Ctrl+K) picks another place. Existing data is not moved. The environment variable `PULSE_DATA_DIR` sets the folder for all user data. Only one PULSE at a time can use a folder.
+**Change data folder** in the command search (Ctrl+K) picks another place. Existing data is not moved. The environment variable `LAGBALL_DATA_DIR` sets the folder for all user data. Only one Lagball at a time can use a folder.
 
 <Warning>
 The folder is not encrypted. Traces, CPU profiles, heap snapshots, screenshots and raw Lighthouse reports can contain anything the page contained.
@@ -21,16 +23,16 @@ The folder is not encrypted. Traces, CPU profiles, heap snapshots, screenshots a
 <Shot name="settings" alt="Settings and storage with the usage of each project and the controls for deletion and backup" />
 
 - **Delete old sessions** removes sessions of the current project that are older than a number of days. Pinned sessions stay.
-- Set a size above which PULSE warns you. Nothing is deleted automatically.
+- Set a size above which Lagball warns you. Nothing is deleted automatically.
 
 ## Back up
 
-**Back up the database** writes a copy to `backups` in the data folder. It is safe while PULSE runs. It covers projects, sessions, requests, metrics, budgets and journeys, but not the recorded files. To save these too, close PULSE and copy the whole folder.
+**Back up the database** writes a copy to `backups` in the data folder. It is safe while Lagball runs. It covers projects, sessions, requests, metrics, budgets and journeys, but not the recorded files. To save these too, close Lagball and copy the whole folder.
 
 ## Restore
 
-If PULSE reports that the database is damaged, move the named file away and copy the newest file of `backups` to its place.
+If Lagball reports that the database is damaged, move the named file away and copy the newest file of `backups` to its place.
 
 ## Move to another computer
 
-Export sessions as a [PULSE archive](/docs/reports), or close PULSE and copy the data folder.
+Export sessions as a [Lagball archive](/docs/reports), or close Lagball and copy the data folder.

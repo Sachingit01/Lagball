@@ -2,10 +2,10 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-const out = join(import.meta.dirname, `../apps/desktop/out/PULSE-${process.platform}-${process.arch}`);
+const out = join(import.meta.dirname, `../apps/desktop/out/Lagball-${process.platform}-${process.arch}`);
 export const packagedApp = join(
   out,
-  { win32: "pulse.exe", darwin: "PULSE.app/Contents/MacOS/pulse" }[process.platform as string] ?? "pulse",
+  { win32: "lagball.exe", darwin: "Lagball.app/Contents/MacOS/lagball" }[process.platform as string] ?? "lagball",
 );
 
 /** Windows releases files a moment after the process that used them has ended. */

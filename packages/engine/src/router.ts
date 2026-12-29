@@ -5,11 +5,11 @@ import {
   type CommandParsed,
   commands,
   isCommandName,
-  PulseError,
+  LagballError,
   Request,
   type Response,
   type WireError,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import type { Logger } from "pino";
 
 export type Handlers = {
@@ -17,7 +17,7 @@ export type Handlers = {
 };
 
 function toWireError(error: unknown): WireError {
-  if (error instanceof PulseError) return { code: error.code, message: error.message };
+  if (error instanceof LagballError) return { code: error.code, message: error.message };
   return { code: "internal", message: error instanceof Error ? error.message : String(error) };
 }
 
@@ -27,11 +27,11 @@ export function createRouter(handlers: (jobs: Map<string, AbortController>) => H
 
   async function run(request: Request, signal: AbortSignal): Promise<unknown> {
     const { command } = request;
-    if (!isCommandName(command)) throw new PulseError("unsupported", `Unknown command: ${command}`);
+    if (!isCommandName(command)) throw new LagballError("unsupported", `Unknown command: ${command}`);
     const input = commands[command].input.safeParse(request.input);
     if (!input.success) {
       const issue = input.error.issues[0];
-      throw new PulseError("invalid_input", `${issue?.path.join(".") || "input"}: ${issue?.message}`);
+      throw new LagballError("invalid_input", `${issue?.path.join(".") || "input"}: ${issue?.message}`);
     }
     // The handler table is keyed by the same command, which TypeScript cannot correlate on its own.
     const handler = table[command] as (input: unknown, signal: AbortSignal) => unknown;

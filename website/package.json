@@ -15,6 +15,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/unit.test.ts",
     "test:site": "node --test tests/site.test.ts",
+    "knip": "knip",
+    "e2e": "NODE_OPTIONS='--import ./e2e/offline.mjs' pnpm build && pnpm e2e:run",
+    "e2e:run": "playwright test",
     "snapshot": "node scripts/snapshot.mjs"
   },
   "dependencies": {
@@ -33,16 +36,17 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rehype-slug": "6.0.0",
-    "remark-gfm": "4.0.1",
-    "shiki": "4.8.2"
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/mdx": "2.0.13",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "axe-core": "4.14.1",
+    "knip": "6.59.0",
     "playwright": "1.66.1",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2"

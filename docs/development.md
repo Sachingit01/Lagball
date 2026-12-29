@@ -34,6 +34,8 @@ Needs Node 24, pnpm 11.9 and Google Chrome. Commands are listed under "Build fro
 | `pnpm test` | Unit, engine and command line tests. Starts real Chrome |
 | `pnpm e2e` | The packaged app. Needs `pnpm package` and, on Ubuntu, `pnpm deb` |
 | `pnpm bench` | Measurements on generated data |
+| `pnpm knip`, also in `website/` | Unused files, exports and dependencies |
+| `pnpm e2e` in `website/` | Builds the site and opens the home page in Chromium, without access to other hosts. Needs `pnpm exec playwright install chromium` once |
 | `pnpm test` in `website/` | Website logic; `pnpm test:site` checks the built site |
 
 Every pull request runs lint, type checks, `pnpm test` and the website checks on Ubuntu. Windows and macOS installers

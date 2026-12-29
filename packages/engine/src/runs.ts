@@ -19,7 +19,7 @@ interface RunState {
 }
 
 /** An experiment is only interpretable when exactly one setting differs. */
-export function changedSetting(baseline: CaptureConfig, candidate: CaptureConfig): keyof CaptureConfig {
+function changedSetting(baseline: CaptureConfig, candidate: CaptureConfig): keyof CaptureConfig {
   const keys = [...new Set([...Object.keys(baseline), ...Object.keys(candidate)])] as (keyof CaptureConfig)[];
   const changed = keys.filter((key) => JSON.stringify(baseline[key]) !== JSON.stringify(candidate[key]));
   const [only] = changed;

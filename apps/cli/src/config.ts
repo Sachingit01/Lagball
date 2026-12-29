@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { BudgetFields, CaptureConfig, DEFAULT_CAPTURE, HttpUrl, Name, ScenarioFields } from "@lagball/contracts";
 import { z } from "zod";
 
-export const CONFIG_VERSION = 1;
+const CONFIG_VERSION = 1;
 export const REPORT_FORMATS = ["html", "pdf", "json", "csv", "lagball"] as const;
 
 const uniqueNames = (list: readonly { name: string }[]) => new Set(list.map((x) => x.name)).size === list.length;

@@ -186,13 +186,13 @@ Needs Node 24, pnpm 11.9 and Google Chrome.
 | Build the macOS disk image, on a Mac | `pnpm package && pnpm dmg`, result in `dist/` |
 | Build the command line tool | `pnpm build:cli`, then `node apps/cli/dist/lagball.mjs --help` |
 | Unit, engine and command line tests | `pnpm test` |
-| TypeScript and lint | `pnpm typecheck`, `pnpm lint`. Tests are checked with `node_modules/.bin/tsc -p tests` |
+| TypeScript, lint and unused code | `pnpm typecheck`, `pnpm lint`, `pnpm knip`. Tests are checked with `node_modules/.bin/tsc -p tests` |
 | Packaged app tests | `pnpm e2e` (build the app and the installer of your system first) |
 | Measurements on generated data | `pnpm bench` (needs `pnpm package`) |
 | Regenerate third-party notices | `pnpm notices` |
 
 `LAGBALL_SITE_URL=https://... pnpm bench tests/site.perf.ts` records a site you are authorized to test.
-`LAGBALL_SCREENSHOTS=$PWD/docs/screenshots pnpm e2e` refreshes the screenshots from the running app.
+`LAGBALL_SCREENSHOTS=$PWD/artifacts pnpm e2e` saves screenshots of the running app in `artifacts/` (not tracked).
 
 </details>
 
@@ -239,4 +239,4 @@ Do not open a public issue for a security problem. See [SECURITY.md](SECURITY.md
 
 ## License
 
-[Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD-PARTY-NOTICES.md).
+Copyright 2026 Lagball authors. Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD-PARTY-NOTICES.md).

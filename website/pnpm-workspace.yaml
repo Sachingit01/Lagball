@@ -2,3 +2,5 @@
 packages: []
 allowBuilds:
   sharp: true
+# Scripts that set a variable also work on Windows.
+shellEmulator: true

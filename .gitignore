@@ -6,3 +6,5 @@ out/
 dist/
 .lagball/
 .claude/settings.local.json
+test-results/
+playwright-report/

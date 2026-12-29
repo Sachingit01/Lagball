@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import { availableParallelism } from "node:os";
 import { after, before, describe, test } from "node:test";
 import { type Browser, type BrowserContextOptions, chromium, type Page } from "playwright";
 
@@ -10,6 +11,10 @@ const ORIGIN = `http://localhost:${PORT}`;
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 360, height: 780 };
+// Small machines, such as hosted runners, get fewer tests and tabs at a time.
+const CORES = availableParallelism();
+const TESTS = CORES >= 8 ? 3 : 1;
+const TABS = CORES >= 8 ? 4 : 2;
 let server: ChildProcess;
 let browser: Browser;
 let pages: string[];
@@ -40,7 +45,7 @@ after(async () => {
 
 async function withPage(options: BrowserContextOptions, use: (page: Page) => Promise<void>) {
   const context = await browser.newContext({ viewport: DESKTOP, ...options });
-  context.setDefaultTimeout(8_000);
+  context.setDefaultTimeout(30_000);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -57,7 +62,7 @@ async function withPage(options: BrowserContextOptions, use: (page: Page) => Pro
 async function eachPage(options: BrowserContextOptions, check: (page: Page, path: string) => Promise<void>) {
   const queue = [...pages];
   await Promise.all(
-    Array.from({ length: 4 }, () =>
+    Array.from({ length: TABS }, () =>
       withPage(options, async (page) => {
         for (let path = queue.shift(); path; path = queue.shift()) {
           await page.goto(ORIGIN + path);
@@ -78,7 +83,7 @@ async function violations(page: Page): Promise<string[]> {
   });
 }
 
-describe("the built site", { concurrency: 3 }, () => {
+describe("the built site", { concurrency: TESTS }, () => {
   for (const [name, options] of [
     ["light theme", { colorScheme: "light" }],
     ["dark theme", { colorScheme: "dark" }],

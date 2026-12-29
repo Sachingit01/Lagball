@@ -8,7 +8,12 @@ const PLAY_MS = 1800;
 
 /** Null without WebGL. The text and the slider work without the picture. */
 function open(canvas: HTMLCanvasElement, load: PageLoad): FieldRenderer | null {
-  const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "low-power" });
+  // Drawing this without a graphics processor would keep the main thread busy, so such browsers get the text.
+  const gl = canvas.getContext("webgl", {
+    antialias: false,
+    powerPreference: "low-power",
+    failIfMajorPerformanceCaveat: true,
+  });
   if (!gl) return null;
   try {
     return createField(gl, canvas, load);

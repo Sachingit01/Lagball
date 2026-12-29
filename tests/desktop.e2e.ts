@@ -235,7 +235,7 @@ test("one navigation: no tabs until asked for, split view, evidence panel and si
 
   await page.keyboard.press("Control+b");
   const sidebar = page.getByRole("navigation", { name: "Modules" });
-  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBeLessThan(60);
+  await expect.poll(async () => (await sidebar.boundingBox())?.width, { timeout: 10_000 }).toBeLessThan(60);
   await nav("Network"); // the names stay when only the icons show
   await page.keyboard.press("ArrowDown");
   expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("Timeline");

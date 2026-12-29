@@ -11,7 +11,7 @@ import { Sidebar } from "./shell/Sidebar.tsx";
 import { Toolbar, ViewBar } from "./shell/Toolbar.tsx";
 import { Tour } from "./shell/Tour.tsx";
 import { useActiveSession, useStore } from "./store.ts";
-import { toggleSide, Workspace } from "./workspace.tsx";
+import { toggleSide, useShell, Workspace } from "./workspace.tsx";
 
 const SHORTCUTS: Record<string, string> = {
   b: "Toggle sidebar",
@@ -56,6 +56,7 @@ export function App() {
   const commands = useCommands();
   const palette = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
+  const restored = useShell((s) => s.restored);
 
   useEffect(() => {
     const { report, loadProjects } = useStore.getState();
@@ -113,7 +114,7 @@ export function App() {
       <Toolbar commands={commands} onSearch={() => palette.current?.showModal()} />
       <div className="signal mx-3 shrink-0 rounded-full" data-live={active !== null} />
       <div className="mt-1.5 flex min-h-0 flex-1">
-        <Sidebar ready={ready} />
+        <Sidebar ready={restored} />
         <div className="flex min-w-0 flex-1 flex-col pr-2">
           <ViewBar commands={commands} />
           <main className="min-h-0 flex-1">{ready && <Workspace />}</main>

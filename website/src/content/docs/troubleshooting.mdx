@@ -1,8 +1,8 @@
 ## "Could not launch Chrome"
 
-Install the stable version of [Google Chrome](https://www.google.com/chrome/). PULSE does not download a browser and cannot use another one.
+Install the stable version of [Google Chrome](https://www.google.com/chrome/). Lagball does not download a browser and cannot use another one.
 
-## Chrome or PULSE fails with a sandbox error on Ubuntu
+## Chrome or Lagball fails with a sandbox error on Ubuntu
 
 Ubuntu restricts a feature that the sandbox needs. The Debian package installs a helper for this, so use the package rather than a copied folder. From source, set up an AppArmor profile or the `chrome-sandbox` helper as the Electron documentation describes. Do not turn the sandbox off.
 
@@ -10,7 +10,7 @@ Ubuntu restricts a feature that the sandbox needs. The Debian package installs a
 
 The installers are not signed. [Installation](/docs/installation) describes how to continue. Compare the checksum with the one on the [downloads page](/downloads) first.
 
-## "Another PULSE is already using this data folder"
+## "Another Lagball is already using this data folder"
 
 Close the other window, or wait for the command line run to finish.
 
@@ -36,8 +36,8 @@ Add another environment for the other site.
 
 ## Heap snapshots are refused
 
-Take them in Memory mode, while the recording runs. They are not possible while secrets are set, because a snapshot could contain them. Restart PULSE to clear the secrets.
+Take them in Memory mode, while the recording runs. They are not possible while secrets are set, because a snapshot could contain them. Restart Lagball to clear the secrets.
 
 ## Report a problem
 
-Open an [issue](https://github.com/Sachingit01/Pulse/issues) with the steps and versions.
+Open an [issue](https://github.com/Sachingit01/Lagball/issues) with the steps and versions.

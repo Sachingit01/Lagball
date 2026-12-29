@@ -7,8 +7,8 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { startFixture } from "../fixtures/site.ts";
 import { packagedApp, processesUsing, REMOVE } from "./platform.ts";
 
-const data = mkdtempSync(join(tmpdir(), "pulse-desktop-"));
-const shots = process.env.PULSE_SCREENSHOTS;
+const data = mkdtempSync(join(tmpdir(), "lagball-desktop-"));
+const shots = process.env.LAGBALL_SCREENSHOTS;
 const errors: string[] = [];
 let app: ElectronApplication;
 let page: Page;
@@ -17,14 +17,14 @@ let fixture: Awaited<ReturnType<typeof startFixture>>;
 async function launch() {
   app = await _electron.launch({
     executablePath: packagedApp,
-    env: { ...process.env, PULSE_DATA_DIR: data } as Record<string, string>,
+    env: { ...process.env, LAGBALL_DATA_DIR: data } as Record<string, string>,
     chromiumSandbox: true,
   });
   page = await app.firstWindow();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("dialog", (d) => void d.accept());
-  await page.getByRole("heading", { name: "PULSE", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Lagball", exact: true }).waitFor();
 }
 
 const nav = (name: string) => page.getByRole("navigation", { name: "Modules" }).getByRole("button", { name }).click();
@@ -36,9 +36,19 @@ const idle = () =>
     .waitFor({ timeout: 90_000 });
 const shot = async (name: string) => shots && (await page.screenshot({ path: join(shots, `${name}.png`) }));
 
-async function record(mode: string) {
+const MODE_TITLES = {
+  lightweight: "Vitals and network",
+  trace: "Main thread",
+  cpu: "CPU profile",
+  rendering: "Rendering",
+  memory: "Memory",
+  coverage: "Coverage",
+};
+const chooseMode = (mode: keyof typeof MODE_TITLES) =>
+  panel("Recording setup").getByText(MODE_TITLES[mode], { exact: true }).click();
+async function record(mode: keyof typeof MODE_TITLES) {
   await nav("Recording setup");
-  await panel("Recording setup").getByLabel("Capture mode").selectOption(mode);
+  await chooseMode(mode);
   await page.getByRole("button", { name: "Record", exact: true }).click();
   await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
   await idle();
@@ -62,14 +72,14 @@ test("renderer is isolated and rejects invalid commands", async () => {
     ]),
   ).toEqual(["undefined", "undefined"]);
   const reply = await page.evaluate(() =>
-    window.pulse.request({ requestId: crypto.randomUUID(), command: "shell.exec" as never, input: {} }),
+    window.lagball.request({ requestId: crypto.randomUUID(), command: "shell.exec" as never, input: {} }),
   );
   expect(reply).toMatchObject({ ok: false, error: { code: "unsupported" } });
   const health = await page.evaluate(() =>
-    window.pulse.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }),
+    window.lagball.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }),
   );
   expect(health).toMatchObject({ ok: true });
-  expect(page.url()).toBe("app://pulse/index.html");
+  expect(page.url()).toBe("app://lagball/index.html");
   const inlineRan = await page.evaluate(() => {
     const script = document.createElement("script");
     script.textContent = "window.__inline = true";
@@ -81,6 +91,7 @@ test("renderer is isolated and rejects invalid commands", async () => {
 });
 
 test("project and environment survive a restart", async () => {
+  await nav("Projects");
   const projects = panel("Projects");
   await projects.getByLabel("Project name").fill("Fixture shop");
   await projects.getByRole("button", { name: "Create project" }).click();
@@ -97,7 +108,7 @@ test("project and environment survive a restart", async () => {
 const newest = () =>
   page.evaluate(async () => {
     const ask = async (command: string, input: object) => {
-      const reply = await window.pulse.request({ requestId: crypto.randomUUID(), command, input } as never);
+      const reply = await window.lagball.request({ requestId: crypto.randomUUID(), command, input } as never);
       if (!reply.ok) throw new Error(JSON.stringify(reply));
       return reply.output as never;
     };
@@ -126,8 +137,10 @@ test("record in every mode and inspect the evidence", async () => {
   await setup.getByLabel("Stop automatically").fill("4");
 
   await record("lightweight");
+  // A saved recording's vitals are on the Overview, its samples and events in Live.
+  await nav("Overview");
+  await panel("Overview").getByText("no interaction").waitFor();
   await nav("Live");
-  await panel("Live monitor").getByText("no interaction").waitFor();
   await panel("Live monitor").getByText("Saved recording").waitFor();
   await shot("live");
 
@@ -135,7 +148,7 @@ test("record in every mode and inspect the evidence", async () => {
   const network = panel("Network");
   await network.getByRole("button", { name: /image\.svg/ }).click();
   await network.getByLabel("Selected request").getByText("Response headers").waitFor();
-  await panel("Evidence inspector").getByText("reported by the browser").first().waitFor();
+  await panel("Inspector").getByText("reported by the browser").first().waitFor();
   await shot("network");
   await network.getByRole("button", { name: "Group by origin" }).click();
   await network.getByRole("table", { name: "Totals by origin" }).waitFor();
@@ -182,7 +195,7 @@ test("record in every mode and inspect the evidence", async () => {
 
   await record("cpu");
   await nav("CPU");
-  await panel("CPU profile").getByRole("button", { name: "pulseFixtureBlockingWork" }).click();
+  await panel("CPU profile").getByRole("button", { name: "lagballFixtureBlockingWork" }).click();
   await shot("cpu");
   await panel("CPU profile").getByRole("button", { name: "Flame graph" }).click();
   await panel("CPU profile").getByRole("img", { name: "Aggregated flame graph of sampled stacks" }).waitFor();
@@ -194,7 +207,7 @@ test("record in every mode and inspect the evidence", async () => {
 
 test("audit from the workspace", async () => {
   await nav("Audit");
-  await panel("Audit").getByRole("button", { name: "Run audit" }).click();
+  await page.locator('[data-tour="audit"]').click();
   await idle();
   await panel("Audit")
     .getByRole("button", { name: /Performance:/ })
@@ -214,7 +227,7 @@ test("one navigation: no tabs until asked for, split view, evidence panel and si
   await page.getByRole("button", { name: "Close the split view" }).click();
   await page.getByLabel("Open beside").waitFor();
 
-  const inspector = panel("Evidence inspector");
+  const inspector = panel("Inspector");
   const open = await inspector.isVisible();
   await page.keyboard.press("Control+i");
   await expect.poll(() => inspector.isVisible()).toBe(!open);
@@ -260,7 +273,9 @@ test("a crashed engine is restarted and closing leaves no processes", async () =
   await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
   await expect.poll(() => started().length).toBeGreaterThan(0);
   const health = () =>
-    page.evaluate(() => window.pulse.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }));
+    page.evaluate(() =>
+      window.lagball.request({ requestId: crypto.randomUUID(), command: "engine.health", input: {} }),
+    );
   // Wait for a periodic save that holds measurements. How soon that is depends on the computer.
   await expect.poll(async () => (await newest()).samples, { timeout: 40_000 }).toBeGreaterThan(0);
   const first = await health();
@@ -287,25 +302,26 @@ test("a crashed engine is restarted and closing leaves no processes", async () =
   await launch();
 });
 
-test("the data folder can be changed only to an empty or PULSE folder", async () => {
+test("the data folder can be changed only to an empty or Lagball folder", async () => {
   const change = async (folder: string) => {
     await app.evaluate(({ app: electron, dialog }, path) => {
       electron.relaunch = () => {}; // the test relaunches itself so the new process stays controlled
       dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] });
     }, folder);
     return page.evaluate(() =>
-      window.pulse.changeDataFolder().then(
+      window.lagball.changeDataFolder().then(
         () => "ok",
         (e: Error) => e.message,
       ),
     );
   };
   expect(await change(data)).toContain("empty folder");
-  const fresh = mkdtempSync(join(tmpdir(), "pulse-moved-"));
+  const fresh = mkdtempSync(join(tmpdir(), "lagball-moved-"));
   const closed = app.waitForEvent("close");
   await change(fresh).catch(() => {}); // the app quits while the call is in flight
   await closed;
   await launch();
+  await nav("Projects");
   await panel("Projects").getByText("Create a project").waitFor();
   expect(existsSync(join(fresh, "pulse.sqlite"))).toBe(true);
   rmSync(join(data, "location.json"));

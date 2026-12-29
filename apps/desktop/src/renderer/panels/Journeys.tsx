@@ -1,10 +1,24 @@
-import { type JourneyResult, type Scenario, ScenarioFields, type Step, Step as StepSchema } from "@pulse/contracts";
+import { type JourneyResult, type Scenario, ScenarioFields, type Step, Step as StepSchema } from "@lagball/contracts";
 import { useState } from "react";
 import { create } from "zustand";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { formatLocators, parseLocators } from "../locator-text.ts";
 import { useStore } from "../store.ts";
-import { DataTable, Empty, ErrorText, Field, Heading, keyed, ms, Note, Panel, SessionData, useLoad } from "../ui.tsx";
+import {
+  DataTable,
+  ErrorText,
+  Field,
+  Heading,
+  keyed,
+  ms,
+  NoProject,
+  Note,
+  Panel,
+  SessionData,
+  useLoad,
+} from "../ui.tsx";
+import { Badge, Bar } from "../viz.tsx";
 
 type Action = Step["action"];
 const ACTIONS: Record<Action, string> = {
@@ -96,9 +110,11 @@ function StepEditor({
   const text = TEXT_FIELD[action];
   const { error } = toStep(draft);
   return (
-    <li className="border-b border-(--line) py-2" aria-label={`Step ${index + 1}`}>
+    <li className="border-b border-(--line) py-3" aria-label={`Step ${index + 1}`}>
       <div className="flex flex-wrap items-end gap-3">
-        <strong className="w-6">{index + 1}</strong>
+        <strong className="mb-1 grid size-6 place-items-center rounded-full bg-(--accent)/14 text-(--accent)">
+          {index + 1}
+        </strong>
         <Field label="Action">
           <select value={action} onChange={(e) => onChange({ ...newStep(e.target.value as Action), id: draft.id })}>
             {Object.entries(ACTIONS).map(([id, label]) => (
@@ -245,9 +261,11 @@ function Editor({
     iterations: editing.iterations,
     steps: built.map((b) => b.step),
   });
-  const problem = built.some((b) => b.error)
-    ? "Some steps are not complete"
-    : definition.error?.issues.map((i) => i.message)[0];
+  const problem = !editing.name.trim()
+    ? "Give the journey a name"
+    : built.some((b) => b.error)
+      ? "Some steps are not complete"
+      : definition.error?.issues.map((i) => i.message)[0];
   async function save() {
     if (!projectId || !definition.success) return;
     const { data } = definition;
@@ -267,7 +285,7 @@ function Editor({
     setSteps(next);
   };
   return (
-    <section aria-label="Journey editor" className="border-y border-(--line) p-3">
+    <section aria-label="Journey editor" className="card m-4 p-4">
       <div className="flex gap-3">
         <Field label="Journey name">
           <input value={editing.name} onChange={(e) => onChange({ ...editing, name: e.target.value })} />
@@ -331,11 +349,11 @@ function Secrets() {
     <>
       <Heading>Secrets</Heading>
       <Note>
-        Kept in memory until PULSE closes, never saved or shown again, and masked in recorded data.{" "}
+        Kept in memory until Lagball closes, never saved or shown again, and masked in recorded data.{" "}
         {names.data?.length ? `Set now: ${names.data.join(", ")}.` : "None are set."}
       </Note>
       <form
-        className="flex items-end gap-3 px-3"
+        className="flex flex-wrap items-end gap-3 px-4"
         onSubmit={(e) => {
           e.preventDefault();
           call("secrets.set", { name, value }).then(() => {
@@ -361,6 +379,7 @@ function Secrets() {
 
 function Result({ result }: { result: JourneyResult }) {
   const select = useStore((s) => s.select);
+  const longest = Math.max(0, ...result.steps.map((s) => s.endMs - s.startMs));
   const range = (item: { startMs: number; endMs: number }) => (
     <button key="range" type="button" onClick={() => select({ range: [item.startMs, item.endMs] })}>
       {ms(item.startMs)}
@@ -384,14 +403,12 @@ function Result({ result }: { result: JourneyResult }) {
               {s.target}
             </span>,
             range(s),
-            ms(s.endMs - s.startMs),
-            <span
-              key="status"
-              className={s.status === "failed" ? "text-(--danger)" : s.warning ? "text-(--warning)" : ""}
-            >
-              {s.status}
-              {s.error ? `: ${s.error}` : ""}
-              {s.warning ? `. ${s.warning}` : ""}
+            <Bar key="time" value={s.endMs - s.startMs} max={longest}>
+              {ms(s.endMs - s.startMs)}
+            </Bar>,
+            <span key="status" className="flex flex-wrap items-center gap-2">
+              <Badge tone={s.status === "failed" ? "danger" : s.warning ? "warning" : "good"}>{s.status}</Badge>
+              {[s.error, s.warning].filter(Boolean).join(". ")}
             </span>,
           ],
         }))}
@@ -407,7 +424,7 @@ function Result({ result }: { result: JourneyResult }) {
         }))}
       />
       <Note>
-        A measure includes the time PULSE needs to find elements and act. It is a repeatable lab value, not what a
+        A measure includes the time Lagball needs to find elements and act. It is a repeatable lab value, not what a
         person would experience.
       </Note>
     </>
@@ -418,7 +435,7 @@ export function Journeys() {
   const { projectId, environmentId, path, scenarioId, report, note } = useStore();
   const { editing, capturing } = useDraft();
   const list = useLoad(`scenarios ${projectId}`, async () => (projectId ? call("scenarios.list", { projectId }) : []));
-  if (!projectId) return <Empty>Create a project first.</Empty>;
+  if (!projectId) return <NoProject view="journeys" />;
 
   const edit = ({ id, definition }: Scenario) =>
     setEditing({
@@ -451,7 +468,7 @@ export function Journeys() {
   };
   return (
     <Panel
-      title="Journeys"
+      view="journeys"
       actions={
         <>
           <button
@@ -460,20 +477,22 @@ export function Journeys() {
             disabled={!capturing && (editing !== null || !environmentId)}
             onClick={() => void toggleCapture()}
           >
-            {capturing ? "■ Finish recording actions" : "Record my actions"}
+            <Icon name={capturing ? "stop" : "record"} />
+            {capturing ? "Finish recording actions" : "Record my actions"}
           </button>
           <button
             type="button"
             disabled={capturing || editing !== null}
             onClick={() => setEditing({ id: null, name: "", iterations: 1, steps: [newStep("navigate")], notes: [] })}
           >
+            <Icon name="plus" />
             New journey
           </button>
         </>
       }
     >
       {capturing && (
-        <p role="status" className="m-0 p-3 text-(--warning)">
+        <p role="status" className="m-0 px-4 pt-4 text-(--warning)">
           A browser window is open. Click and type in it, then finish here. Sensitive-looking values are not recorded.
         </p>
       )}

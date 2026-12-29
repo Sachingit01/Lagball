@@ -76,10 +76,12 @@ export function MillisecondField() {
     const draw = () => {
       if (!canvas.current) return;
       const style = getComputedStyle(document.documentElement);
-      field.current?.setColors(
-        style.getPropertyValue("--foreground").trim(),
-        style.getPropertyValue("--primary").trim(),
-      );
+      const color = (name: string) => style.getPropertyValue(name).trim();
+      field.current?.setColors(color("--foreground"), [
+        color("--spectrum-1"),
+        color("--spectrum-2"),
+        color("--spectrum-3"),
+      ]);
       field.current?.draw(at / load.total);
     };
     draw();

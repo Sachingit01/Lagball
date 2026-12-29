@@ -17,11 +17,30 @@ interface FeatureGroup {
 /** The same groups as in the sidebar of the application. */
 export const FEATURE_GROUPS: readonly FeatureGroup[] = [
   {
+    id: "start",
+    title: "Start",
+    intro: "Enter an address and see how the page is doing.",
+    shot: "overview",
+    alt: "Web vitals of a recording, what to fix first and what was loaded",
+    features: [
+      {
+        title: "Overview",
+        text: "Web Vitals against their thresholds, the problems to fix first, what was loaded, when the page could not respond, and how sessions changed over time.",
+        doc: "application-overview",
+      },
+      {
+        title: "Guided tour",
+        text: "Eleven short steps that light up each part of the app and say what it does. Nothing is recorded or changed.",
+        doc: "application-overview",
+      },
+    ],
+  },
+  {
     id: "capture",
-    title: "Capture",
+    title: "Measure",
     intro: "Record a page under conditions you can repeat.",
     shot: "setup",
-    alt: "Recording setup with path, capture mode, device, network and time limit",
+    alt: "Recording setup with capture mode, device, network and time limit",
     features: [
       {
         title: "Projects and sessions",
@@ -53,13 +72,18 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
         doc: "audits-and-findings",
       },
       {
+        title: "Fix with AI",
+        text: "A prompt for each problem, with severity, evidence, location and how to verify. Copy one or all into the assistant you use.",
+        doc: "fix-with-ai",
+      },
+      {
         title: "Live monitoring",
         text: "Web Vitals, heap, main thread, DOM size, console messages and errors while the page runs.",
         doc: "live-monitoring",
       },
       {
         title: "Network waterfall",
-        text: "Seven phases per request, cache states, sizes before and after decompression, and groups by origin. Up to 20,000 requests.",
+        text: "Seven phases per request, with headers, payload, response and timing in tabs, groups by origin, and what the headers mean for a repeat visit. Up to 20,000 requests.",
         doc: "network-analysis",
       },
       {
@@ -74,14 +98,43 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       },
       {
         title: "Audits",
-        text: "Lighthouse for mobile or desktop, and axe-core for accessibility, in a browser of their own.",
+        text: "Lighthouse for mobile or desktop, with throttling of your choice and the largest savings first, and axe-core for accessibility.",
         doc: "audits-and-findings",
       },
     ],
   },
   {
+    id: "debug",
+    title: "Browser",
+    intro: "Look into a page while it is open.",
+    shot: "sources",
+    alt: "A page stopped at a breakpoint in an original TypeScript file, with the call stack and variables",
+    features: [
+      {
+        title: "Elements",
+        text: "The document as a tree, the rules that apply to an element, computed styles, listeners, and CSS you can change while you watch.",
+        doc: "debug-browser",
+      },
+      {
+        title: "Console",
+        text: "Messages, errors and warnings of the page, and a line to run JavaScript in it, also inside a paused function.",
+        doc: "debug-browser",
+      },
+      {
+        title: "Sources",
+        text: "Scripts and the original files of their source maps, breakpoints with conditions, stepping, call stack and variables.",
+        doc: "debug-browser",
+      },
+      {
+        title: "Application",
+        text: "Cookies, local and session storage, IndexedDB, caches and service workers: read, change and clear them.",
+        doc: "debug-browser",
+      },
+    ],
+  },
+  {
     id: "labs",
-    title: "Labs",
+    title: "Deep dive",
     intro: "Look closely at one part of the page.",
     shot: "memory",
     alt: "The objects of a heap snapshot and the path that retains one of them",
@@ -93,7 +146,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       },
       {
         title: "Memory",
-        text: "Heap snapshots, growth between two of them, detached elements, and the path that keeps an object alive.",
+        text: "Heap snapshots, growth between two of them, suspected leaks from three or more, detached elements, and the path that keeps an object alive.",
         doc: "memory-analysis",
       },
       {
@@ -127,7 +180,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       },
       {
         title: "Session comparison",
-        text: "Medians, ranges and a verdict. If the conditions differ, PULSE says so and gives none.",
+        text: "Medians, ranges and a verdict. If the conditions differ, Lagball says so and gives none.",
         doc: "session-comparison",
       },
       {
@@ -137,7 +190,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       },
       {
         title: "Reports",
-        text: "HTML, PDF, JSON, CSV, HAR, and an archive that another PULSE can open.",
+        text: "HTML, PDF, JSON, CSV, HAR, and an archive that another Lagball can open.",
         doc: "reports",
       },
     ],

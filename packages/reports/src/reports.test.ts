@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import type { NetworkRequest, Session } from "@pulse/contracts";
+import type { NetworkRequest, Session } from "@lagball/contracts";
 import { describe, expect, test } from "vitest";
 import { packArchive, unpackArchive } from "./archive.ts";
 import { csvField } from "./csv.ts";
@@ -20,7 +20,7 @@ const entry = (change: Record<string, unknown> = {}) => ({
 const archive = (entries: unknown[], change: Record<string, unknown> = {}) =>
   gzipSync(JSON.stringify({ format: "pulse-archive", version: 1, createdAt: at, entries, ...change }));
 
-describe(".pulse archive", () => {
+describe(".lagball archive", () => {
   test("round trip", async () => {
     const sessions = [{ "session.json": "{}", "network.json": "[1]" }, { "session.json": '{"b":1}' }];
     expect(await unpackArchive(await packArchive(sessions, at))).toEqual(sessions);
@@ -44,7 +44,7 @@ describe(".pulse archive", () => {
   });
 
   test("names the reason for a newer format and for a decompression bomb", async () => {
-    await expect(unpackArchive(archive([], { version: 2 }))).rejects.toThrow("Update PULSE");
+    await expect(unpackArchive(archive([], { version: 2 }))).rejects.toThrow("Update Lagball");
     await expect(unpackArchive(gzipSync(Buffer.alloc(301 * 2 ** 20)))).rejects.toThrow("expands to more than 300 MB");
   });
 });

@@ -1,5 +1,5 @@
 // HAR 1.2 from redacted request rows. A request without real timings is left out, not filled with zeros.
-import type { NetworkRequest } from "@pulse/contracts";
+import type { NetworkRequest } from "@lagball/contracts";
 
 interface HarInput {
   readonly requests: readonly NetworkRequest[];
@@ -64,7 +64,7 @@ export function renderHar({ requests, startedAt, pageUrl, browser }: HarInput): 
   const har = {
     log: {
       version: "1.2",
-      creator: { name: "PULSE", version: "1" },
+      creator: { name: "Lagball", version: "1" },
       browser: { name: browser.product, version: browser.version },
       pages: [{ startedDateTime: startedAt, id: "page_1", title: pageUrl, pageTimings: {} }],
       entries,

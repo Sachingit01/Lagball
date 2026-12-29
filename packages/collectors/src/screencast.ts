@@ -1,5 +1,5 @@
 // Opt-in page images, bounded in number and size. Taken only when the page's pixels change.
-import type { Screenshot } from "@pulse/contracts";
+import type { Screenshot } from "@lagball/contracts";
 import type { CDPSession } from "playwright";
 
 const MAX_IMAGES = 300;

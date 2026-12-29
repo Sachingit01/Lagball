@@ -1,5 +1,5 @@
 // Links between evidence. Only "initiator" and "attributed-to" are reported by the browser.
-import type { CpuView, NetworkRequest, Telemetry, TraceView } from "@pulse/contracts";
+import type { CpuView, NetworkRequest, Telemetry, TraceView } from "@lagball/contracts";
 
 export interface Relation {
   readonly type: "initiator" | "attributed-to" | "overlap";

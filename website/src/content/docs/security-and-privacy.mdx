@@ -1,8 +1,8 @@
-PULSE opens pages you choose and stores what it records on your computer.
+Lagball opens pages you choose and stores what it records on your computer.
 
 ## What leaves your computer
 
-PULSE has no account, no telemetry and no update check, and it uploads no recording. Two kinds of traffic remain:
+Lagball has no account, no telemetry and no update check, and it uploads no recording. Two kinds of traffic remain:
 
 - The recorded page talks to its servers, as in any browser. The owner of the site can see the visit.
 - Google Chrome is a separate program with its own network behavior.
@@ -11,14 +11,16 @@ PULSE has no account, no telemetry and no update check, and it uploads no record
 
 - The interface runs in a sandbox without access to Node, with a strict content security policy, and cannot open other pages.
 - Every command is validated before it runs.
-- Recorded pages run in a separate Chrome with its sandbox on and a profile owned by PULSE. No debugging port is opened.
+- Recorded pages run in a separate Chrome with its sandbox on and a profile owned by Lagball. No debugging port is opened.
 - Certificate errors are never ignored.
 
 ## What is not stored
 
-Cookies, authorization headers, and the bodies of requests and responses. URL parameters with names such as `token`, `key`, `password`, `session` or `email` are replaced. Tokens and email addresses in console messages are redacted.
+Of a recording: cookies, authorization headers, and the bodies of requests and responses. URL parameters with names such as `token`, `key`, `password`, `session` or `email` are replaced. Tokens and email addresses in console messages are redacted.
 
 This works by name and pattern. It cannot recognize everything, so check a file before you share it.
+
+The [debug browser](/docs/debug-browser) shows all of this for the page you have open, because it is there to be read. It stays in memory and is gone when you close that browser.
 
 ## What can contain private data
 
@@ -28,7 +30,7 @@ Raw traces, CPU profiles, heap snapshots, screenshots, captured source text and 
 
 ## Secrets in journeys
 
-They stay in memory, are never written to disk by PULSE, and are masked in stored text. A screenshot can still show what the page shows.
+They stay in memory, are never written to disk by Lagball, and are masked in stored text. A screenshot can still show what the page shows.
 
 ## Archives from others
 
@@ -36,4 +38,4 @@ An imported archive is limited in size, may contain only known file names, and i
 
 ## Report a vulnerability
 
-Open the **Security** tab of the [repository](https://github.com/Sachingit01/Pulse/security) and choose **Report a vulnerability**. The report is visible to the maintainers only. If that button is missing, open an issue that only asks for a private contact. Do not put details of a vulnerability in a public issue.
+Open the **Security** tab of the [repository](https://github.com/Sachingit01/Lagball/security) and choose **Report a vulnerability**. The report is visible to the maintainers only. If that button is missing, open an issue that only asks for a private contact. Do not put details of a vulnerability in a public issue.

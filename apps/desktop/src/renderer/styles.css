@@ -1,38 +1,55 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/standard.css";
+@import "@fontsource-variable/spline-sans-mono/wght.css";
 @import "dockview-react/dist/styles/dockview.css";
 
 /*
- * Design tokens. PULSE is an instrument: cool graphite, one signal colour for "live" and "primary",
- * square-ish 3px corners, numbers in tabular figures. Semantic colours are shared by tables and canvases.
+ * Design tokens. Neutral near-black layers that get lighter towards the user (sunken, base, surface, raised), violet for
+ * "selected" and "live", a near-white main action, and one spectrum line as Lagball's mark. Data colors are shared by
+ * tables and canvases.
  */
 :root {
-  --base: #13161d;
-  --surface: #1a1e27;
-  --raised: #232834;
-  --line: #2e3543;
-  --text: #e6e9f0;
-  --muted: #9ea8ba;
-  --accent: #3fd6b3;
-  --accent-text: #04201a;
-  --network: #62a8ff;
-  --scripting: #efc14f;
-  --rendering: #b592ff;
-  --paint: #74cd7c;
-  --memory: #ff90b3;
-  --warning: #ffb257;
-  --danger: #ff7575;
-  --good: #74cd7c;
+  --sunken: #08080a;
+  --base: #0d0d10;
+  --surface: #141417;
+  --raised: #1d1d23;
+  --line: #26262f;
+  --edge: #3d3e4d;
+  --text: #f0f0f6;
+  --muted: #9ea4be;
+  --accent: #b39dff;
+  --accent-text: #150b33;
+  --primary: #f4f3fa;
+  --primary-text: #0d0d10;
+  --spectrum: linear-gradient(90deg, #35d0e0, #8f7bff 50%, #ff8fb4);
+  --network: #3987e5;
+  --scripting: #c98500;
+  --rendering: #9085e9;
+  --paint: #199e70;
+  --memory: #d55181;
+  --warning: #ffab5e;
+  --danger: #ff7580;
+  --good: #5fd39b;
+  --lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.45);
+  --float: 0 18px 50px rgb(0 0 0 / 0.65), 0 2px 8px rgb(0 0 0 / 0.45);
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono Variable", ui-monospace, monospace;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --base: #f7f8fa;
-  --surface: #eef0f4;
+  --sunken: #ebebf0;
+  --base: #f7f7fa;
+  --surface: #ffffff;
   --raised: #ffffff;
-  --line: #cdd3de;
-  --text: #171b24;
-  --muted: #4b5568;
-  --accent: #08705c;
+  --line: #dddde6;
+  --edge: #a9aabc;
+  --text: #121217;
+  --muted: #4f536a;
+  --accent: #5b37c8;
   --accent-text: #ffffff;
+  --primary: #17171d;
+  --primary-text: #ffffff;
+  --spectrum: linear-gradient(90deg, #0b8fa0, #5b37c8 50%, #c2357a);
   --network: #1560bd;
   --scripting: #805900;
   --rendering: #673bbd;
@@ -41,6 +58,8 @@
   --warning: #874a00;
   --danger: #ad221b;
   --good: #1f6b27;
+  --lift: 0 1px 2px rgb(18 18 23 / 0.07);
+  --float: 0 18px 50px rgb(18 18 23 / 0.18), 0 2px 8px rgb(18 18 23 / 0.1);
   color-scheme: light;
 }
 
@@ -53,12 +72,18 @@
     margin: 0;
   }
   body {
-    background: var(--base);
+    background: var(--sunken);
     color: var(--text);
-    font:
-      13px / 1.5 system-ui,
-      sans-serif;
+    font: 13px / 1.5 var(--font-sans);
     font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
   }
   button,
   input,
@@ -68,79 +93,125 @@
     color: inherit;
   }
   button,
-  input:not([type="checkbox"], [type="radio"]),
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
   select,
   textarea {
     border: 1px solid var(--line);
-    border-radius: 3px;
+    border-radius: 7px;
     background: var(--raised);
     transition:
-      background-color 0.12s,
-      border-color 0.12s;
+      background-color 0.14s,
+      border-color 0.14s,
+      color 0.14s,
+      scale 0.1s;
   }
-  input:not([type="checkbox"], [type="radio"]),
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
   select,
   textarea {
-    padding: 4px 8px;
-    min-height: 28px;
+    padding: 4px 10px;
+    min-height: 30px;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea {
+    background: var(--base);
+  }
+  input:hover,
+  textarea:hover,
+  select:hover {
+    border-color: var(--edge);
   }
   input::placeholder,
   textarea::placeholder {
     color: var(--muted);
   }
-  input[type="checkbox"] {
+  input[type="checkbox"],
+  input[type="radio"] {
     accent-color: var(--accent);
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     margin: 0;
+  }
+  input::file-selector-button {
+    margin-right: 10px;
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--raised);
+    color: var(--text);
+    font: inherit;
   }
   button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 28px;
-    padding: 3px 10px;
+    min-height: 30px;
+    padding: 3px 12px;
+    font-weight: 500;
     cursor: pointer;
   }
   :where(td) button {
-    min-height: 24px;
+    min-height: 25px;
+    padding-inline: 9px;
     white-space: nowrap;
   }
   button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
+  button:hover:not(:disabled) {
+    border-color: var(--edge);
+    background: color-mix(in oklab, var(--raised), var(--text) 6%);
+  }
+  button:active:not(:disabled) {
+    scale: 0.98;
+  }
   button.primary {
-    background: var(--accent);
-    color: var(--accent-text);
-    border-color: var(--accent);
-    font-weight: 600;
+    background: var(--primary);
+    color: var(--primary-text);
+    border-color: transparent;
+    font-weight: 620;
   }
   button.primary:hover:not(:disabled) {
-    filter: brightness(1.08);
-    border-color: var(--accent);
+    background: color-mix(in oklab, var(--primary), var(--accent) 22%);
+    border-color: transparent;
   }
   button.danger {
     color: var(--danger);
+  }
+  button.danger:hover:not(:disabled) {
+    border-color: var(--danger);
   }
   button.quiet {
     background: transparent;
     border-color: transparent;
   }
   button.quiet:hover:not(:disabled) {
+    border-color: transparent;
     background: var(--raised);
-    border-color: var(--line);
+  }
+  button.quiet[aria-pressed="true"] {
+    border-color: transparent;
+  }
+  button.link {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+  }
+  button.link:hover:not(:disabled) {
+    background: transparent;
+    text-decoration-color: currentColor;
   }
   button[aria-pressed="true"] {
-    border-color: var(--accent);
+    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+    background: color-mix(in oklab, var(--accent) 13%, transparent);
     color: var(--accent);
-  }
-  button:hover:not(:disabled) {
-    border-color: var(--muted);
-  }
-  button:active:not(:disabled) {
-    background: var(--line);
   }
   :focus-visible {
     outline: 2px solid var(--accent);
@@ -155,31 +226,75 @@
     color: var(--muted);
     font-size: 12px;
     font-weight: 500;
+    white-space: nowrap;
   }
   th,
   td {
-    padding: 5px 12px;
+    padding: 6px 12px;
     border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
+  tbody tr {
+    transition: background-color 0.12s;
+  }
   tbody tr:hover {
-    background: var(--surface);
+    background: color-mix(in oklab, var(--text) 4%, transparent);
+  }
+  tbody tr[aria-selected="true"] {
+    background: color-mix(in oklab, var(--accent) 9%, transparent);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  tbody tr:last-child > td {
+    border-bottom: 0;
   }
   summary {
     cursor: pointer;
+    list-style: none;
+    border-radius: 5px;
+  }
+  summary::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 9px 2px 3px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    rotate: -45deg;
+    transition: rotate 0.16s;
+  }
+  details[open] > summary::before {
+    rotate: 45deg;
+  }
+  summary:hover {
+    color: var(--accent);
   }
   dialog {
-    background: var(--raised);
+    background: var(--surface);
     color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    box-shadow: var(--float);
+  }
+  dialog[open] {
+    animation: arrive 0.16s ease-out;
   }
   dialog::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(4 4 6 / 0.62);
+    backdrop-filter: blur(3px);
   }
   canvas {
     display: block;
+  }
+  meter {
+    height: 8px;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 6px;
   }
 }
 
@@ -190,40 +305,48 @@
     appearance: base-select;
   }
   select {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    position: relative;
+    display: inline-block;
+    padding-right: 28px;
+    line-height: 20px;
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
   }
   select::picker-icon {
-    content: "▾";
-    color: var(--muted);
+    content: "";
+    position: absolute;
+    right: 12px;
+    top: calc(50% - 5px);
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    rotate: 45deg;
     transition: rotate 0.15s;
   }
   select:open::picker-icon {
-    rotate: 180deg;
+    rotate: 225deg;
   }
   ::picker(select) {
-    background: var(--raised);
+    background: var(--surface);
     color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 4px;
-    margin-block: 4px;
-    max-height: 320px;
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    padding: 5px;
+    margin-block: 5px;
+    max-height: 340px;
+    box-shadow: var(--float);
   }
   option {
-    padding: 4px 8px;
-    border-radius: 3px;
-    min-height: 26px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    min-height: 28px;
     cursor: pointer;
   }
   option:hover,
   option:focus-visible {
-    background: var(--line);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
   }
   option::checkmark {
     color: var(--accent);
@@ -231,35 +354,136 @@
 }
 
 .mono {
-  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
+}
+/* Titles use the wide cut of Archivo, as on the website. */
+.title {
+  font-stretch: 112%;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+.figure {
+  font-stretch: 106%;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+/* A faint drawing grid behind places that wait for content: the page stage and empty views. */
+.grid-lines {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--text) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--text) 4%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+/* A block of related content that sits on the base of a view. */
+.card {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+button.card:hover:not(:disabled) {
+  border-color: var(--edge);
+}
+.card[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 8%, var(--surface));
+}
+/* Beside the request details, the list keeps only URL, status and type. */
+table.compact :is(col, th, td):nth-child(n + 4) {
+  display: none;
+}
+/* Buttons that exclude each other, in one frame. */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--base);
+}
+.segmented > button {
+  min-height: 24px;
+  padding-block: 0;
+  padding-inline: 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.segmented > button:hover:not(:disabled) {
+  color: var(--text);
+}
+.segmented > button[aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--lift);
+}
+/* One choice of several, with room to explain it. */
+.choice {
+  display: flex;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.14s,
+    background-color 0.14s;
+}
+.choice:hover {
+  border-color: var(--edge);
+}
+.choice:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 8%, var(--surface));
+}
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Sidebar. It narrows to icons on request and on small windows; the names stay readable to assistive tools. */
 .sidebar {
-  width: 184px;
-  transition: width 0.16s;
+  width: 196px;
+  transition: width 0.18s ease-out;
 }
 .sidebar button.nav {
   position: relative;
+  min-height: 26px;
   justify-content: flex-start;
   width: 100%;
   color: var(--muted);
 }
 .sidebar button.nav[aria-current="page"] {
-  background: var(--raised);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
   color: var(--text);
 }
 .sidebar button.nav[aria-current="page"]::before {
   content: "";
   position: absolute;
-  inset-block: 5px;
-  left: 0;
+  inset: 6px auto 6px 0;
   width: 2px;
+  border-radius: 2px;
   background: var(--accent);
 }
+.sidebar button.nav[aria-current="page"] svg {
+  color: var(--accent);
+}
+.sidebar button.group {
+  justify-content: space-between;
+  min-height: 22px;
+  padding: 1px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sidebar[data-collapsed="true"] button.group {
+  display: none;
+}
 .sidebar[data-collapsed="true"] {
-  width: 48px;
+  width: 52px;
 }
 .sidebar[data-collapsed="true"] button.nav {
   justify-content: center;
@@ -278,7 +502,10 @@
 }
 @media (max-width: 760px) {
   .sidebar {
-    width: 48px;
+    width: 52px;
+  }
+  .sidebar button.group {
+    display: none;
   }
   .sidebar button.nav {
     justify-content: center;
@@ -297,8 +524,13 @@
 /* The signature: a thin trace under the toolbar that runs only while something is being measured. */
 .signal {
   height: 2px;
-  background: var(--line);
+  background: transparent;
   overflow: hidden;
+}
+/* At rest the line under the toolbar is Lagball's mark; while something runs, it travels. */
+.signal:not([data-live="true"]) {
+  background: var(--spectrum);
+  opacity: 0.55;
 }
 .signal[data-live="true"]::after,
 .loading::after {
@@ -306,7 +538,7 @@
   display: block;
   width: 30%;
   height: 100%;
-  background: var(--accent);
+  background: var(--spectrum);
   animation: sweep 1.4s linear infinite;
 }
 .loading {
@@ -325,6 +557,11 @@
 /* The sidebar is the navigation, so tabs stay hidden until the user wants to arrange panels by dragging. */
 .hide-tabs .dv-tabs-and-actions-container {
   display: none;
+}
+/* With tabs above, the row of actions stays slim. */
+.show-tabs .panel-header {
+  min-height: 0;
+  padding-block: 7px;
 }
 .show-tabs .panel-title {
   position: absolute;
@@ -345,11 +582,336 @@
   --dv-activegroup-visiblepanel-tab-background-color: var(--base);
   --dv-activegroup-visiblepanel-tab-color: var(--text);
   --dv-inactivegroup-visiblepanel-tab-background-color: var(--base);
-  --dv-separator-border: var(--line);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--surface);
+  --dv-activegroup-hiddenpanel-tab-color: var(--muted);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--surface);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--muted);
+  --dv-separator-border: transparent;
   --dv-active-sash-color: var(--accent);
+  --dv-background-color: transparent;
+}
+/* Every group is a sheet that lies on the sunken background. */
+.dv-groupview {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* A view arrives when it is opened, so that it is clear what changed. */
+.view {
+  animation: arrive 0.2s ease-out;
+}
+.ring-value {
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.recording {
+  animation: blink 1.2s ease-in-out infinite;
+}
+.sidebar[data-collapsed="true"] .recording {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.toast {
+  animation: arrive 0.2s ease-out;
+}
+
+/* The divider between two resizable areas. The hit area is wider than the line. */
+.divider {
+  position: relative;
+  flex: none;
+  background: var(--line);
+  touch-action: none;
+  transition: background-color 0.12s;
+}
+.divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+.divider[aria-orientation="horizontal"]::after {
+  inset: -4px 0;
+}
+.divider:hover,
+.divider:focus-visible {
+  background: var(--accent);
+}
+.divider[aria-orientation="vertical"] {
+  width: 1px;
+  cursor: col-resize;
+}
+.divider[aria-orientation="horizontal"] {
+  height: 1px;
+  cursor: row-resize;
+}
+
+/* Pictures of the tour. Every animation ends on the full picture, which is what stays without motion. */
+.tour-visual :is(rect, circle, path, g) {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.tour-visual .tv-frame {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.tour-visual .tv-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 5;
+}
+.tour-visual :is(.tv-draw, .tv-ring, .tv-mark, .tv-pick) {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tour-visual .tv-ring {
+  stroke: var(--good);
+  stroke-width: 5;
+}
+.tour-visual .tv-tick {
+  stroke-width: 3;
+}
+.tour-visual .tv-done {
+  stroke-width: 7;
+}
+.tour-visual .tv-mark {
+  stroke: var(--base);
+}
+.tour-visual .tv-lens {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.tour-visual .tv-step {
+  fill: color-mix(in oklab, var(--accent) 28%, transparent);
+  stroke: var(--accent);
+  animation: tv-step 2.4s steps(1) infinite;
+}
+.tour-visual :is(.tv-draw, .tv-ring) {
+  stroke-dasharray: 1;
+  animation: tv-draw 2.8s ease-in-out infinite both;
+}
+.tour-visual .tv-grow {
+  animation: tv-grow 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both;
+}
+.tour-visual .tv-rise {
+  transform-origin: center bottom;
+  animation: tv-rise 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both;
+}
+.tour-visual .tv-pop {
+  animation: tv-pop 3.2s ease-out infinite both;
+}
+.tour-visual .tv-type {
+  animation: tv-type 2.8s steps(14) infinite both;
+}
+.tour-visual .tv-blink {
+  animation: blink 0.8s steps(1) infinite;
+}
+.tour-visual .tv-ripple {
+  transform-origin: center;
+  opacity: 0;
+  animation: tv-ripple 1.6s ease-out infinite;
+}
+.tour-visual .tv-pick {
+  animation: tv-pick 4.5s ease-in-out infinite;
+}
+@keyframes tv-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tv-grow {
+  0% {
+    scale: 0 1;
+  }
+  45%,
+  100% {
+    scale: 1;
+  }
+}
+@keyframes tv-rise {
+  0% {
+    scale: 1 0;
+  }
+  45%,
+  100% {
+    scale: 1;
+  }
+}
+@keyframes tv-pop {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  20%,
+  100% {
+    opacity: 1;
+    translate: 0;
+  }
+}
+@keyframes tv-type {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  60%,
+  100% {
+    clip-path: inset(0);
+  }
+}
+@keyframes tv-ripple {
+  0% {
+    opacity: 0.6;
+    scale: 0.6;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+/* The frame of the picker: the header, then the left block, then the right one. */
+@keyframes tv-pick {
+  0%,
+  25% {
+    x: 26px;
+    y: 18px;
+    width: 130px;
+    height: 18px;
+  }
+  35%,
+  60% {
+    x: 26px;
+    y: 40px;
+    width: 64px;
+    height: 38px;
+  }
+  70%,
+  95% {
+    x: 92px;
+    y: 40px;
+    width: 64px;
+    height: 38px;
+  }
+}
+@keyframes tv-step {
+  33% {
+    translate: 0 18px;
+  }
+  66% {
+    translate: 0 36px;
+  }
+}
+
+/* A view without data fills its space, so the grid does not stop halfway. */
+:has(> .blank) {
+  display: flex;
+  flex-direction: column;
+}
+.blank {
+  flex: 1 0 auto;
+  justify-content: center;
 }
 
 /* :not(#_) lifts specificity above component rules without !important. */
+/* Guided tour: a lit opening in a dimmed window that glides from part to part, with a card beside it. */
+dialog.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+dialog.tour::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.tour-light {
+  position: fixed;
+  border-radius: 10px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 200vmax rgb(4 4 6 / 0.66);
+  transition:
+    top 0.45s ease,
+    left 0.45s ease,
+    width 0.45s ease,
+    height 0.45s ease;
+  animation: tour-glow 2s ease-in-out infinite;
+}
+.tour-light[data-empty="true"] {
+  outline-color: transparent;
+}
+.tour-card {
+  box-shadow: var(--float);
+  transition:
+    top 0.45s ease,
+    left 0.45s ease;
+}
+.tour-text {
+  animation: arrive 0.35s ease-out;
+}
+.tour-flow li span {
+  animation: tour-stage 3s ease-in-out infinite;
+}
+.tour-flow li:nth-child(2) span {
+  animation-delay: 1s;
+}
+.tour-flow li:nth-child(3) span {
+  animation-delay: 2s;
+}
+/* The line that carries a stage on to the next. */
+.tour-flow li + li::before {
+  content: "";
+  position: absolute;
+  top: 21px;
+  right: calc(50% + 28px);
+  width: calc(100% - 56px);
+  height: 2px;
+  background: var(--spectrum);
+  background-size: 200% 100%;
+  animation: tour-flow 1.5s linear infinite;
+}
+@keyframes tour-glow {
+  50% {
+    outline-offset: 7px;
+  }
+}
+@keyframes tour-stage {
+  0%,
+  35%,
+  100% {
+    scale: 1;
+    border-color: var(--line);
+    color: var(--muted);
+  }
+  15% {
+    scale: 1.12;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+@keyframes tour-flow {
+  to {
+    background-position: -200% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *:not(#_),
   *:not(#_)::after {

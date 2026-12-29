@@ -1,5 +1,5 @@
 // First and third party grouping. "First party" is the recorded host plus the domains the user listed.
-import type { CpuView, NetworkRequest, PageResources, ResourceReport } from "@pulse/contracts";
+import type { CpuView, NetworkRequest, PageResources, ResourceReport } from "@lagball/contracts";
 import { getDomain } from "tldts-icann";
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname : "");

@@ -1,5 +1,5 @@
 // Sampled CPU profile aggregation: functions, call tree and chronological chart.
-import { type CallNode, type CpuFunction, type CpuView, PulseError, redactUrl } from "@pulse/contracts";
+import { type CallNode, type CpuFunction, type CpuView, LagballError, redactUrl } from "@lagball/contracts";
 
 export interface CpuProfile {
   readonly nodes: readonly {
@@ -38,7 +38,7 @@ const MAX_CHART = 20_000;
 /** Samples in time order, each lasting until the next one. startSeconds is the recording start. */
 export function decodeProfile(profile: CpuProfile, startSeconds: number): Sampled[] {
   const { samples = [], timeDeltas = [], nodes } = profile;
-  if (samples.length !== timeDeltas.length) throw new PulseError("storage", "Malformed CPU profile");
+  if (samples.length !== timeDeltas.length) throw new LagballError("storage", "Malformed CPU profile");
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const parent = new Map(nodes.flatMap((n) => (n.children ?? []).map((child) => [child, n.id] as const)));
   const stacks = new Map<number, Frame[]>();
@@ -46,7 +46,7 @@ export function decodeProfile(profile: CpuProfile, startSeconds: number): Sample
     const cached = stacks.get(id);
     if (cached) return cached;
     const node = byId.get(id);
-    if (!node) throw new PulseError("storage", `CPU sample references unknown node ${id}`);
+    if (!node) throw new LagballError("storage", `CPU sample references unknown node ${id}`);
     const { functionName, url, lineNumber, columnNumber } = node.callFrame;
     const name = functionName || "(anonymous)";
     const safe = url ? redactUrl(url) : "";

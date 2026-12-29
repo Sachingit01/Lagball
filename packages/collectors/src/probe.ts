@@ -1,9 +1,9 @@
-// Injected into every document before its own scripts. Reports through window.__pulseEmit.
+// Injected into every document before its own scripts. Reports through window.__lagballEmit.
 import iife from "../../../node_modules/web-vitals/dist/web-vitals.attribution.iife.js?raw";
 
 const probe = `;(() => {
   if (window.top !== window) return;
-  const emit = window.__pulseEmit;
+  const emit = window.__lagballEmit;
   if (!emit) return;
   const doc = performance.timeOrigin + "-" + Math.random();
   let queue = [];
@@ -15,7 +15,7 @@ const probe = `;(() => {
     queue = []; dropped = 0;
     return emit(batch);
   };
-  window.__pulseFlush = () => new Promise((done) => requestIdleCallback(() => flush().then(done), { timeout: 500 }));
+  window.__lagballFlush = () => new Promise((done) => requestIdleCallback(() => flush().then(done), { timeout: 500 }));
   const short = (v) => (typeof v === "string" ? v.slice(0, 300) : v);
   const record = (m) => {
     const attribution = {};

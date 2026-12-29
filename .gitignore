@@ -4,5 +4,5 @@ artifacts/
 out/
 .turbo/
 dist/
-.pulse/
+.lagball/
 .claude/settings.local.json

@@ -1,5 +1,5 @@
 // Source map v3 decoding, limited to what coverage and CPU positions need. Input is untrusted.
-import { PulseError } from "@pulse/contracts";
+import { LagballError } from "@lagball/contracts";
 import { z } from "zod";
 import type { Range } from "./coverage.ts";
 
@@ -7,6 +7,7 @@ const SourceMap = z.object({
   version: z.literal(3),
   sources: z.array(z.string().nullable()).max(100_000),
   sourceRoot: z.string().optional(),
+  sourcesContent: z.array(z.string().nullable()).optional(),
   mappings: z.string(),
 });
 
@@ -20,7 +21,7 @@ function decodeVlq(segment: string): number[] {
   let shift = 0;
   for (const char of segment) {
     const digit = DIGITS.get(char);
-    if (digit === undefined || shift > 30) throw new PulseError("invalid_input", "Source map has invalid mappings");
+    if (digit === undefined || shift > 30) throw new LagballError("invalid_input", "Source map has invalid mappings");
     value += (digit & 31) * 2 ** shift;
     if (digit & 32) shift += 5;
     else {
@@ -29,7 +30,7 @@ function decodeVlq(segment: string): number[] {
       shift = 0;
     }
   }
-  if (shift) throw new PulseError("invalid_input", "Source map has a truncated mapping");
+  if (shift) throw new LagballError("invalid_input", "Source map has a truncated mapping");
   return out;
 }
 
@@ -47,17 +48,25 @@ const displayName = (root: string | undefined, source: string | null) =>
     .replace(/^webpack:\/\/\/?/, "")
     .slice(0, 500);
 
-export function parseSourceMap(json: string): Mapping[] {
+export interface SourceMapView {
+  readonly mappings: readonly Mapping[];
+  /** Text of each original file, where the map contains it. */
+  readonly files: ReadonlyMap<string, string | null>;
+}
+
+export const parseSourceMap = (json: string): readonly Mapping[] => readSourceMap(json).mappings;
+
+export function readSourceMap(json: string): SourceMapView {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
   } catch (cause) {
-    throw new PulseError("invalid_input", "Source map is not valid JSON", { cause });
+    throw new LagballError("invalid_input", "Source map is not valid JSON", { cause });
   }
   const parsed = SourceMap.safeParse(raw);
   if (!parsed.success)
-    throw new PulseError("invalid_input", "Not a version 3 source map (indexed maps are unsupported)");
-  const { sources, sourceRoot, mappings } = parsed.data;
+    throw new LagballError("invalid_input", "Not a version 3 source map (indexed maps are unsupported)");
+  const { sources, sourceRoot, mappings, sourcesContent } = parsed.data;
   const names = sources.map((s) => displayName(sourceRoot, s));
   const out: Mapping[] = [];
   let source = 0;
@@ -74,11 +83,35 @@ export function parseSourceMap(json: string): Mapping[] {
       source += sourceDelta;
       originalLine += lineDelta;
       const name = names[source];
-      if (name === undefined) throw new PulseError("invalid_input", "Source map refers to a source it does not list");
+      if (name === undefined) throw new LagballError("invalid_input", "Source map refers to a source it does not list");
       out.push({ line, column, source: name, originalLine });
     }
   });
-  return out;
+  return { mappings: out, files: new Map(names.map((name, i) => [name, sourcesContent?.[i] ?? null])) };
+}
+
+type Position = { readonly line: number; readonly column: number };
+const before = (a: Position, b: Position) => a.line - b.line || a.column - b.column;
+
+/** Where the generated code of an original line starts: the line itself, or the next one that has code. */
+export function generatedPosition(map: SourceMapView, file: string, line: number): Position & { original: number } {
+  let best: Mapping | undefined;
+  for (const m of map.mappings) {
+    if (m.source !== file || m.originalLine < line) continue;
+    if (!best || m.originalLine < best.originalLine || (m.originalLine === best.originalLine && before(m, best) < 0)) {
+      best = m;
+    }
+  }
+  if (!best) throw new LagballError("not_found", "No code was generated from this line or the lines after it");
+  return { line: best.line, column: best.column, original: best.originalLine };
+}
+
+/** The original line of a generated position, or null when the map has none. */
+export function originalPosition(map: SourceMapView, at: Position): { file: string; line: number } | null {
+  let best: Mapping | undefined;
+  for (const m of map.mappings) if (before(m, at) <= 0 && (!best || before(m, best) >= 0)) best = m;
+  // A mapping does not reach over the end of its line.
+  return best?.source && best.line === at.line ? { file: best.source, line: best.originalLine } : null;
 }
 
 /** Splits generated text over its original files. Each mapping covers the text up to the next one. */
@@ -93,7 +126,7 @@ export function splitBySource(
     .map((m) => ({ offset: (lineStarts[m.line] ?? Number.POSITIVE_INFINITY) + m.column, source: m.source }))
     .sort((a, b) => a.offset - b.offset);
   if (points.some((p) => p.offset > text.length)) {
-    throw new PulseError("invalid_input", "Source map does not belong to this file: it points past the end");
+    throw new LagballError("invalid_input", "Source map does not belong to this file: it points past the end");
   }
   const totals = new Map<string, { units: number; usedUnits: number }>();
   let rangeAt = 0;

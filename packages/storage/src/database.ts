@@ -1,4 +1,4 @@
-import { PulseError } from "@pulse/contracts";
+import { LagballError } from "@lagball/contracts";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrations } from "./migrations.ts";
@@ -15,7 +15,7 @@ export function lockFolder(path: string): { release: () => void } {
     lock.exec("BEGIN EXCLUSIVE");
   } catch (cause) {
     lock.close();
-    throw new PulseError("conflict", "Another PULSE is already using this data folder. Close it first.", { cause });
+    throw new LagballError("conflict", "Another Lagball is already using this data folder. Close it first.", { cause });
   }
   return { release: () => void lock.close() };
 }
@@ -26,7 +26,7 @@ export function openDatabase(path: string) {
   } catch (cause) {
     const { code } = cause as { code?: string };
     if (code !== "SQLITE_NOTADB" && code !== "SQLITE_CORRUPT") throw cause;
-    throw new PulseError(
+    throw new LagballError(
       "storage",
       `The database is damaged: ${path}. Move it away, and restore a copy from the "backups" folder if there is one.`,
       { cause },
@@ -51,7 +51,7 @@ function prepare(sqlite: Database.Database) {
   sqlite.pragma("busy_timeout = 5000");
   const version = sqlite.pragma("user_version", { simple: true }) as number;
   if (version > migrations.length) {
-    throw new PulseError("storage", `Database schema ${version} is newer than this PULSE build supports`);
+    throw new LagballError("storage", `Database schema ${version} is newer than this Lagball build supports`);
   }
   migrations.slice(version).forEach((sql, offset) => {
     sqlite.transaction(() => {

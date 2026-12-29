@@ -1,4 +1,4 @@
-import { emptyTelemetry, type NetworkRequest } from "@pulse/contracts";
+import { emptyTelemetry, type NetworkRequest } from "@lagball/contracts";
 import { expect, test } from "vitest";
 import { findFindings } from "./findings.ts";
 

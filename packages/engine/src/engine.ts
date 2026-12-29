@@ -3,9 +3,9 @@
 import { mkdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { analyzeBundle, resourceReport } from "@pulse/analysis";
-import { detectBrowser } from "@pulse/browser-manager";
-import { type CaptureConfig, PulseError, type PulseEvent, SCHEMA_VERSION } from "@pulse/contracts";
+import { analyzeBundle, resourceReport } from "@lagball/analysis";
+import { detectBrowser } from "@lagball/browser-manager";
+import { type CaptureConfig, LagballError, type LagballEvent, SCHEMA_VERSION } from "@lagball/contracts";
 import {
   annotationRepository,
   artifactStore,
@@ -20,10 +20,11 @@ import {
   scenarioRepository,
   sessionRepository,
   settingsRepository,
-} from "@pulse/storage";
+} from "@lagball/storage";
 import pino, { type Logger } from "pino";
 import { createAudits } from "./audits.ts";
 import { createJourneyCapture } from "./capture.ts";
+import { createDebugging } from "./debugging.ts";
 import { createHistory } from "./history.ts";
 import { createMaintenance } from "./maintenance.ts";
 import { createRecorder, resolveTarget } from "./recorder.ts";
@@ -34,7 +35,7 @@ import { createViews } from "./views.ts";
 
 export interface EngineOptions {
   readonly dataDir: string;
-  readonly emit: (event: PulseEvent) => void;
+  readonly emit: (event: LagballEvent) => void;
   readonly log?: Logger;
 }
 
@@ -76,6 +77,7 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
   const audits = createAudits({ sessions, artifacts, summarize, emit, log });
   const runs = createRuns({ recorder, groups, sessions, log });
   const capture = createJourneyCapture(profilesDir);
+  const debug = createDebugging({ profilesDir, emit, log });
 
   async function deleteSession(id: string): Promise<void> {
     sessions.delete(id);
@@ -90,8 +92,9 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
       (runs.activeId && "a run group") ||
       (recorder.activeId && "a recording") ||
       (audits.isBusy() && "an audit") ||
-      (capture.isBusy && "the journey recorder");
-    if (busy) throw new PulseError("conflict", `Not possible while ${busy} is already running`);
+      (capture.isBusy && "the journey recorder") ||
+      (debug.isBusy && "the debug browser");
+    if (busy) throw new LagballError("conflict", `Not possible while ${busy} is already running`);
   }
 
   /** Checks ownership, so ids from different projects cannot be combined. */
@@ -106,9 +109,18 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
     const { baseUrl, ...environment } = environments.get(environmentId);
     const scenario = input.scenarioId ? scenarios.get(input.scenarioId) : undefined;
     if (environment.projectId !== projectId || (scenario && scenario.projectId !== projectId)) {
-      throw new PulseError("invalid_input", "The environment or journey belongs to another project");
+      throw new LagballError("invalid_input", "The environment or journey belongs to another project");
     }
     return { projectId, environmentId, baseUrl, path, config, scenario };
+  }
+
+  /** The address to open, after checking that the environment belongs to the project. */
+  function addressOf({ projectId, environmentId, path }: { projectId: string; environmentId: string; path: string }) {
+    const environment = environments.get(environmentId);
+    if (environment.projectId !== projectId) {
+      throw new LagballError("invalid_input", "Environment belongs to another project");
+    }
+    return resolveTarget(environment.baseUrl, path);
   }
 
   const interrupted = sessions.failInterrupted();
@@ -131,8 +143,10 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
       if (
         owned.some((s) => s.id === recorder.activeId || s.groupId === (runs.activeId ?? "") || audits.isRunning(s.id))
       ) {
-        throw new PulseError("conflict", "Stop the running session before deleting its project");
+        throw new LagballError("conflict", "Stop the running session before deleting its project");
       }
+      if (debug.projectId === id)
+        throw new LagballError("conflict", "Close the debug browser before deleting its project");
       projects.delete(id);
       for (const session of owned) {
         views.forget(session.id);
@@ -209,12 +223,9 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
       return ok;
     },
     "scenarios.result": ({ sessionId }) => views.journey(sessionId),
-    "scenarios.capture": async ({ projectId, environmentId, path }) => {
+    "scenarios.capture": async (input) => {
       assertIdle();
-      const environment = environments.get(environmentId);
-      if (environment.projectId !== projectId)
-        throw new PulseError("invalid_input", "Environment belongs to another project");
-      await capture.start(resolveTarget(environment.baseUrl, path));
+      await capture.start(addressOf(input));
       return ok;
     },
     "scenarios.captureStop": () => capture.stop(),
@@ -232,6 +243,7 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
     "heap.objects": ({ sessionId, name, constructorName }) => views.heapObjects(sessionId, name, constructorName),
     "heap.path": ({ sessionId, name, objectId }) => views.heapPath(sessionId, name, objectId),
     "heap.compare": ({ sessionId, before, after }) => views.heapDiff(sessionId, before, after),
+    "heap.suspects": ({ sessionId }) => views.heapSuspects(sessionId),
     "heap.allocations": ({ sessionId }) => views.allocations(sessionId),
     "coverage.get": ({ sessionId }) => views.coverage(sessionId),
     "coverage.source": async ({ sessionId, id }) => ({ text: await views.source(sessionId, id) }),
@@ -259,24 +271,110 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
     "telemetry.get": ({ sessionId }) => views.telemetry(sessionId),
     "network.list": ({ sessionId }) => network.list(sessionId),
     "network.export": ({ sessionId }) => ({
-      fileName: `pulse-network-${sessionId}.json`,
+      fileName: `lagball-network-${sessionId}.json`,
       json: JSON.stringify({ sessionId, redacted: true, requests: network.list(sessionId) }, null, 2),
     }),
     "trace.query": ({ sessionId, resolutionMs, fromMs, toMs }) => views.trace(sessionId, resolutionMs, fromMs, toMs),
     "cpu.query": ({ sessionId, fromMs, toMs }) => views.cpu(sessionId, fromMs, toMs),
-    "audits.run": ({ projectId, environmentId, path, formFactor }) => {
+    "audits.run": ({ projectId, environmentId, path, formFactor, throttling }) => {
       assertIdle();
-      const environment = environments.get(environmentId);
-      if (environment.projectId !== projectId)
-        throw new PulseError("invalid_input", "Environment belongs to another project");
-      return audits.run({ projectId, environmentId, url: resolveTarget(environment.baseUrl, path), formFactor });
+      const url = addressOf({ projectId, environmentId, path });
+      return audits.run({ projectId, environmentId, url, formFactor, throttling });
     },
     "audits.get": ({ sessionId }) => views.audit(sessionId),
     "audits.raw": async ({ sessionId }) => ({
-      fileName: `pulse-lighthouse-${sessionId}.json`,
+      fileName: `lagball-lighthouse-${sessionId}.json`,
       json: (await artifacts.read(sessionId, "lighthouse.json")).toString("utf8"),
     }),
     "findings.list": ({ sessionId }) => history.findings(sessionId),
+    "issues.list": ({ sessionId }) => history.issues(sessionId),
+
+    "debug.start": ({ projectId, environmentId, path, ...options }) => {
+      assertIdle();
+      return debug.start({ projectId, url: addressOf({ projectId, environmentId, path }), ...options });
+    },
+    "debug.stop": async () => {
+      await debug.stop();
+      return ok;
+    },
+    "debug.state": () => debug.state(),
+    "debug.navigate": async ({ to }) => {
+      await debug.session.navigate(to);
+      return ok;
+    },
+    "debug.open": async ({ url }) => {
+      await debug.session.open(url);
+      return ok;
+    },
+    "debug.show": async ({ on }) => {
+      await debug.session.show(on);
+      return ok;
+    },
+    "debug.input": async (event) => {
+      await debug.session.input(event);
+      return ok;
+    },
+    "debug.conditions": async (conditions) => {
+      await debug.session.apply(conditions);
+      return ok;
+    },
+    "debug.evaluate": ({ expression, frameId }) => debug.session.evaluate(expression, frameId),
+    "debug.properties": ({ objectId }) => debug.session.properties(objectId),
+    "debug.clearConsole": async () => {
+      await debug.session.clearConsole();
+      return ok;
+    },
+    "dom.children": ({ id }) => debug.session.dom.children(id),
+    "dom.search": ({ query }) => debug.session.dom.search(query),
+    "dom.details": ({ id }) => debug.session.dom.details(id),
+    "dom.setRule": async ({ range, declarations }) => {
+      await debug.session.dom.setRule(range, declarations);
+      return ok;
+    },
+    "dom.html": async ({ id }) => ({ html: await debug.session.dom.html(id) }),
+    "dom.setHtml": async ({ id, html }) => {
+      await debug.session.dom.setHtml(id, html);
+      return ok;
+    },
+    "dom.highlight": async ({ id }) => {
+      await debug.session.dom.highlight(id);
+      return ok;
+    },
+    "dom.pick": async ({ on }) => {
+      await debug.session.pick(on);
+      return ok;
+    },
+    "sources.list": () => debug.session.sources.list(),
+    "sources.originals": ({ scriptId }) => debug.session.sources.originals(scriptId),
+    "sources.text": ({ scriptId, file }) => debug.session.sources.text(scriptId, file),
+    "breakpoints.add": ({ scriptId, file, line, condition }) =>
+      debug.session.sources.addBreakpoint(scriptId, file, line, condition),
+    "breakpoints.remove": async ({ id }) => {
+      await debug.session.sources.removeBreakpoint(id);
+      return ok;
+    },
+    "debugger.control": async ({ action }) => {
+      await debug.session.sources.control(action);
+      return ok;
+    },
+    "debugger.pauseOn": async ({ mode }) => {
+      await debug.session.sources.pauseOnExceptions(mode);
+      return ok;
+    },
+    "application.get": () => debug.session.storage.all(),
+    "application.records": ({ database, store, skip }) => debug.session.storage.records(database, store, skip),
+    "application.cached": ({ cacheId, skip }) => debug.session.storage.cached(cacheId, skip),
+    "application.change": async (change) => {
+      await debug.session.storage.change(change);
+      return ok;
+    },
+    "traffic.list": () => debug.session.traffic.list(),
+    "traffic.get": ({ requestId }) => debug.session.traffic.get(requestId),
+    "traffic.clear": () => {
+      debug.session.traffic.clear();
+      return ok;
+    },
+
     "annotations.list": ({ sessionId }) => annotations.list(sessionId),
     "annotations.create": (input) => {
       sessions.get(input.sessionId);
@@ -297,6 +395,7 @@ export async function createEngine({ dataDir, emit, log = pino({ level: "info" }
       router.abortAll();
       await runs.shutdown(); // also ends a single recording
       await capture.shutdown();
+      await debug.shutdown();
       await audits.shutdown();
       db.sqlite.close();
       lock.release();

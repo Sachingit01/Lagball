@@ -5,12 +5,14 @@ import {
   metricDefinition,
   type Session,
   type Unit,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { conditionKey } from "../sessions.ts";
 import { useStore } from "../store.ts";
 import { bytes, DataTable, ErrorText, Field, Heading, LineChart, ms, Note, Panel, useLoad } from "../ui.tsx";
+import { Badge, Stat, Stats, type Tone } from "../viz.tsx";
 import { SessionPicker } from "./SessionPicker.tsx";
 
 export function formatUnit(value: number | null | undefined, unit: Unit): string {
@@ -22,20 +24,26 @@ export function formatUnit(value: number | null | undefined, unit: Unit): string
 const signed = (value: number, unit: Unit) =>
   `${value > 0 ? "+" : value < 0 ? "-" : ""}${formatUnit(Math.abs(value), unit)}`;
 
-const TONE: Record<string, string> = { improved: "text-(--good)", regressed: "text-(--danger)" };
+const VERDICTS: Record<MetricDelta["verdict"], { tone: Tone; text: string }> = {
+  regressed: { tone: "danger", text: "Got worse" },
+  improved: { tone: "good", text: "Got better" },
+  unchanged: { tone: "muted", text: "No clear change" },
+  inconclusive: { tone: "warning", text: "No verdict possible" },
+  unavailable: { tone: "muted", text: "Not measured" },
+};
 const side = (stats: MetricDelta["baseline"], unit: Unit) =>
   stats
     ? `${formatUnit(stats.median, unit)} (${formatUnit(stats.min, unit)} to ${formatUnit(stats.max, unit)}, n=${stats.runs})`
     : "not measured";
 
-function DeltaBar({ relative }: { relative: number | null }) {
+function DeltaBar({ relative, tone }: { relative: number | null; tone: Tone }) {
   if (relative === null) return <span className="text-(--muted)">n/a</span>;
   const share = Math.min(1, Math.abs(relative)) * 40;
   return (
     <span className="flex items-center gap-2">
       <svg width="82" height="10" aria-hidden="true">
-        <line x1="41" y1="0" x2="41" y2="10" stroke="var(--muted)" />
-        <rect x={relative < 0 ? 41 - share : 41} y="2" width={share} height="6" fill="var(--network)" />
+        <line x1="41" y1="0" x2="41" y2="10" stroke="var(--edge)" />
+        <rect x={relative < 0 ? 41 - share : 41} y="2" width={share} height="6" rx="2" fill={`var(--${tone})`} />
       </svg>
       {(relative * 100).toFixed(1)}%
     </span>
@@ -49,7 +57,8 @@ function Result({ comparison }: { comparison: Comparison }) {
   return (
     <>
       {warnings.map((w) => (
-        <p key={w} role="alert" className="m-0 px-3 py-1 text-(--warning)">
+        <p key={w} role="alert" className="m-0 flex items-start gap-2 px-4 pt-3 text-(--warning)">
+          <Icon name="warning" />
           {w}
         </p>
       ))}
@@ -61,8 +70,27 @@ function Result({ comparison }: { comparison: Comparison }) {
           rows={mismatches.map((m) => ({ key: m.key, cells: [m.key, m.baseline, m.candidate] }))}
         />
       )}
+      <Stats>
+        {(["regressed", "improved", "unchanged", "inconclusive"] as const).map((verdict) => {
+          const found = metrics.filter((m) => m.verdict === verdict);
+          return (
+            <Stat
+              key={verdict}
+              label={VERDICTS[verdict].text}
+              value={found.length}
+              tone={found.length && verdict !== "unchanged" ? VERDICTS[verdict].tone : undefined}
+              hint={
+                found
+                  .slice(0, 3)
+                  .map((m) => m.label)
+                  .join(", ") || "No metric"
+              }
+            />
+          );
+        })}
+      </Stats>
       <Heading>Metrics (median, range, runs)</Heading>
-      <label className="flex items-center gap-2 px-3 py-1">
+      <label className="flex items-center gap-2 px-4 py-1">
         <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />
         Only improved or regressed
       </label>
@@ -77,10 +105,10 @@ function Result({ comparison }: { comparison: Comparison }) {
             side(m.baseline, m.unit),
             side(m.candidate, m.unit),
             m.absolute === null ? "n/a" : signed(m.absolute, m.unit),
-            <DeltaBar key="bar" relative={m.relative} />,
-            <strong key="verdict" className={TONE[m.verdict] ?? ""}>
+            <DeltaBar key="bar" relative={m.relative} tone={VERDICTS[m.verdict].tone} />,
+            <Badge key="verdict" tone={VERDICTS[m.verdict].tone}>
               {m.verdict}
-            </strong>,
+            </Badge>,
             m.reason,
           ],
         }))}
@@ -150,7 +178,7 @@ function Trend({ sessions }: { sessions: readonly Session[] }) {
   return (
     <>
       <Heading>History of sessions with the same settings as the selected one</Heading>
-      <div className="px-3">
+      <div className="px-4">
         <Field label="Metric">
           <select className="max-w-[320px]" value={metric} onChange={(e) => setMetric(e.target.value)}>
             {names.map((name) => (
@@ -182,7 +210,7 @@ export function Compare() {
     ready ? call("comparisons.create", { baselineIds: [...baselineIds], candidateIds: [...candidateIds] }) : null,
   );
   return (
-    <Panel title="Compare">
+    <Panel view="compare">
       <SessionPicker />
       {error && <ErrorText>{error}</ErrorText>}
       {!ready && <Note>Tick at least one baseline and one candidate. Three or more on each side allow a verdict.</Note>}

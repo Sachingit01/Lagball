@@ -1,14 +1,15 @@
 # Security
 
-PULSE opens web pages you choose and stores what it records on your computer. Test only sites you are authorized to test.
+Lagball opens web pages you choose and stores what it records on your computer. Test only sites you are authorized to test.
 
 **Boundaries**
 
 - The interface runs sandboxed with context isolation, without Node, with a strict Content-Security-Policy, without
   navigation, new windows or permissions. The main process checks the sender, and every command is validated.
-- Recorded pages run in a separate Chrome with its sandbox on, a PULSE-owned profile, and a pipe instead of a debugging port.
+- Recorded pages run in a separate Chrome with its sandbox on, a Lagball-owned profile, and a pipe instead of a debugging port.
 - Your personal Chrome profile is never used. Certificate errors are never ignored.
-- Cookies, authorization headers and bodies are not stored. Query parameters with sensitive names are redacted.
+- Cookies, authorization headers and bodies of recordings are not stored. The debug browser shows them for the open page,
+  keeps them in memory only, and runs JavaScript in that page only when you enter it. Query parameters with sensitive names are redacted.
 - Secrets for journeys stay in memory, and their values are masked in stored text. Password-like input is not captured.
 - Imported archives are limited in size and entry count, accept known file names only, are checked by schema and
   checksum, and are added as new sessions. They are never unpacked to paths they name.

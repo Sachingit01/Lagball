@@ -6,7 +6,7 @@ import pino from "pino";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { createEngine, type Engine } from "./engine.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "pulse-engine-"));
+const dir = mkdtempSync(join(tmpdir(), "lagball-engine-"));
 let engine: Engine;
 beforeAll(async () => {
   engine = await createEngine({ dataDir: dir, emit: () => {}, log: pino({ level: "silent" }) });

@@ -1,11 +1,11 @@
 // Secret values live in memory only. Everything written to disk passes through mask().
-import { PulseError } from "@pulse/contracts";
+import { LagballError } from "@lagball/contracts";
 
 export type Secrets = ReadonlyMap<string, string>;
 
 export function secretValue(secrets: Secrets, name: string): string {
   const value = secrets.get(name);
-  if (value === undefined) throw new PulseError("invalid_input", `Secret ${name} is not set`);
+  if (value === undefined) throw new LagballError("invalid_input", `Secret ${name} is not set`);
   return value;
 }
 

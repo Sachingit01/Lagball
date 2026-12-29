@@ -36,7 +36,7 @@ test("file names in the documentation belong to the current version of the app",
   const { version } = JSON.parse(readFileSync(new URL("../../apps/desktop/package.json", import.meta.url), "utf8"));
   const texts = [new URL("../../README.md", import.meta.url), ...allDocs.map((d) => new URL(`${d.slug}.mdx`, DOCS))];
   for (const url of texts)
-    for (const [name, found] of readFileSync(url, "utf8").matchAll(/pulse-workstation_(\d+\.\d+\.\d+)_/g))
+    for (const [name, found] of readFileSync(url, "utf8").matchAll(/lagball_(\d+\.\d+\.\d+)_/g))
       assert.equal(found, version, `${url.pathname} names ${name}`);
 });
 

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type RefObject, useState } from "react";
+import { Icon } from "../icons.tsx";
 import type { Command } from "./commands.ts";
 
 export function Palette({ commands, dialog }: { commands: Command[]; dialog: RefObject<HTMLDialogElement | null> }) {
@@ -23,7 +24,7 @@ export function Palette({ commands, dialog }: { commands: Command[]; dialog: Ref
     <dialog
       ref={dialog}
       aria-label="Command palette"
-      className="mt-[12vh] w-[520px] max-w-[92vw] p-0"
+      className="mx-auto mt-[12vh] w-[580px] overflow-hidden max-w-[92vw] p-0"
       onClose={() => {
         setQuery("");
         setAt(0);
@@ -35,21 +36,24 @@ export function Palette({ commands, dialog }: { commands: Command[]; dialog: Ref
           run(matches[chosen]);
         }}
       >
-        <input
-          className="min-h-11 w-full rounded-none border-0 border-b bg-transparent px-4"
-          role="combobox"
-          aria-label="Search commands"
-          aria-expanded="true"
-          aria-controls="commands"
-          aria-activedescendant={matches.length ? `command-${chosen}` : undefined}
-          placeholder="Search views and actions"
-          value={query}
-          onKeyDown={onKey}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setAt(0);
-          }}
-        />
+        <div className="flex items-center border-b border-(--line) pl-4 text-(--muted)">
+          <Icon name="search" />
+          <input
+            className="min-h-12! w-full rounded-none! border-0! bg-transparent! px-3! text-[15px] text-(--text) outline-none!"
+            role="combobox"
+            aria-label="Search commands"
+            aria-expanded="true"
+            aria-controls="commands"
+            aria-activedescendant={matches.length ? `command-${chosen}` : undefined}
+            placeholder="Search views and actions"
+            value={query}
+            onKeyDown={onKey}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setAt(0);
+            }}
+          />
+        </div>
       </form>
       <div id="commands" role="listbox" aria-label="Commands" className="m-0 max-h-[50vh] overflow-auto p-1.5">
         {matches.map((c, i) => (
@@ -60,10 +64,15 @@ export function Palette({ commands, dialog }: { commands: Command[]; dialog: Ref
             role="option"
             tabIndex={-1}
             aria-selected={i === chosen}
-            className={`quiet flex w-full justify-between! text-left ${i === chosen ? "bg-(--line)!" : ""}`}
+            className={`quiet flex w-full justify-between! text-left ${i === chosen ? "bg-(--accent)/14!" : ""}`}
             onClick={() => run(c)}
           >
-            <span>{c.name}</span>
+            <span className="flex items-center gap-2.5">
+              <span className="text-(--muted)">
+                <Icon name={c.icon} />
+              </span>
+              {c.name}
+            </span>
             <kbd className="text-[11px] text-(--muted)">{c.key}</kbd>
           </button>
         ))}

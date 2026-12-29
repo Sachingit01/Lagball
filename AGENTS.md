@@ -1,4 +1,4 @@
-# PULSE agent notes
+# Lagball agent notes
 
 Master documents, which win over this file: `PULSE-AGENT-LOOP.md` and `PULSE-PHASE-PROMPTS.md`.
 Verified status: `PROGRESS.md`. Decisions: `docs/adr/`. Commands: `README.md`.
@@ -18,5 +18,6 @@ Verified status: `PROGRESS.md`. Decisions: `docs/adr/`. Commands: `README.md`.
 - its documentation (`website/src/content/docs`), features, questions and screenshots (`website/src/shots`) are true again;
 - the roadmap no longer lists what is now done.
 
+With a release: remove the remarks "the release after <old version>" (search `website/src` and `README.md`).
 After publishing a release: run `pnpm snapshot` in `website/`, commit `releases.json`, merge, and check the live
 downloads and changelog pages. While the repository is private, the site shows only what is in that file.

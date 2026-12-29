@@ -1,5 +1,5 @@
 // Pure request model. CDP events may arrive out of order, so every update tolerates missing predecessors.
-import { type NetworkRequest, type Phases, redactText, redactUrl } from "@pulse/contracts";
+import { type NetworkRequest, type Phases, redactText, redactUrl } from "@lagball/contracts";
 
 // Only headers that explain caching and delivery. Cookies and authorization are never read.
 const SAFE_HEADERS = new Set([
@@ -10,6 +10,7 @@ const SAFE_HEADERS = new Set([
   "content-encoding",
   "content-length",
   "content-type",
+  "date",
   "etag",
   "expires",
   "if-modified-since",
@@ -207,6 +208,11 @@ export function createNetworkModel(limit = 20_000) {
       const errorText = redactText(e.blockedReason ?? (e.canceled ? "canceled" : e.errorText));
       const entry = update(e.requestId, { state: "failed", errorText });
       if (entry) entry.endedAt = e.timestamp;
+    },
+    clear(): void {
+      all.length = 0;
+      dropped = 0;
+      for (const list of [current, revalidated, fromMemory]) list.clear();
     },
     counts(): { requests: number; failed: number; dropped: number } {
       return { requests: all.length, failed: all.filter((e) => e.request.state === "failed").length, dropped };

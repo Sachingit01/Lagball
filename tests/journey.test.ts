@@ -3,7 +3,7 @@ import { randomUUIDv7 } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import type { CommandInput, Step } from "@pulse/contracts";
+import type { CommandInput, Step } from "@lagball/contracts";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { FIXTURE_PASSWORD } from "../fixtures/lab.ts";
 import { labEngine } from "./lab-engine.ts";
@@ -208,7 +208,7 @@ test("slow and improved versions: verdicts, budgets, report, exports and import"
   const { log } = JSON.parse(Buffer.from(har.base64, "base64").toString("utf8"));
   expect(log.entries.length).toBeGreaterThanOrEqual(3);
 
-  const packed = await t.call("exports.create", { sessionIds, baselineIds: [], format: "pulse", raw: [] });
+  const packed = await t.call("exports.create", { sessionIds, baselineIds: [], format: "lagball", raw: [] });
   const content = JSON.parse(gunzipSync(Buffer.from(packed.base64, "base64")).toString("utf8"));
   const names = new Set(content.entries.map((e: { file: string }) => e.file));
   expect([...names].sort()).toEqual([
@@ -249,7 +249,7 @@ test("storage: pinned sessions survive pruning, and the backup opens", async () 
   expect(await t.call("sessions.list", { projectId: t.projectId })).toMatchObject([{ pinned: true, release: "v1" }]);
   expect((await t.call("storage.usage", {})).projects).toHaveLength(2);
 
-  const { openDatabase, sessionRepository } = await import("@pulse/storage");
+  const { openDatabase, sessionRepository } = await import("@lagball/storage");
   const copy = openDatabase(backup.path);
   expect(sessionRepository(copy).list(t.projectId).length).toBe(preview.sessions + 1);
   copy.sqlite.close();

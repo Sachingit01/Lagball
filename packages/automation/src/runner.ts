@@ -1,13 +1,13 @@
 // Runs a journey step by step. Stops at the first failure and marks the rest as skipped.
 import {
   type JourneyResult,
+  LagballError,
   type Locator as LocatorSpec,
   type PageMark,
-  PulseError,
   redactText,
   type ScenarioFields,
   type Step,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import type { FrameLocator, Locator, Page } from "playwright";
 import { maskSecrets, type Secrets, secretValue } from "./secrets.ts";
 
@@ -86,7 +86,7 @@ async function find(
       }
       seen.push(`${describe(spec)} matched ${count} elements`);
     }
-    if (performance.now() > deadline) throw new PulseError("timeout", seen.join("; "));
+    if (performance.now() > deadline) throw new LagballError("timeout", seen.join("; "));
     await page.waitForTimeout(100);
   }
 }
@@ -147,19 +147,19 @@ export async function runScenario(options: RunnerOptions): Promise<JourneyResult
         for (;;) {
           const text = (await locator.textContent()) ?? "";
           if (text.includes(step.text)) return warning;
-          if (performance.now() > deadline) throw new PulseError("timeout", `Text is "${text.trim().slice(0, 200)}"`);
+          if (performance.now() > deadline) throw new LagballError("timeout", `Text is "${text.trim().slice(0, 200)}"`);
           await page.waitForTimeout(100);
         }
       }
       case "wait-response":
         while (!responses.some((r) => r.at >= causeAt && r.url.includes(step.urlContains))) {
-          if (performance.now() > deadline) throw new PulseError("timeout", "No matching response arrived");
+          if (performance.now() > deadline) throw new LagballError("timeout", "No matching response arrived");
           await page.waitForTimeout(50);
         }
         return null;
       case "assert-url":
         while (!page.url().includes(step.contains)) {
-          if (performance.now() > deadline) throw new PulseError("timeout", `URL is ${page.url()}`);
+          if (performance.now() > deadline) throw new LagballError("timeout", `URL is ${page.url()}`);
           await page.waitForTimeout(100);
         }
         return null;

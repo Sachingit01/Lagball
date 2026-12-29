@@ -1,11 +1,11 @@
 {
-  "name": "@pulse/cli",
-  "version": "0.2.0",
+  "name": "@lagball/cli",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "bin": {
-    "pulse": "dist/pulse.mjs"
+    "lagball": "dist/lagball.mjs"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -15,8 +15,8 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@pulse/contracts": "workspace:*",
-    "@pulse/engine": "workspace:*",
+    "@lagball/contracts": "workspace:*",
+    "@lagball/engine": "workspace:*",
     "pino": "10.4.0",
     "zod": "4.6.7"
   }

@@ -7,7 +7,7 @@ import { EXTERNAL } from "./externals.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
 const { version } = JSON.parse(readFileSync(join(here, "package.json"), "utf8"));
-const icon = join(here, "assets/pulse"); // the packager adds the extension of the target system
+const icon = join(here, "assets/lagball"); // the packager adds the extension of the target system
 
 /** Node's lookup: the closest node_modules above `from` that holds the package. */
 function locate(name, from) {
@@ -41,7 +41,7 @@ function copyExternals(buildPath) {
 function signLocally({ platform, outputPaths }) {
   if (platform !== "darwin") return;
   for (const path of outputPaths) {
-    execFileSync("codesign", ["--force", "--deep", "--sign", "-", join(path, "PULSE.app")], { stdio: "inherit" });
+    execFileSync("codesign", ["--force", "--deep", "--sign", "-", join(path, "Lagball.app")], { stdio: "inherit" });
   }
 }
 
@@ -50,9 +50,9 @@ export default {
   rebuildConfig: { onlyModules: [] },
   packagerConfig: {
     asar: { unpack: "**/*.node" },
-    executableName: "pulse",
+    executableName: "lagball",
     icon,
-    appBundleId: "io.github.sachingit01.pulse",
+    appBundleId: "io.github.sachingit01.lagball",
     extraResource: ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md"].map((file) => join(root, file)),
     // Vite bundles everything except the externals, which the hook below copies in.
     ignore: (path) => path !== "" && !/^\/(\.vite|package\.json)(\/|$)/.test(path),
@@ -67,9 +67,9 @@ export default {
       name: "@electron-forge/maker-squirrel",
       platforms: ["win32"],
       config: {
-        name: "pulse_workstation",
-        exe: "pulse.exe",
-        setupExe: `pulse-workstation_${version}_x64-setup.exe`,
+        name: "lagball",
+        exe: "lagball.exe",
+        setupExe: `lagball_${version}_x64-setup.exe`,
         setupIcon: `${icon}.ico`,
         noMsi: true,
       },

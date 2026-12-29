@@ -1,8 +1,10 @@
-import { type CaptureConfig, DEVICES, NETWORKS, type RunGroup, type Session } from "@pulse/contracts";
+import { type CaptureConfig, DEVICES, NETWORKS, type RunGroup, type Session } from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { isActive, useActiveSession, useStore } from "../store.ts";
-import { DataTable, Empty, ErrorText, Field, Heading, Note, Panel, useLoad } from "../ui.tsx";
+import { DataTable, ErrorText, Field, Heading, NoProject, Note, Panel, useLoad } from "../ui.tsx";
+import { Badge, Bar } from "../viz.tsx";
 import { openPanel } from "../workspace.tsx";
 
 /** What the candidate may change. Exactly one of these differs, which the engine checks again. */
@@ -85,13 +87,22 @@ function Groups({ groups, sessions }: { groups: readonly RunGroup[]; sessions: r
       rows={groups.map((g) => {
         const runs = sessions.filter((s) => s.groupId === g.id);
         const running = runs.some(isActive);
+        const failed = runs.filter((s) => s.state === "failed").length;
         return {
           key: g.id,
           cells: [
             g.name,
             g.variable ? (VARIABLES[g.variable as Variable] ?? g.variable) : "none, repeated runs",
-            `${runs.filter((s) => s.state === "completed").length} completed`,
-            runs.filter((s) => s.state === "failed").length,
+            <Bar key="runs" value={runs.filter((s) => s.state === "completed").length} max={runs.length} token="good">
+              {runs.filter((s) => s.state === "completed").length} completed
+            </Bar>,
+            failed ? (
+              <Badge key="failed" tone="danger">
+                {failed}
+              </Badge>
+            ) : (
+              0
+            ),
             <span key="actions" className="flex gap-2">
               <button type="button" disabled={running || runs.length === 0} onClick={() => show(g)}>
                 {g.kind === "experiment" ? "Compare both sides" : "Use as candidate"}
@@ -117,7 +128,7 @@ export function Experiments() {
   const [variable, setVariable] = useState<Variable | "">("");
   const [value, setValue] = useState("");
   const groups = useLoad(`runs ${projectId}`, async () => (projectId ? call("runs.list", { projectId }) : []));
-  if (!projectId || !environmentId) return <Empty>Create a project and an environment first.</Empty>;
+  if (!projectId || !environmentId) return <NoProject view="experiments" />;
 
   const candidate: CaptureConfig | null = !variable
     ? null
@@ -139,14 +150,14 @@ export function Experiments() {
     }).then(groups.reload, report);
   const total = count * (candidate ? 2 : 1);
   return (
-    <Panel title="Experiments">
+    <Panel view="experiments">
       <Note>
         Repeats the recording with the current settings ({capture.device}, network {capture.network}, {capture.mode},{" "}
         {scenarioId ? "with the selected journey" : `path ${path}, ${capture.maxDurationSec} s each`}). To test an idea,
         change one setting: baseline and candidate runs then alternate.
       </Note>
       <form
-        className="grid max-w-[720px] grid-cols-2 gap-3 p-3"
+        className="card m-4 grid max-w-[760px] grid-cols-2 gap-4 p-4"
         onSubmit={(e) => {
           e.preventDefault();
           void start();
@@ -177,9 +188,10 @@ export function Experiments() {
         {variable && <ValueInput variable={variable} value={value} onChange={setValue} />}
         <button
           type="submit"
-          className="primary w-max"
+          className="primary w-max self-end"
           disabled={!name.trim() || active !== null || (variable !== "" && !value.trim())}
         >
+          <Icon name="play" />
           Start {total} recording(s)
         </button>
       </form>

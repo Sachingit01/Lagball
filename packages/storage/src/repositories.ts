@@ -4,10 +4,10 @@ import {
   type Budget,
   type BudgetFields,
   type Environment,
+  LagballError,
   type Metric,
   type NetworkRequest,
   type Project,
-  PulseError,
   type RunGroup,
   type Scenario,
   type ScenarioFields,
@@ -15,7 +15,7 @@ import {
   type SessionMetric,
   type SessionState,
   type Settings,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Db } from "./database.ts";
 import {
@@ -36,7 +36,7 @@ const inserted = sql`rowid`;
 const now = () => new Date().toISOString();
 
 function found<T>(row: T | undefined, what: string): T {
-  if (row === undefined) throw new PulseError("not_found", `${what} not found`);
+  if (row === undefined) throw new LagballError("not_found", `${what} not found`);
   return row;
 }
 
@@ -46,7 +46,7 @@ function unique<T>(message: string, write: () => T): T {
     return write();
   } catch (error) {
     const cause = (error as { cause?: unknown }).cause ?? error;
-    if ((cause as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE") throw new PulseError("conflict", message);
+    if ((cause as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE") throw new LagballError("conflict", message);
     throw error;
   }
 }
@@ -157,7 +157,7 @@ export function sessionRepository(db: Db) {
       );
     },
     delete(id: string): void {
-      if (!TERMINAL.includes(get(id).state)) throw new PulseError("conflict", "Stop the session before deleting it");
+      if (!TERMINAL.includes(get(id).state)) throw new LagballError("conflict", "Stop the session before deleting it");
       db.delete(sessions).where(eq(sessions.id, id)).run();
     },
     /** A session still active at startup lost its process; mark it failed. */

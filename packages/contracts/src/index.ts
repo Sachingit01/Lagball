@@ -1,6 +1,7 @@
 export * from "./analysis.ts";
 export * from "./capture.ts";
 export * from "./commands.ts";
+export * from "./debug.ts";
 export * from "./entities.ts";
 export * from "./errors.ts";
 export * from "./inspect.ts";

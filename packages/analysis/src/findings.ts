@@ -1,5 +1,33 @@
 // Deterministic rules over observed data. Every finding names its evidence.
-import type { AuditSummary, CoverageView, Finding, NetworkRequest, PageResources, Telemetry } from "@pulse/contracts";
+import type {
+  AllocationSite,
+  AuditSummary,
+  CodePlace,
+  CoverageView,
+  CpuFunction,
+  CpuView,
+  Finding,
+  HeapObject,
+  LeakSuspect,
+  NetworkRequest,
+  PageResources,
+  RenderingView,
+  Telemetry,
+} from "@lagball/contracts";
+import { redactUrl } from "@lagball/contracts";
+
+export interface PageError {
+  readonly text: string;
+  /** Known only for the live page: recordings keep the text alone. */
+  readonly place: CodePlace | null;
+}
+export interface MemoryEvidence {
+  readonly snapshots: number;
+  readonly suspects: readonly LeakSuspect[];
+  /** Detached nodes of the newest snapshot. */
+  readonly detached: readonly HeapObject[];
+  readonly allocations: readonly AllocationSite[] | null;
+}
 
 export interface Evidence {
   readonly telemetry: Telemetry | null;
@@ -7,6 +35,12 @@ export interface Evidence {
   readonly audit: AuditSummary | null;
   readonly page?: PageResources | null;
   readonly coverage?: CoverageView | null;
+  readonly rendering?: RenderingView | null;
+  readonly cpu?: CpuView | null;
+  /** Reading heap snapshots is slow, so only callers that need them pass them. */
+  readonly memory?: MemoryEvidence | null;
+  /** Errors of the live page. For recordings they are read from the telemetry. */
+  readonly errors?: readonly PageError[];
 }
 
 type Rule = (evidence: Evidence) => Finding[];
@@ -230,6 +264,9 @@ const uncached: Rule = ({ requests }) => {
   ];
 };
 
+export const isFailedAudit = ({ score, mode }: AuditSummary["audits"][number]) =>
+  score !== null && score < 0.9 && (mode === "binary" || mode === "metricSavings" || mode === "numeric");
+
 const audits: Rule = ({ audit }) => {
   if (!audit) return [];
   const axe = (audit.axe?.violations ?? []).map((v) =>
@@ -245,27 +282,142 @@ const audits: Rule = ({ audit }) => {
       verify: "Run the audit again, then check keyboard and screen reader behaviour by hand.",
     }),
   );
-  const lighthouse = audit.audits
-    .filter(
-      (a) =>
-        a.score !== null &&
-        a.score < 0.9 &&
-        (a.mode === "binary" || a.mode === "metricSavings" || a.mode === "numeric"),
-    )
-    .map((a) =>
-      finding({
-        ruleId: `lighthouse-${a.id}`,
-        severity: (a.score ?? 0) < 0.5 ? "warning" : "info",
-        title: a.title,
-        detail: `${a.displayValue ? `${a.displayValue}. ` : ""}${a.description}`.slice(0, 500),
-        basis: "modelled",
-        confidence: "medium",
-        evidence: [{ source: "lighthouse", ref: a.id, startMs: null }],
-        fix: "Open the audit in the raw Lighthouse report for the affected items.",
-        verify: "Run the audit again with the same form factor.",
-      }),
-    );
+  // An audit can belong to several categories.
+  const lighthouse = [...new Map(audit.audits.map((a) => [a.id, a])).values()].filter(isFailedAudit).map((a) =>
+    finding({
+      ruleId: `lighthouse-${a.id}`,
+      severity: (a.score ?? 0) < 0.5 ? "warning" : "info",
+      title: a.title,
+      detail: `${a.displayValue ? `${a.displayValue}. ` : ""}${a.description}`.slice(0, 500),
+      basis: "modelled",
+      confidence: "medium",
+      evidence: [{ source: "lighthouse", ref: a.id, startMs: null }],
+      fix: "Open this check in the Audit view, which lists the affected resources and elements.",
+      verify: "Run the audit again with the same form factor.",
+    }),
+  );
   return [...axe, ...lighthouse];
+};
+
+/** Failed loads are reported by the network rule already. */
+const ERROR_LEVELS = new Set(["error", "exception"]);
+export const pageErrors = ({ telemetry, errors }: Evidence): readonly PageError[] => {
+  const all =
+    errors ??
+    (telemetry?.console ?? []).filter((e) => ERROR_LEVELS.has(e.level)).map((e) => ({ text: e.text, place: null }));
+  return all.filter((e) => !e.text.startsWith("Failed to load resource"));
+};
+const scriptErrors: Rule = (evidence) => {
+  const list = [...new Map(pageErrors(evidence).map((e) => [e.text, e])).values()];
+  if (!list.length) return [];
+  return [
+    finding({
+      ruleId: "script-errors",
+      severity: "warning",
+      title: `${list.length} different error(s) in the console`,
+      detail: list
+        .slice(0, 3)
+        .map((e) => e.text.slice(0, 300))
+        .join("\n"),
+      basis: "measured",
+      confidence: "high",
+      evidence: list.slice(0, 20).map((e) => ({ source: "console", ref: e.text.slice(0, 300), startMs: null })),
+      fix: "Fix the code that throws or logs each error.",
+      verify: "Record the same steps again and check that the console has no error.",
+    }),
+  ];
+};
+
+// The limits of the next two rules are Lagball's own, chosen to leave out what nobody notices.
+const SLOW_FRAME_SHARE = 0.05;
+const slowFrames: Rule = ({ rendering }) => {
+  if (!rendering || rendering.refreshMs === null || !rendering.slow.length) return [];
+  const { slow, drawn, dropped, slowFactor } = rendering;
+  const longest = Math.max(...slow.map((f) => f.durationMs));
+  return [
+    finding({
+      ruleId: "slow-frames",
+      severity: slow.length > drawn * SLOW_FRAME_SHARE ? "warning" : "info",
+      title: `${slow.length} slow frame(s)`,
+      detail: `${slow.length} of ${drawn} drawn frames took longer than ${slowFactor} refresh intervals, the longest ${Math.round(longest)} ms. ${dropped} frame(s) were dropped.`,
+      basis: "measured",
+      confidence: "medium",
+      evidence: slow
+        .toSorted((a, b) => b.durationMs - a.durationMs)
+        .slice(0, 20)
+        .map((f) => ({ source: "frame", ref: `${Math.round(f.durationMs)} ms`, startMs: f.startMs })),
+      fix: "Look at what ran on the main thread during these frames, then shorten or split that work.",
+      verify: "Record the same steps in Rendering mode and compare slow and dropped frames.",
+    }),
+  ];
+};
+
+const HOT_MS = 50;
+const codeAt = (f: CpuFunction) => `${f.name} ${redactUrl(f.url)}:${f.line + 1}`;
+export const hotFunctions = (cpu: CpuView | null | undefined) =>
+  (cpu?.functions ?? []).filter((f) => f.url && f.selfMs >= HOT_MS).toSorted((a, b) => b.selfMs - a.selfMs);
+const hotCode: Rule = ({ cpu }) => {
+  const hot = hotFunctions(cpu);
+  if (!cpu || !hot.length) return [];
+  return [
+    finding({
+      ruleId: "hot-functions",
+      severity: (hot[0]?.selfMs ?? 0) >= HOT_MS * 4 ? "warning" : "info",
+      title: `${hot.length} function(s) used ${HOT_MS} ms or more of processor time each`,
+      detail: hot
+        .slice(0, 5)
+        .map((f) => `${Math.round(f.selfMs)} ms ${codeAt(f)}`)
+        .join("\n"),
+      basis: "measured",
+      confidence: "medium",
+      evidence: hot.slice(0, 20).map((f) => ({ source: "cpu", ref: codeAt(f), startMs: null })),
+      fix: "Do less in these functions, call them less often, or move the work off the main thread.",
+      verify: "Record the same steps in CPU mode and compare the self time of these functions.",
+    }),
+  ];
+};
+
+const leaks: Rule = ({ memory }) => {
+  if (!memory) return [];
+  const { suspects, detached, snapshots } = memory;
+  return [
+    ...(suspects.length
+      ? [
+          finding({
+            ruleId: "leak-suspects",
+            severity: "warning",
+            title: `${suspects.length} constructor(s) grew in every heap snapshot`,
+            detail: suspects
+              .slice(0, 5)
+              .map((s) => `${s.constructorName}: ${s.counts.join(", ")} objects`)
+              .join("\n"),
+            basis: "measured",
+            confidence: "low",
+            evidence: suspects.slice(0, 20).map((s) => ({ source: "heap", ref: s.constructorName, startMs: null })),
+            fix: "Check what keeps these objects alive. A cache or a list that is meant to grow looks the same.",
+            verify: `Repeat the same actions with ${snapshots} snapshots and check that the counts stay level.`,
+          }),
+        ]
+      : []),
+    ...(detached.length
+      ? [
+          finding({
+            ruleId: "detached-nodes",
+            severity: "info",
+            title: `${detached.length} detached DOM node(s) still in memory`,
+            detail: detached
+              .slice(0, 5)
+              .map((o) => `${o.name} keeps ${kb(o.retainedBytes)}`)
+              .join("\n"),
+            basis: "measured",
+            confidence: "medium",
+            evidence: detached.slice(0, 20).map((o) => ({ source: "heap", ref: `${o.name} @${o.id}`, startMs: null })),
+            fix: "Remove the references to elements that left the page: listeners, timers, closures and lists.",
+            verify: "Take a snapshot after the same actions and check the detached nodes.",
+          }),
+        ]
+      : []),
+  ];
 };
 
 const RULES: readonly Rule[] = [
@@ -277,6 +429,10 @@ const RULES: readonly Rule[] = [
   unusedCode,
   uncompressed,
   uncached,
+  scriptErrors,
+  slowFrames,
+  hotCode,
+  leaks,
   audits,
 ];
 const ORDER = { critical: 0, warning: 1, info: 2 };

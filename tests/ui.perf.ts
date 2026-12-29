@@ -51,13 +51,13 @@ async function seed(dir: string): Promise<void> {
 }
 
 test("10k requests and a large trace stay usable", async () => {
-  const data = mkdtempSync(join(tmpdir(), "pulse-stress-"));
+  const data = mkdtempSync(join(tmpdir(), "lagball-stress-"));
   mkdirSync(join(data, "data"));
   await seed(join(data, "data"));
   const launched = performance.now();
   const app = await _electron.launch({
     executablePath: packagedApp,
-    env: { ...process.env, PULSE_DATA_DIR: data } as Record<string, string>,
+    env: { ...process.env, LAGBALL_DATA_DIR: data } as Record<string, string>,
     chromiumSandbox: true,
   });
   try {

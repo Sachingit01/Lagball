@@ -38,13 +38,13 @@ jobs:
       - name: Install, start and remove the Debian package
         run: xvfb-run -a pnpm e2e tests/installer.e2e.ts -t apt
         env:
-          PULSE_INSTALL_TEST: "1"
+          LAGBALL_INSTALL_TEST: "1"
       - name: Create the draft
         run: |
           version=$(node -p 'require("./apps/desktop/package.json").version')
           gh run download "$RUN" --dir downloads
           mv downloads/*/* dist/
           cd dist
-          for suffix in amd64.deb x64-setup.exe arm64.dmg x64.dmg; do test -s "pulse-workstation_${version}_$suffix"; done
-          sha256sum pulse-workstation_* | tee SHA256SUMS
-          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "PULSE $version" --notes "See CHANGELOG.md" pulse-workstation_* SHA256SUMS
+          for suffix in amd64.deb x64-setup.exe arm64.dmg x64.dmg; do test -s "lagball_${version}_$suffix"; done
+          sha256sum lagball_* | tee SHA256SUMS
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Lagball $version" --notes "See CHANGELOG.md" lagball_* SHA256SUMS

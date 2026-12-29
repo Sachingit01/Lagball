@@ -1,4 +1,4 @@
-// Exports for sharing, and import of .pulse archives.
+// Exports for sharing, and import of .lagball archives.
 import {
   Annotation,
   AuditSummary,
@@ -6,15 +6,15 @@ import {
   type CommandOutput,
   CoverageView,
   JourneyResult,
+  LagballError,
   Manifest,
   Metric,
   NetworkRequest,
   PageResources,
-  PulseError,
   Screenshot,
   Session,
   Telemetry,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import {
   type ArchivedSession,
   type ArchiveFile,
@@ -24,8 +24,8 @@ import {
   renderHtml,
   renderPdf,
   unpackArchive,
-} from "@pulse/reports";
-import type { artifactStore } from "@pulse/storage";
+} from "@lagball/reports";
+import type { artifactStore } from "@lagball/storage";
 import { z } from "zod";
 import type { History, HistoryDeps } from "./history.ts";
 
@@ -87,12 +87,12 @@ export function createSharing(deps: SharingDeps) {
         try {
           value = JSON.parse(text);
         } catch (cause) {
-          throw new PulseError("invalid_input", `Cannot import this archive: ${name} is not JSON`, { cause });
+          throw new LagballError("invalid_input", `Cannot import this archive: ${name} is not JSON`, { cause });
         }
         const parsed = SCHEMAS[name as ArchiveFile].safeParse(value);
         if (!parsed.success) {
           const issue = parsed.error.issues[0];
-          throw new PulseError(
+          throw new LagballError(
             "invalid_input",
             `Cannot import this archive: ${name}, ${issue?.path.join(".")}: ${issue?.message}`,
           );
@@ -111,18 +111,18 @@ export function createSharing(deps: SharingDeps) {
     }: CommandInput<"exports.create">): Promise<CommandOutput<"exports.create">> {
       const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-");
       const file = (extension: string, mimeType: string, data: Buffer, contents: string[]) => ({
-        fileName: `pulse-${format === "pulse" ? "sessions" : "report"}-${stamp}.${extension}`,
+        fileName: `lagball-${format === "lagball" ? "sessions" : "report"}-${stamp}.${extension}`,
         mimeType,
         base64: data.toString("base64"),
         bytes: data.length,
         contents,
       });
       const never = "Not included: cookies, request and response bodies, input values, source code, heap snapshots";
-      if (format === "pulse") {
+      if (format === "lagball") {
         const ids = [...new Set([...baselineIds, ...sessionIds])];
         const files: ArchivedSession[] = [];
         for (const id of ids) files.push(await archived(id, raw));
-        return file("pulse", "application/gzip", await packArchive(files, new Date().toISOString()), [
+        return file("lagball", "application/gzip", await packArchive(files, new Date().toISOString()), [
           `${ids.length} session(s): settings, metrics, page entries, console text, request list and annotations`,
           "Sensitive URL parameters and known token patterns are redacted. Review names, paths and console text",
           raw.length
@@ -131,14 +131,14 @@ export function createSharing(deps: SharingDeps) {
           never,
         ]);
       }
-      if (raw.length) throw new PulseError("invalid_input", "Raw files can only go into a .pulse archive");
+      if (raw.length) throw new LagballError("invalid_input", "Raw files can only go into a .lagball archive");
       if (format === "har") {
         const [id, ...others] = sessionIds;
         const manifest = id && (await views.manifest(id));
-        if (!id || others.length) throw new PulseError("invalid_input", "A HAR file holds exactly one session");
-        if (!manifest) throw new PulseError("invalid_input", "This session has no recorded requests");
+        if (!id || others.length) throw new LagballError("invalid_input", "A HAR file holds exactly one session");
+        if (!manifest) throw new LagballError("invalid_input", "This session has no recorded requests");
         if (!manifest.startedAt) {
-          throw new PulseError("unsupported", "This older recording has no wall-clock start, which HAR requires");
+          throw new LagballError("unsupported", "This older recording has no wall-clock start, which HAR requires");
         }
         const { json, omitted } = renderHar({
           requests: network.list(id),
@@ -178,7 +178,7 @@ export function createSharing(deps: SharingDeps) {
         for (const files of unpacked) {
           const source = files["session.json"] as Session;
           if (!["completed", "failed"].includes(source.state)) {
-            throw new PulseError("invalid_input", "Cannot import this archive: a session in it is not finished");
+            throw new LagballError("invalid_input", "Cannot import this archive: a session in it is not finished");
           }
           // New ids, so an import can never replace or join existing data.
           const { id } = sessions.create({

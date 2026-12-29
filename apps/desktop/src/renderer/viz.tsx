@@ -31,7 +31,11 @@ export function Badge({ tone, icon = true, children }: { tone: Tone; icon?: bool
   return (
     <span
       className="inline-flex items-center gap-1 rounded-full px-2 py-px text-[12px] font-medium whitespace-nowrap"
-      style={{ color: `var(--${tone})`, background: `color-mix(in oklab, var(--${tone}) 13%, transparent)` }}
+      // The text leans towards the text color: the pure tone misses 4.5 to 1 on its own tint over raised surfaces.
+      style={{
+        color: `color-mix(in oklab, var(--${tone}) 80%, var(--text))`,
+        background: `color-mix(in oklab, var(--${tone}) 13%, transparent)`,
+      }}
     >
       {icon && <Icon name={TONE_ICON[tone]} size={13} />}
       {children}

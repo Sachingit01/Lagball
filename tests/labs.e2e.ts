@@ -56,6 +56,8 @@ beforeAll(async () => {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("dialog", (d) => void d.accept());
+  // Colors that are still changing would be judged halfway.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await nav("Projects");
   const projects = panel("Projects");
   await projects.getByLabel("Project name").fill("TEST FIXTURE lab");

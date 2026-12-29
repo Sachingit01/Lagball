@@ -117,3 +117,9 @@ Requested by the owner. Decisions: `docs/adr/0006-debug-browser.md`. Limits: `do
 
 Name and logo from the owner. Decisions: `docs/adr/0007-rename-to-lagball.md`. New: `tests/shell.e2e.ts` (tour, first
 run, "Fix with AI", old data folder), `packages/analysis/src/issues.test.ts`, choosing an element in the mirrored page.
+
+## Release 0.3.0 (2026-12-29)
+
+- Published as Lagball 0.3.0 from Installers run 52545541125 (Windows and both macOS jobs passed; the Apple silicon job
+  needed a rerun because GitHub had no machine for it).
+- Not tried by hand on Windows or macOS. Upgrading an installed PULSE to the `lagball` Debian package is untested.

@@ -4,7 +4,8 @@ import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 
 export const FIXTURE_PASSWORD = "fixture pässword & 42";
-export const VENDOR_BLOCK_MS = 150;
+/** Far above the difference between two runs on a busy computer, so that removing it is a clear improvement. */
+export const VENDOR_BLOCK_MS = 500;
 
 const document = (
   title: string,

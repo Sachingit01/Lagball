@@ -11,7 +11,7 @@ Changes to note when you come from 0.2.0:
 - Command line: `lagball` replaces `pulse`. The config file is `lagball.config.json`, the default data folder
   `.lagball` (set `dataDir` to `.pulse` to keep old data), the report format `lagball`, and variables start with
   `LAGBALL_`.
-- Archives are written as `.lagball`. Old `.lagball` archives still open.
+- Archives are written as `.lagball`. Old `.pulse` archives still open.
 
 Also new: an animated tour, "Fix with AI" prompts for findings, request details in tabs, a redesigned website.
 

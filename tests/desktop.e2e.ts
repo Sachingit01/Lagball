@@ -101,6 +101,7 @@ test("project and environment survive a restart", async () => {
   await projects.getByRole("cell", { name: fixture.url }).waitFor();
   await app.close();
   await launch();
+  await nav("Projects"); // a quick close can come before the layout is saved
   await panel("Projects").getByRole("cell", { name: fixture.url }).waitFor();
 });
 

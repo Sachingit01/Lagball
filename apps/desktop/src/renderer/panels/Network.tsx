@@ -297,7 +297,7 @@ function Table({ requests, selectedId, onSelect, actions, details }: TableProps)
   const below = virtual.getTotalSize() - (items.at(-1)?.end ?? 0);
 
   return (
-    <div ref={box} className="flex h-full flex-col">
+    <div ref={box} className="flex h-full flex-col overflow-auto">
       {/* A small pane gives the room to the request that is being read. */}
       {!(narrow && selected) && <Summary requests={requests} rows={rows} type={type} onType={setType} />}
       <div className="flex flex-wrap items-center gap-2 px-4 py-2">
@@ -328,7 +328,8 @@ function Table({ requests, selectedId, onSelect, actions, details }: TableProps)
       </div>
       {caching && <Caching rows={rows} />}
       {byOrigin && <Origins rows={rows} firstParty={firstParty} />}
-      <div className={`min-h-0 flex-1 ${caching ? "hidden" : ""}`}>
+      {/* A small window scrolls the whole view instead of squeezing the list away. */}
+      <div className={`min-h-[240px] flex-1 ${caching ? "hidden" : ""}`}>
         <Split
           label="Size of the list"
           stacked={narrow}

@@ -185,6 +185,16 @@ test("application: storage is listed, changed and cleared", async () => {
 test("network: live requests with their content and caching", async () => {
   await tool("Network");
   const network = panel("Network");
+  // At the smallest window the list must still show requests, not only the summary above it.
+  const resize = (width: number, height: number) =>
+    app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0]?.setContentSize(w, h), [
+      width,
+      height,
+    ] as const);
+  await resize(1024, 600);
+  const list = network.getByRole("table", { name: "Network requests" }).locator("..");
+  await expect.poll(async () => (await list.boundingBox())?.height).toBeGreaterThanOrEqual(150);
+  await resize(1366, 850);
   await network
     .getByRole("button", { name: /studio\.css/ })
     .first()

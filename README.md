@@ -2,7 +2,7 @@
 
 # Lagball
 
-Lagball was called PULSE up to version 0.2.0.
+Lagball was called PULSE up to version 0.2.0. Version 0.3.0 is not published yet: the newest download is 0.2.0, named PULSE.
 
 **Find out why your website is slow, and prove that your fix made it faster.**
 
@@ -100,16 +100,15 @@ Removing Lagball on any system keeps your recordings.
 
 ## Is it tested?
 
-Version 0.2.0 passed on GitHub Actions on 2026-12-28. Automated tests installed Lagball from each installer (on macOS:
-copied it from the disk image), started it, stored a project and found it again. On Windows and macOS they then used
-the app itself: recording, audits, comparison and reports.
+Results for 0.3.0 on 2026-12-29. Automated tests install Lagball, start it, store a project and find it again, then use
+the app itself. 0.3.0 is not published: the macOS runs below have a failing test each.
 
 | System | Installer and app tests | Engine and command line tests | Run |
 | --- | --- | --- | --- |
-| Windows Server 2025 (x64) | ✅ 15 passed, 4 skipped | ✅ 117 passed, 1 skipped | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52372886535) |
-| macOS 15 (Apple silicon) | ✅ 15 passed, 4 skipped | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52372886535) |
-| macOS 15 (Intel) | ✅ 15 passed, 4 skipped | ✅ 118 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52372886535) |
-| Ubuntu 24.04 (x64) | ✅ Installed, started and removed with `apt` | Not run on GitHub. ✅ 118 passed on a developer's Linux computer | [Release draft](https://github.com/Sachingit01/Lagball/actions/runs/52374682385) |
+| Windows Server 2025 (x64) | ✅ 24 passed, 5 skipped | ✅ 158 passed, 1 skipped | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52519793071) |
+| macOS 15 (Apple silicon) | ❌ 23 passed, 1 failed (element picking) | ✅ 159 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52519793071) |
+| macOS 15 (Intel) | ❌ 23 passed, 1 failed (disk image start) | ✅ 159 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52519793071) |
+| Ubuntu (x64), developer's computer | ✅ 26 passed, 3 skipped | ✅ 159 passed | not on GitHub |
 
 The skipped engine test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the
 Windows and macOS apps by hand yet.

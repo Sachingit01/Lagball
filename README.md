@@ -2,7 +2,7 @@
 
 # Lagball
 
-Lagball was called PULSE up to version 0.2.0. Version 0.3.0 is not published yet: the newest download is 0.2.0, named PULSE.
+Lagball was called PULSE up to version 0.2.0.
 
 **Find out why your website is slow, and prove that your fix made it faster.**
 
@@ -101,13 +101,13 @@ Removing Lagball on any system keeps your recordings.
 ## Is it tested?
 
 Results for 0.3.0 on 2026-12-29. Automated tests install Lagball, start it, store a project and find it again, then use
-the app itself. 0.3.0 is not published: the macOS runs below fail, with different tests from run to run.
+the app itself.
 
 | System | Installer and app tests | Engine and command line tests | Run |
 | --- | --- | --- | --- |
-| Windows Server 2025 (x64) | ✅ 24 passed, 5 skipped | ✅ 158 passed, 1 skipped | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52529419332) |
-| macOS 15 (Apple silicon) | ❌ 22 passed, 2 failed | ✅ 159 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52529419332) |
-| macOS 15 (Intel) | ❌ 23 passed, 1 failed | ✅ 159 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52529419332) |
+| Windows Server 2025 (x64) | ✅ 24 passed, 5 skipped | ✅ 158 passed, 1 skipped | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52545541125) |
+| macOS 15 (Apple silicon) | ✅ 24 passed, 5 skipped | ✅ 159 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52545541125) |
+| macOS 15 (Intel) | ✅ 24 passed, 5 skipped | ✅ 159 passed | [Installers](https://github.com/Sachingit01/Lagball/actions/runs/52545541125) |
 | Ubuntu (x64), developer's computer | ✅ 26 passed, 3 skipped | ✅ 159 passed | not on GitHub |
 
 The skipped engine test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the

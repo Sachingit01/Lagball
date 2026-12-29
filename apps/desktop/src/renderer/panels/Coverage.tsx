@@ -21,7 +21,7 @@ const percent = (used: number, all: number) => (all ? `${((used / all) * 100).to
 const VIEW_UNITS = 60_000;
 
 /** Splits the visible part of the text at the borders of the used ranges. */
-export function segments(text: string, used: CoverageEntry["used"], from: number, to: number) {
+function segments(text: string, used: CoverageEntry["used"], from: number, to: number) {
   const out: { start: number; text: string; used: boolean }[] = [];
   let at = from;
   const push = (end: number, isUsed: boolean) => {

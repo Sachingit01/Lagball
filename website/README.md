@@ -10,6 +10,8 @@ pnpm dev          # http://localhost:3000
 pnpm typecheck
 pnpm test         # logic: releases, search, navigation, page load
 pnpm build && pnpm test:site   # the built site in Chrome: accessibility, keyboard, links, layout
+pnpm knip         # unused files, exports and dependencies
+pnpm e2e          # builds, then a smoke test in Chromium (once: pnpm exec playwright install chromium)
 pnpm snapshot     # saves the published releases to src/content/releases.json, needs the gh command
 ```
 

@@ -55,7 +55,8 @@ export function Hero({ latest }: { latest: Release | null }) {
           alt="The overview in Lagball: web vitals of a recording, what to fix first, and what was loaded"
           className="shadow-[0_30px_80px_-40px_rgb(0_0_0/0.6)]"
         />
-        <p className="mt-3 text-sm text-muted-foreground">Lagball with a recording of a test page.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Lagball with a recording of a test page. Version 0.3.0 is not published yet. The newest download is 0.2.0,
+          named PULSE.</p>
       </div>
     </section>
   );

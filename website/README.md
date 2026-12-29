@@ -1,6 +1,6 @@
-# PULSE website
+# Lagball website
 
-The official website and documentation of PULSE. A separate Next.js application: it shares no code or dependencies with the desktop application, and can be deployed alone.
+The official website and documentation of Lagball. A separate Next.js application: it shares no code or dependencies with the desktop application, and can be deployed alone.
 
 ## Commands
 
@@ -38,6 +38,6 @@ Run `pnpm snapshot` after each release, so that the saved copy stays current.
 ## Deploy to Vercel
 
 1. Import the repository and set **Root Directory** to `website`. Vercel detects Next.js and pnpm.
-2. For a custom domain, set `NEXT_PUBLIC_SITE_URL`, for example `https://pulse.example`. Without it, the production domain that Vercel provides is used in canonical addresses and the sitemap.
+2. For a custom domain, set `NEXT_PUBLIC_SITE_URL`, for example `https://lagball.example`. Without it, the production domain that Vercel provides is used in canonical addresses and the sitemap.
 
 No other variables, no database and no secrets are needed.

@@ -2,8 +2,8 @@
 
 import { cpus, platform, release, totalmem } from "node:os";
 import { join } from "node:path";
-import { maskJson, maskSecrets, runScenario, type Secrets } from "@pulse/automation";
-import { launchBrowser, type ManagedBrowser } from "@pulse/browser-manager";
+import { maskJson, maskSecrets, runScenario, type Secrets } from "@lagball/automation";
+import { launchBrowser, type ManagedBrowser } from "@lagball/browser-manager";
 import {
   captureHeap,
   createNetworkCollector,
@@ -12,20 +12,20 @@ import {
   pageResources,
   startHeavy,
   startScreencast,
-} from "@pulse/collectors";
+} from "@lagball/collectors";
 import {
   type CaptureConfig,
+  LagballError,
+  type LagballEvent,
   type Manifest,
-  PulseError,
-  type PulseEvent,
   redactText,
   redactUrl,
   type Scenario,
   type Screenshot,
   type Session,
   type SessionState,
-} from "@pulse/contracts";
-import type { artifactStore, networkRepository, sessionRepository } from "@pulse/storage";
+} from "@lagball/contracts";
+import type { artifactStore, networkRepository, sessionRepository } from "@lagball/storage";
 import type { Logger } from "pino";
 
 export interface RecorderDeps {
@@ -36,7 +36,7 @@ export interface RecorderDeps {
   readonly secrets: Secrets;
   /** Derives metrics and conditions from the stored files, before the session is reported as finished. */
   readonly summarize: (sessionId: string) => Promise<void>;
-  readonly emit: (event: PulseEvent) => void;
+  readonly emit: (event: LagballEvent) => void;
   readonly log: Logger;
 }
 
@@ -78,16 +78,16 @@ const NEXT: Record<SessionState, readonly SessionState[]> = {
 };
 
 export function assertTransition(from: SessionState, to: SessionState): void {
-  if (!NEXT[from].includes(to)) throw new PulseError("conflict", `A ${from} session cannot become ${to}`);
+  if (!NEXT[from].includes(to)) throw new LagballError("conflict", `A ${from} session cannot become ${to}`);
 }
 
 export function resolveTarget(baseUrl: string, path: string): string {
   const url = new URL(path, baseUrl);
   if (url.protocol !== "http:" && url.protocol !== "https:")
-    throw new PulseError("invalid_input", "Only http(s) URLs can be recorded");
-  if (url.username || url.password) throw new PulseError("invalid_input", "URL must not embed credentials");
+    throw new LagballError("invalid_input", "Only http(s) URLs can be recorded");
+  if (url.username || url.password) throw new LagballError("invalid_input", "URL must not embed credentials");
   if (url.origin !== new URL(baseUrl).origin) {
-    throw new PulseError(
+    throw new LagballError(
       "invalid_input",
       "The path must stay on the environment's origin. Add another environment for other sites.",
     );
@@ -99,7 +99,7 @@ export function resolveTarget(baseUrl: string, path: string): string {
 export function assertRunnable({ scenario, config, baseUrl }: StartInput, secrets: Secrets): void {
   const steps = scenario?.definition.steps ?? [];
   const refuse = (why: string) => {
-    throw new PulseError("invalid_input", why);
+    throw new LagballError("invalid_input", why);
   };
   for (const step of steps) if (step.action === "navigate") resolveTarget(baseUrl, step.path);
   const used = steps.flatMap((s) => (s.action === "fill" && s.secret ? [s.secret] : []));
@@ -117,7 +117,7 @@ export function assertRunnable({ scenario, config, baseUrl }: StartInput, secret
 const withTimeout = <T>(work: Promise<T>, ms: number, what: string): Promise<T> => {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new PulseError("timeout", `${what} took longer than ${ms / 1000} s`)), ms);
+    timer = setTimeout(() => reject(new LagballError("timeout", `${what} took longer than ${ms / 1000} s`)), ms);
   });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 };
@@ -167,7 +167,7 @@ export function createRecorder(deps: RecorderDeps) {
     let startSeconds: number | undefined;
     let startedAt = Date.now();
     const checkCancelled = () => {
-      if (cancelled()) throw new PulseError("cancelled", "Cancelled");
+      if (cancelled()) throw new LagballError("cancelled", "Cancelled");
     };
     const manifest = (stopReason: StopReason, notes: readonly string[], durationMs: number): StoredManifest => ({
       url: redactUrl(url),
@@ -400,7 +400,7 @@ export function createRecorder(deps: RecorderDeps) {
       return active?.id;
     },
     start(input: StartInput): { session: Session; done: Promise<void> } {
-      if (active) throw new PulseError("conflict", "Another recording is already running");
+      if (active) throw new LagballError("conflict", "Another recording is already running");
       assertRunnable(input, deps.secrets);
       resolveTarget(input.baseUrl, input.path);
       const { projectId, environmentId, label, groupId = null, variant = null } = input;
@@ -426,10 +426,10 @@ export function createRecorder(deps: RecorderDeps) {
       return { session, done };
     },
     async captureHeap(id: string, forceGc: boolean): Promise<string> {
-      if (active?.id !== id || !active.snapshot) throw new PulseError("conflict", "This session is not recording");
-      if (active.config.mode !== "memory") throw new PulseError("conflict", "Heap snapshots need the memory mode");
+      if (active?.id !== id || !active.snapshot) throw new LagballError("conflict", "This session is not recording");
+      if (active.config.mode !== "memory") throw new LagballError("conflict", "Heap snapshots need the memory mode");
       if (deps.secrets.size) {
-        throw new PulseError("conflict", "Secrets are set in this run of PULSE, and a snapshot could contain them");
+        throw new LagballError("conflict", "Secrets are set in this run of Lagball, and a snapshot could contain them");
       }
       return active.snapshot("manual", forceGc);
     },

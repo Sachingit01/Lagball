@@ -1,16 +1,11 @@
+import Image from "next/image";
+import mark from "@/app/icon.svg";
+
 export function Logo() {
   return (
     <span className="inline-flex items-center gap-2 text-[1.05rem] font-semibold tracking-[0.01em]">
-      <svg aria-hidden="true" viewBox="0 0 104 76" className="h-4.5 w-auto text-primary" fill="none">
-        <path
-          d="M5 43h22L39 7l22 66 14-42 6 12h18"
-          stroke="currentColor"
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      PULSE
+      <Image src={mark} alt="" unoptimized className="size-6" />
+      Lagball
     </span>
   );
 }

@@ -77,7 +77,7 @@ export function DownloadCards({ builds }: { builds: readonly Build[] }) {
         })}
       </div>
       <p className="mt-4 text-center text-sm text-muted-foreground">
-        {recommended?.length === 0 && "There is no build for this device. PULSE runs on computers only. "}
+        {recommended?.length === 0 && "There is no build for this device. Lagball runs on computers only. "}
         {(recommended?.length ?? 0) > 1 &&
           "Mac: look under Apple menu > About This Mac to see which processor you have. "}
         The buttons with two sheets copy the SHA-256 checksum of a file.

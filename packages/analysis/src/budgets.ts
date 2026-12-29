@@ -1,4 +1,4 @@
-import { type Budget, type BudgetResult, better, metricDefinition, type Unit } from "@pulse/contracts";
+import { type Budget, type BudgetResult, better, metricDefinition, type Unit } from "@lagball/contracts";
 import type { Run } from "./compare.ts";
 import { statsOf } from "./stats.ts";
 

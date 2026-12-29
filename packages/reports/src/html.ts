@@ -1,5 +1,5 @@
 // Self-contained report page: no scripts, no external assets, every value escaped.
-import type { Stats, Unit } from "@pulse/contracts";
+import type { Stats, Unit } from "@lagball/contracts";
 import type { Report } from "./model.ts";
 
 class Html {
@@ -115,7 +115,7 @@ export function renderHtml(report: Report): string {
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PULSE report: ${report.project}</title>
+<title>Lagball report: ${report.project}</title>
 <style>
 :root { color-scheme: light; }
 body { font: 15px/1.5 system-ui, sans-serif; color: #15202a; background: #fff; max-width: 1100px; margin: 0 auto; padding: 24px; }
@@ -131,7 +131,7 @@ th { color: #4d5f6e; } td { font-variant-numeric: tabular-nums; }
 </head>
 <body>
 <main>
-<h1>PULSE performance report</h1>
+<h1>Lagball performance report</h1>
 <p>${report.project}, generated ${report.generatedAt}</p>
 <h2>Sessions</h2>
 ${table(

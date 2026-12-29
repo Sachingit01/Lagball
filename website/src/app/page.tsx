@@ -25,10 +25,20 @@ export const metadata = {
 
 /** A finding of the application, word for word, with what each part is for. */
 const FINDING = [
-  ["What was observed", "4 request(s) failed"],
+  ["What was observed", "1 request(s) failed"],
   ["How it is known", "Measured in this session, confidence high, rule failed-requests v1"],
   ["What to change", "Fix or remove the requests that fail."],
   ["How to test it", "Record again and filter the network table by failed status."],
+] as const;
+
+const PROMPT = [
+  ["Issue", "What was found, in one line."],
+  ["Severity", "Critical to Low, with the reason."],
+  ["Impact", "What it means for a visitor."],
+  ["Evidence", "Measured values, requests and messages."],
+  ["Location", "File and line or element, only if recorded."],
+  ["Fix", "What to change."],
+  ["Verification", "How to record again and check."],
 ] as const;
 
 const JOURNEY = [
@@ -79,19 +89,19 @@ export default async function HomePage() {
     <Motion>
       <Hero latest={latest} />
 
-      <Section id="overview" title="A slow page has a reason. PULSE is built to find it.">
+      <Section id="overview" title="A slow page has a reason. Lagball is built to find it.">
         <div className="mt-10 grid gap-x-16 gap-y-8 text-lg leading-relaxed md:grid-cols-2">
           <p>
-            PULSE is a desktop application for developers who own the speed of a website. It opens a page in Google
+            Lagball is a desktop application for developers who own the speed of a website. It opens a page in Google
             Chrome, records what the browser does, and keeps the recording on your computer.
           </p>
           <p>
-            Scores tell you that something is slow. PULSE connects the number to the request, the function or the
+            Scores tell you that something is slow. Lagball connects the number to the request, the function or the
             element behind it, and repeats the measurement until you know whether your change helped.
           </p>
           <p>
             It does not replace the developer tools of your browser. Use those to look into the page in front of you.
-            Use PULSE when you need the answer to last: saved sessions, equal conditions, several runs, and a report.
+            Use Lagball when you need the answer to last: saved sessions, equal conditions, several runs, and a report.
           </p>
           <p>
             It measures on one computer, in one browser. It has no data from real visitors, and says so in every report.
@@ -116,9 +126,41 @@ export default async function HomePage() {
           </dl>
           <AppShot
             name="findings"
-            alt="The finding in PULSE, with its evidence and the inspector"
+            alt="The finding in Lagball, with its evidence"
             sizes="(min-width: 64rem) 44rem, 100vw"
           />
+        </div>
+      </Section>
+
+      <Section
+        id="fix"
+        title="Hand the problem to your coding assistant"
+        intro="Lagball writes a prompt for each problem it found, from what it recorded. Paste it into Claude, ChatGPT, Codex or any other assistant. No API key, and Lagball sends nothing."
+        className="border-t"
+      >
+        <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <AppShot
+            name="fix-with-ai"
+            alt="The Fix with AI dialog: the problems of a recording by severity, and the prompt for the selected one"
+            sizes="(min-width: 64rem) 44rem, 100vw"
+          />
+          <div>
+            <h3 className="text-lg font-semibold">What a prompt holds</h3>
+            <dl className="mt-3 border-t">
+              {PROMPT.map(([part, text]) => (
+                <div key={part} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-4 border-b py-2.5">
+                  <dt>{part}</dt>
+                  <dd className="text-muted-foreground">{text}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-5 text-muted-foreground">
+              The prompt holds addresses and code of your page, so read it before you share it.{" "}
+              <Link href="/docs/fix-with-ai" className="link text-foreground">
+                How Fix with AI works
+              </Link>
+            </p>
+          </div>
         </div>
       </Section>
 
@@ -142,7 +184,7 @@ export default async function HomePage() {
       <Section
         id="compare"
         title="Did it help? Ask more than one run."
-        intro="PULSE alternates both sides, compares the medians, and says why it is sure. This experiment blocked one script of our test page. It made the page faster, and broke a request."
+        intro="Lagball alternates both sides, compares the medians, and says why it is sure. This experiment blocked one script of our test page. It made the page faster, and broke a request."
         className="border-t bg-card"
       >
         <CompareRuns />
@@ -176,7 +218,8 @@ export default async function HomePage() {
           </div>
         </div>
         <p className="mt-16 max-w-3xl text-lg leading-relaxed">
-          Then hand it over: as HTML, PDF, JSON, CSV or HAR, or as an archive that a colleague opens in their own PULSE.{" "}
+          Then hand it over: as HTML, PDF, JSON, CSV or HAR, or as an archive that a colleague opens in their own
+          Lagball.{" "}
           <Link href="/features#verify" className="link">
             See all features
           </Link>
@@ -189,7 +232,7 @@ export default async function HomePage() {
 
       <Section
         id="why"
-        title="Where PULSE fits"
+        title="Where Lagball fits"
         intro="These tools are good at different things, and you may well use more than one."
         className="border-t bg-card"
       >
@@ -246,13 +289,13 @@ export default async function HomePage() {
       <Section id="privacy" title="Your recordings stay with you" className="border-t">
         <div className="mt-12 grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-20">
           <div className="space-y-5 text-lg leading-relaxed">
-            <p>No account, no telemetry, no upload. PULSE writes to a folder on your disk and reads from it.</p>
+            <p>No account, no telemetry, no upload. Lagball writes to a folder on your disk and reads from it.</p>
             <p>
-              Cookies, authorization headers and bodies are never stored. Known tokens and email addresses are replaced
-              before anything is saved.
+              Cookies, authorization headers and bodies of a recording are never stored. Known tokens and email
+              addresses are replaced before anything is saved.
             </p>
             <p className="text-muted-foreground">
-              Raw traces, heap snapshots and screenshots can still contain what the page contained. They leave PULSE
+              Raw traces, heap snapshots and screenshots can still contain what the page contained. They leave Lagball
               only if you export them, and heap snapshots never do.{" "}
               <Link href="/docs/security-and-privacy" className="link text-foreground">
                 What is stored, and what is not

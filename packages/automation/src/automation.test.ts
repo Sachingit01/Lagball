@@ -1,5 +1,5 @@
 import { randomUUIDv7 } from "node:crypto";
-import { ScenarioFields } from "@pulse/contracts";
+import { ScenarioFields } from "@lagball/contracts";
 import { expect, test } from "vitest";
 import { maskJson, maskSecrets } from "./secrets.ts";
 

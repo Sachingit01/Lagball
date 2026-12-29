@@ -1,6 +1,6 @@
 # Contributing
 
-PULSE is licensed under [Apache-2.0](LICENSE). Contributions are accepted under the same license (its section 5).
+Lagball is licensed under [Apache-2.0](LICENSE). Contributions are accepted under the same license (its section 5).
 
 1. Read `AGENTS.md` and `docs/architecture.md`.
 2. `pnpm install`, then make the smallest change that solves the problem.

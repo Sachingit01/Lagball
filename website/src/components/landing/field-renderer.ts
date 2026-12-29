@@ -11,7 +11,7 @@ uniform sampler2D data;
 uniform vec2 size;
 uniform float at;
 uniform vec3 ink;
-uniform vec3 signal;
+uniform vec3 spectrum[3];
 const float LANES = ${LANES}.;
 float level(float x, float lane) {
   return x < 0. || x > 1. ? 0. : texture2D(data, vec2(x, (lane + .5) / LANES)).r;
@@ -34,6 +34,7 @@ void main() {
   float column = step(.5, fract(gl_FragCoord.x / 4.));
   float light = (bar + glow * column) * mix(.13, 1., shown) + near * .16 * column * shown;
   float line = smoothstep(1.6, .4, abs(uv.x - at) * size.x);
+  vec3 signal = uv.x < .5 ? mix(spectrum[0], spectrum[1], uv.x * 2.) : mix(spectrum[1], spectrum[2], uv.x * 2. - 1.);
   vec3 color = mix(signal, ink, clamp(near * bar + line, 0., 1.));
   float alpha = clamp(light + line, 0., 1.);
   gl_FragColor = vec4(color * alpha, alpha);
@@ -42,7 +43,7 @@ void main() {
 export interface FieldRenderer {
   /** `at` is a share of the total time, from 0 to 1. */
   draw(at: number): void;
-  setColors(ink: string, signal: string): void;
+  setColors(ink: string, spectrum: readonly [string, string, string]): void;
 }
 
 const rgb = (hex: string) =>
@@ -93,7 +94,7 @@ export function createField(gl: WebGLRenderingContext, canvas: HTMLCanvasElement
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
   const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const [at, size, ink, signal] = [uniform("at"), uniform("size"), uniform("ink"), uniform("signal")];
+  const [at, size, ink, spectrum] = [uniform("at"), uniform("size"), uniform("ink"), uniform("spectrum")];
 
   return {
     draw(share) {
@@ -110,9 +111,9 @@ export function createField(gl: WebGLRenderingContext, canvas: HTMLCanvasElement
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
-    setColors(inkHex, signalHex) {
+    setColors(inkHex, spectrumHex) {
       gl.uniform3f(ink, ...rgb(inkHex));
-      gl.uniform3f(signal, ...rgb(signalHex));
+      gl.uniform3fv(spectrum, spectrumHex.flatMap(rgb));
     },
   };
 }

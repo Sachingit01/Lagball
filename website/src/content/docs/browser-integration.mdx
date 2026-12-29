@@ -1,15 +1,15 @@
 ## Which browser
 
-PULSE starts the installed Google Chrome, stable channel, through [Playwright](https://playwright.dev/). Each recording gets its own browser process, which is closed afterwards. Audits use a separate browser, so that they do not share a cache or login with recordings.
+Lagball starts the installed Google Chrome, stable channel, through [Playwright](https://playwright.dev/). Each recording gets its own browser process, which is closed afterwards. Audits use a separate browser, so that they do not share a cache or login with recordings. The [debug browser](/docs/debug-browser) is another one, and nothing is measured while it is open.
 
 ## How it is controlled
 
-PULSE uses the Chrome DevTools Protocol, the same interface that Chrome DevTools uses. The connection is a pipe between the two processes. No debugging port is opened, so no other program or website can connect to the browser.
+Lagball uses the Chrome DevTools Protocol, the same interface that Chrome DevTools uses. The connection is a pipe between the two processes. No debugging port is opened, so no other program or website can connect to the browser.
 
 ## Isolation
 
 - Chrome runs with its sandbox on.
-- The profile is new for each recording, or a profile that PULSE owns if you [keep logins](/docs/recording-configurations#behind-a-login).
+- The profile is new for each recording, or a profile that Lagball owns if you [keep logins](/docs/recording-configurations#behind-a-login).
 - Your own Chrome profile, with its history, extensions and passwords, is never opened.
 - Certificate errors are not ignored.
 

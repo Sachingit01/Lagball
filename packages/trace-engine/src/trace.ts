@@ -1,5 +1,5 @@
 // Parses Chrome trace events for the renderer main thread and answers range queries.
-import { PulseError, type Slice, type SliceCategory, type TraceView } from "@pulse/contracts";
+import { LagballError, type Slice, type SliceCategory, type TraceView } from "@lagball/contracts";
 import { type RawEvent, traceEvents } from "./events.ts";
 
 const CATEGORY: Readonly<Record<string, SliceCategory>> = {
@@ -50,7 +50,7 @@ function mainThread(events: readonly RawEvent[]): string {
     if (count !== undefined) mains.set(key(e), count + 1);
   }
   const busiest = [...mains].sort((a, b) => b[1] - a[1])[0];
-  if (!busiest) throw new PulseError("unsupported", "Trace has no renderer main thread");
+  if (!busiest) throw new LagballError("unsupported", "Trace has no renderer main thread");
   return busiest[0];
 }
 

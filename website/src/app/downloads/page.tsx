@@ -12,7 +12,7 @@ import { getDistribution, type Release } from "@/lib/releases";
 export const revalidate = 3600;
 export const metadata = pageMetadata(
   "Downloads",
-  "Installers of PULSE for Windows, macOS and Ubuntu, with sizes, checksums and earlier versions.",
+  "Installers of Lagball for Windows, macOS and Ubuntu, with sizes, checksums and earlier versions.",
   "/downloads",
 );
 
@@ -112,7 +112,7 @@ export default async function DownloadsPage() {
                 <strong>Windows:</strong> open the setup file. At the warning, choose More info, then Run anyway.
               </li>
               <li>
-                <strong>macOS:</strong> drag PULSE to Applications and open it. Then allow it under System Settings,
+                <strong>macOS:</strong> drag Lagball to Applications and open it. Then allow it under System Settings,
                 Privacy &amp; Security, Open Anyway.
               </li>
               <li>

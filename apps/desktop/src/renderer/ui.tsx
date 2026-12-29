@@ -1,8 +1,10 @@
 import {
   cloneElement,
+  createContext,
   type ReactElement,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -10,15 +12,18 @@ import {
   useRef,
   useState,
 } from "react";
+import { Icon, type IconName } from "./icons.tsx";
 import { isActive, useCurrentSession } from "./store.ts";
-import { openPanel } from "./workspace.tsx";
+import { openPanel, PANELS, type PanelId } from "./workspace.tsx";
 
 export const ms = (value: number | null | undefined) =>
   value === null || value === undefined
     ? "n/a"
-    : value >= 10_000
-      ? `${(value / 1000).toFixed(1)} s`
-      : `${value.toFixed(value < 10 ? 2 : 0)} ms`;
+    : value === 0
+      ? "0 ms"
+      : value >= 10_000
+        ? `${(value / 1000).toFixed(1)} s`
+        : `${value.toFixed(value < 10 ? 2 : 0)} ms`;
 export const bytes = (value: number | null | undefined) =>
   value === null || value === undefined
     ? "n/a"
@@ -26,40 +31,104 @@ export const bytes = (value: number | null | undefined) =>
       ? `${value} B`
       : value < 1024 ** 2
         ? `${(value / 1024).toFixed(1)} KB`
-        : `${(value / 1024 ** 2).toFixed(1)} MB`;
+        : value < 1024 ** 3
+          ? `${(value / 1024 ** 2).toFixed(1)} MB`
+          : `${(value / 1024 ** 3).toFixed(1)} GB`;
 
-export function Panel({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+/** True inside the browser workspace, whose tabs already name the view. */
+export const Embedded = createContext(false);
+
+/** The frame of every view: its name, what it is for, its actions and its content. */
+export function Panel({
+  view,
+  title = PANELS[view].title,
+  actions,
+  children,
+}: {
+  view: PanelId;
+  title?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const embedded = useContext(Embedded);
   return (
-    <section aria-label={title} className="flex h-full flex-col">
-      <header className="panel-header flex min-h-10 flex-wrap items-center gap-2 border-b border-(--line) px-4 py-1.5">
-        <h2 className="panel-title m-0 text-[15px] font-semibold">{title}</h2>
-        <div className="panel-actions ml-auto flex flex-wrap items-center gap-2">{actions}</div>
-      </header>
-      <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+    <section aria-label={title} className={`@container flex h-full flex-col ${embedded ? "" : "view"}`}>
+      {(!embedded || actions) && (
+        <header className="panel-header flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-(--line) px-4 py-2">
+          {!embedded && (
+            <div className="panel-title flex min-w-0 flex-wrap items-baseline gap-x-3">
+              <h2 className="title m-0 text-[16px]">{title}</h2>
+              <p className="m-0 hidden text-(--muted) @min-[640px]:block">{PANELS[view].hint}</p>
+            </div>
+          )}
+          <div className="panel-actions ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+        </header>
+      )}
+      <div className="relative min-h-0 flex-1 overflow-auto">{children}</div>
     </section>
   );
 }
 
 /** An empty view says what to do next, and offers it when that is another view. */
-export const Empty = ({ children, action }: { children: ReactNode; action?: { label: string; run: () => void } }) => (
-  <div className="flex flex-col items-start gap-3 p-4">
-    <p className="m-0 max-w-[60ch] text-(--muted)">{children}</p>
+export const Empty = ({
+  children,
+  title,
+  icon,
+  action,
+}: {
+  children: ReactNode;
+  title?: string;
+  icon?: IconName;
+  action?: { label: string; run: () => void };
+}) => (
+  <div
+    className={`flex flex-col gap-2 p-4 ${icon ? "blank grid-lines items-center px-6 py-14 text-center" : "items-start"}`}
+  >
+    {icon && (
+      <span className="mb-1 grid size-12 place-items-center rounded-2xl border border-(--line) bg-(--surface) text-(--accent)">
+        <Icon name={icon} size={22} />
+      </span>
+    )}
+    {title && <p className="title m-0 text-[15px]">{title}</p>}
+    <p className="m-0 max-w-[56ch] text-(--muted)">{children}</p>
     {action && (
-      <button type="button" onClick={action.run}>
+      <button type="button" className="mt-1" onClick={action.run}>
         {action.label}
+        <Icon name="arrow" size={13} />
       </button>
     )}
   </div>
 );
-const Loading = () => (
-  <div role="status" aria-label="Loading">
-    <div className="loading" />
-    <p className="m-0 p-4 text-(--muted)">Loading…</p>
+/** For views that belong to a project, while there is none. */
+export const NoProject = ({ view }: { view: PanelId }) => (
+  <Panel view={view}>
+    <Empty
+      icon="projects"
+      title="No project yet"
+      action={{ label: "Start with an address", run: () => openPanel("overview") }}
+    >
+      A project keeps the sessions of one site together. Entering an address creates one.
+    </Empty>
+  </Panel>
+);
+/** The outline of what is about to appear. */
+export const Loading = () => (
+  <div role="status" aria-label="Loading" className="flex flex-col gap-3 p-4">
+    <div className="loading rounded-full bg-(--line)" />
+    {[90, 60, 75].map((width) => (
+      <div key={width} className="h-9 rounded-lg bg-(--surface)" style={{ width: `${width}%` }} />
+    ))}
   </div>
 );
 export const ErrorText = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="m-0 p-3 text-(--danger)">
-    {children}
+  <p
+    role="alert"
+    className="m-3 flex items-start gap-2 rounded-lg border border-(--danger)/40 bg-(--danger)/8 px-3 py-2 text-(--danger)"
+  >
+    <span className="mt-0.5">
+      <Icon name="critical" />
+    </span>
+    <span className="min-w-0 break-words">{children}</span>
   </p>
 );
 export function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
@@ -72,6 +141,20 @@ export function Field({ label, children }: { label: string; children: ReactEleme
       {cloneElement(children, { id })}
     </div>
   );
+}
+
+/** Whether an area is too narrow for two columns. A view can be a whole window or one part of a split. */
+export function useNarrow(limit: number) {
+  const box = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setNarrow(element.clientWidth < limit));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [limit]);
+  return { box, narrow };
 }
 
 /** Stable keys for lists whose entries can repeat: the content plus how often it occurred so far. */
@@ -90,11 +173,14 @@ export function SessionData<T>({
   load,
   deps = "",
   empty,
+  action = { label: "Change what is recorded", run: () => openPanel("record") },
   children,
 }: {
   load: (sessionId: string) => Promise<T | null>;
   deps?: string;
   empty: string;
+  /** What to do when the session does not have this data. */
+  action?: { label: string; run: () => void };
   children: (data: T, sessionId: string) => ReactNode;
 }) {
   const session = useCurrentSession();
@@ -118,16 +204,36 @@ export function SessionData<T>({
 
   if (!session) {
     return (
-      <Empty action={{ label: "Set up a recording", run: () => openPanel("record") }}>
-        No session selected. Record or audit a page first.
+      <Empty
+        icon="record"
+        title="Nothing recorded yet"
+        action={{ label: "Set up a recording", run: () => openPanel("record") }}
+      >
+        No session selected. Record or audit a page first, then its results appear here.
       </Empty>
     );
   }
-  if (!done) return <Empty>Session is {session.state}. Results appear when it finishes.</Empty>;
+  if (!done) {
+    return (
+      <Empty
+        icon="live"
+        title={`Session is ${session.state}`}
+        action={{ label: "Watch it live", run: () => openPanel("live") }}
+      >
+        Results appear when it finishes.
+      </Empty>
+    );
+  }
   // Stale data of the same session stays visible while a new query for it runs.
   if (!result.key.startsWith(`${id}|`)) return <Loading />;
   if (result.error) return <ErrorText>{result.error}</ErrorText>;
-  if (result.data === null || result.data === undefined) return <Empty>{empty}</Empty>;
+  if (result.data === null || result.data === undefined) {
+    return (
+      <Empty icon="info" title="Not in this session" action={action}>
+        {empty}
+      </Empty>
+    );
+  }
   return <>{children(result.data, session.id)}</>;
 }
 
@@ -159,7 +265,7 @@ export function Canvas({
     canvas.height = height * scale;
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.clearRect(0, 0, width, height);
-    context.font = "11px system-ui";
+    context.font = `11px ${getComputedStyle(canvas).fontFamily}`;
     context.textBaseline = "middle";
     const style = getComputedStyle(document.documentElement);
     draw(context, width, height, (token) => style.getPropertyValue(`--${token}`));
@@ -226,7 +332,7 @@ export function DataTable({
         </thead>
         <tbody>
           {rows.slice(0, shown).map((row) => (
-            <tr key={row.key} aria-selected={row.selected ?? false} className={row.selected ? "bg-(--surface)" : ""}>
+            <tr key={row.key} aria-selected={row.selected ?? false}>
               {row.cells.map((cell, i) => (
                 <td key={heads[i]}>{cell}</td>
               ))}
@@ -244,10 +350,10 @@ export function DataTable({
 }
 
 export const Heading = ({ children }: { children: ReactNode }) => (
-  <h3 className="m-0 px-4 pt-5 pb-1.5 text-[13px] font-semibold">{children}</h3>
+  <h3 className="title m-0 px-4 pt-6 pb-2 text-[14px]">{children}</h3>
 );
 export const Note = ({ children }: { children: ReactNode }) => (
-  <p className="m-0 max-w-[75ch] px-4 py-2 text-(--muted)">{children}</p>
+  <p className="m-0 max-w-[78ch] px-4 py-2 text-(--muted)">{children}</p>
 );
 
 /** A small line chart. The text equivalent is the caption, and callers keep a table beside it. */
@@ -255,36 +361,71 @@ export function LineChart({
   label,
   points,
   format,
+  token = "accent",
 }: {
   label: string;
   points: readonly { readonly x: number; readonly y: number }[];
   format: (value: number) => string;
+  token?: string;
 }) {
+  const [hover, setHover] = useState<number | null>(null);
   const ys = points.map((p) => p.y);
   const top = Math.max(...ys, 0);
+  const first = points[0]?.x ?? 0;
+  const span = (points.at(-1)?.x ?? 1) - first || 1;
+  const pointed = hover === null ? undefined : points[hover];
   return (
-    <figure className="m-0 px-3 py-2">
-      <figcaption className="text-(--muted)">
-        {label}: lowest {format(Math.min(...ys))}, highest {format(Math.max(...ys))}, last {format(ys.at(-1) ?? 0)}. The
-        axis starts at zero.
+    <figure className="card m-4 p-3">
+      <figcaption className="flex flex-wrap justify-between gap-x-4">
+        <span className="font-semibold">{label}</span>
+        <span className="text-(--muted)" aria-live="off">
+          {pointed
+            ? format(pointed.y)
+            : `lowest ${format(Math.min(...ys))}, highest ${format(Math.max(...ys))}, last ${format(ys.at(-1) ?? 0)}. The axis starts at zero.`}
+        </span>
       </figcaption>
       <Canvas
-        height={90}
+        height={110}
         label={label}
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const at = first + ((e.nativeEvent.offsetX - 6) / (e.currentTarget.clientWidth - 12)) * span;
+          let near = 0;
+          points.forEach((p, i) => {
+            if (Math.abs(p.x - at) < Math.abs((points[near]?.x ?? 0) - at)) near = i;
+          });
+          setHover(near);
+        }}
         draw={(context, width, height, color) => {
-          const first = points[0]?.x ?? 0;
-          const span = (points.at(-1)?.x ?? 1) - first || 1;
           const at = (p: { x: number; y: number }): [number, number] => [
             6 + ((p.x - first) / span) * (width - 12),
-            height - 6 - (top ? p.y / top : 0) * (height - 12),
+            height - 6 - (top ? p.y / top : 0) * (height - 16),
           ];
           context.strokeStyle = color("line");
-          context.strokeRect(0.5, 0.5, width - 1, height - 1);
-          context.strokeStyle = context.fillStyle = color("accent");
+          for (const share of [0, 0.5, 1]) {
+            const y = Math.round(height - 6 - share * (height - 16)) + 0.5;
+            context.beginPath();
+            context.moveTo(0, y);
+            context.lineTo(width, y);
+            context.stroke();
+          }
           context.beginPath();
           for (const p of points) context.lineTo(...at(p));
+          context.strokeStyle = context.fillStyle = color(token);
+          context.lineWidth = 2;
+          context.lineJoin = "round";
           context.stroke();
-          if (points.length <= 100) for (const p of points) context.fillRect(at(p)[0] - 2, at(p)[1] - 2, 4, 4);
+          context.lineTo(width - 6, height - 6);
+          context.lineTo(6, height - 6);
+          context.globalAlpha = 0.1;
+          context.fill();
+          context.globalAlpha = 1;
+          const dots = points.length <= 40 ? points : pointed ? [pointed] : [];
+          for (const p of dots) {
+            context.beginPath();
+            context.arc(...at(p), p === pointed ? 5 : 3, 0, Math.PI * 2);
+            context.fill();
+          }
         }}
       />
     </figure>

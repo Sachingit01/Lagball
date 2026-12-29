@@ -3,11 +3,12 @@ import {
   type BrowserCapabilities,
   type CaptureConfig,
   DEVICES,
+  LagballError,
   NETWORKS,
-  PulseError,
   redactUrl,
   type Target,
-} from "@pulse/contracts";
+  type Viewport,
+} from "@lagball/contracts";
 import { type BrowserContext, type BrowserContextOptions, type CDPSession, chromium, type Page } from "playwright";
 
 export interface LaunchOptions {
@@ -31,7 +32,7 @@ export interface ManagedBrowser {
 
 // The installed Google Chrome stable. Playwright creates a fresh profile, never the personal one.
 const CHANNEL = "chrome";
-/** Playwright would end the process on these signals. PULSE has to save the recording first. */
+/** Playwright would end the process on these signals. Lagball has to save the recording first. */
 const OWN_SIGNALS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false };
 
 export async function detectBrowser(): Promise<BrowserCapabilities> {
@@ -61,6 +62,43 @@ function contextOptions(config: CaptureConfig): BrowserContextOptions {
   };
 }
 
+/** Keeps the real Chrome version; only the platform part becomes mobile. */
+const mobileUserAgent = (userAgent: string) =>
+  userAgent.replace(/\([^)]*\)/, "(Linux; Android 10; K)").replace("Safari/", "Mobile Safari/");
+
+/** Applied to the page target only; OOPIFs and workers are not throttled. Can be repeated to change the values. */
+export async function throttle(
+  cdp: CDPSession,
+  { network, cpuSlowdown, blockUrls }: Pick<CaptureConfig, "network" | "cpuSlowdown" | "blockUrls">,
+  replace = false,
+): Promise<void> {
+  const { latencyMs, down, up, offline } = NETWORKS[network];
+  const conditions = { latency: latencyMs, downloadThroughput: down, uploadThroughput: up, offline };
+  await cdp.send("Network.enable");
+  if (network !== "none" || replace) {
+    await cdp.send("Network.emulateNetworkConditionsByRule", {
+      matchedNetworkConditions: network === "none" ? [] : [{ urlPattern: "", ...conditions }],
+    });
+    await cdp.send("Network.overrideNetworkState", conditions);
+  }
+  if (blockUrls.length) await cdp.send("Network.setBlockedURLs", { urls: blockUrls });
+  if (cpuSlowdown > 1 || replace) await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });
+}
+
+/** Changes the emulated device of a page that is already open. A reload lets the page adapt fully. */
+export async function emulateDevice(
+  cdp: CDPSession,
+  id: CaptureConfig["device"],
+  size: Viewport | null = null,
+): Promise<void> {
+  const { dpr, mobile } = DEVICES[id];
+  const { width, height } = size ?? DEVICES[id];
+  const { userAgent } = await cdp.send("Browser.getVersion");
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dpr, mobile });
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: mobile, maxTouchPoints: mobile ? 5 : 1 });
+  await cdp.send("Emulation.setUserAgentOverride", { userAgent: mobile ? mobileUserAgent(userAgent) : userAgent });
+}
+
 export async function launchBrowser({ config, profileDir }: LaunchOptions): Promise<ManagedBrowser> {
   const launch = { ...OWN_SIGNALS, channel: CHANNEL, chromiumSandbox: true, headless: config.headless };
   let context: BrowserContext;
@@ -71,7 +109,7 @@ export async function launchBrowser({ config, profileDir }: LaunchOptions): Prom
       context = await (await chromium.launch(launch)).newContext(contextOptions(config));
     }
   } catch (error) {
-    throw new PulseError("browser", `Could not launch Chrome: ${(error as Error).message.split("\n")[0]}`);
+    throw new LagballError("browser", `Could not launch Chrome: ${(error as Error).message.split("\n")[0]}`);
   }
 
   const close = async () => {
@@ -90,10 +128,7 @@ export async function launchBrowser({ config, profileDir }: LaunchOptions): Prom
     const cdp = await context.newCDPSession(page);
     const { product, userAgent } = await cdp.send("Browser.getVersion");
     if (DEVICES[config.device].mobile) {
-      // Keep the real Chrome version; only the platform part becomes mobile.
-      await cdp.send("Emulation.setUserAgentOverride", {
-        userAgent: userAgent.replace(/\([^)]*\)/, "(Linux; Android 10; K)").replace("Safari/", "Mobile Safari/"),
-      });
+      await cdp.send("Emulation.setUserAgentOverride", { userAgent: mobileUserAgent(userAgent) });
     }
     await cdp.send("Performance.enable");
 
@@ -120,24 +155,7 @@ export async function launchBrowser({ config, profileDir }: LaunchOptions): Prom
       version: product.split("/")[1] ?? "",
       gone,
       targets: () => [...seen.values()],
-      // Applied to the page target only; OOPIFs and workers are not throttled.
-      async applyThrottling() {
-        const network = NETWORKS[config.network];
-        await cdp.send("Network.enable");
-        if (config.network !== "none") {
-          const conditions = {
-            latency: network.latencyMs,
-            downloadThroughput: network.down,
-            uploadThroughput: network.up,
-          };
-          await cdp.send("Network.emulateNetworkConditionsByRule", {
-            matchedNetworkConditions: [{ urlPattern: "", ...conditions, offline: network.offline }],
-          });
-          await cdp.send("Network.overrideNetworkState", { ...conditions, offline: network.offline });
-        }
-        if (config.blockUrls.length) await cdp.send("Network.setBlockedURLs", { urls: config.blockUrls });
-        if (config.cpuSlowdown > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: config.cpuSlowdown });
-      },
+      applyThrottling: () => throttle(cdp, config),
       close,
     };
   } catch (error) {

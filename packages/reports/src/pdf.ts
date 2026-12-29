@@ -1,4 +1,4 @@
-import { PulseError } from "@pulse/contracts";
+import { LagballError } from "@lagball/contracts";
 import { chromium } from "playwright";
 
 /** Prints the trusted report template with scripts and network off. */
@@ -13,7 +13,7 @@ export async function renderPdf(html: string): Promise<Buffer> {
       handleSIGHUP: false,
     })
     .catch((error: Error) => {
-      throw new PulseError("browser", `Could not launch Chrome to print the report: ${error.message.split("\n")[0]}`);
+      throw new LagballError("browser", `Could not launch Chrome to print the report: ${error.message.split("\n")[0]}`);
     });
   try {
     const context = await browser.newContext({ javaScriptEnabled: false, offline: true });

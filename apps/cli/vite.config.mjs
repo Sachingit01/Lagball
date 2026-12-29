@@ -6,6 +6,6 @@ export default defineConfig({
   build: {
     ssr: "src/main.ts",
     target: "node24",
-    rollupOptions: { output: { entryFileNames: "pulse.mjs", codeSplitting: false, banner: "#!/usr/bin/env node" } },
+    rollupOptions: { output: { entryFileNames: "lagball.mjs", codeSplitting: false, banner: "#!/usr/bin/env node" } },
   },
 });

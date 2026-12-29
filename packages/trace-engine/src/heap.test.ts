@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { diffHeaps, heapObjects, heapPath, heapView, indexHeap } from "./heap.ts";
+import { diffHeaps, groupTotals, heapObjects, heapPath, heapView, indexHeap, leakSuspects } from "./heap.ts";
 
 interface Node {
   readonly name: string;
@@ -73,6 +73,18 @@ describe("heap snapshots", () => {
       bytes: 20,
       groups: [{ constructorName: "E", countDelta: 1, bytesDelta: 20, newObjects: 1 }],
     });
+  });
+
+  test("a suspected leak grows between all of at least three snapshots", () => {
+    const totals = (...names: string[]) =>
+      groupTotals(indexHeap(snapshot([...graph, ...names.map((name) => ({ name, size: 10, to: [] }))])));
+    const grown = [
+      totals("Leak", "Cache"),
+      totals("Leak", "Leak", "Cache", "Cache"),
+      totals("Leak", "Leak", "Leak", "Cache", "Cache"),
+    ];
+    expect(leakSuspects(grown)).toEqual([{ constructorName: "Leak", counts: [1, 2, 3], bytesDelta: 20 }]);
+    expect(leakSuspects(grown.slice(0, 2))).toEqual([]);
   });
 
   test.each([

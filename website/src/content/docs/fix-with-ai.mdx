@@ -1,0 +1,32 @@
+
+**Fix with AI** turns what Lagball found into a prompt for a coding assistant such as Claude, ChatGPT or Codex. There is no connection to any of them: you copy the text and paste it.
+
+<Shot name="fix-with-ai" alt="The Fix with AI dialog with a list of problems and the prompt for one of them" />
+
+## Copy a prompt
+
+Press **Fix with AI** in Findings, Audit, Live, Network, Timeline, CPU, Rendering, Memory, Coverage, Resources or Console. A finding and a failed audit check have a button of their own. **Ctrl+K** offers it for the whole session.
+
+Choose a problem, then **Copy AI prompt**. **Copy all issues** puts every problem of the session into one text.
+
+## What a prompt holds
+
+| Part | Content |
+| --- | --- |
+| Issue | What was found |
+| Severity | Critical, High, Medium or Low, with the reason |
+| Impact | What it means for a visitor |
+| Evidence | Measured values, requests, messages and audit details |
+| Location | File, line or element, only where the recording has it |
+| Recommended fix | What to change |
+| Verification | How to check the change |
+
+The prompt also names the page and the conditions of the recording, and asks the assistant not to invent files or causes.
+
+## Before you share it
+
+<Warning>
+A prompt holds addresses, code positions and messages of your page. Read it before you send it to a service.
+</Warning>
+
+Lagball can only report what was recorded. If a file or a line is not known, the prompt says so.

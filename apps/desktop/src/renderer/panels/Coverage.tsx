@@ -1,8 +1,21 @@
-import type { CoverageEntry, CoverageView } from "@pulse/contracts";
+import type { CoverageEntry, CoverageView } from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { FixWithAi } from "../shell/AiFix.tsx";
 import { useStore } from "../store.ts";
-import { bytes, DataTable, ErrorText, FilePicker, Heading, Note, Panel, SessionData, useLoad } from "../ui.tsx";
+import {
+  bytes,
+  DataTable,
+  ErrorText,
+  FilePicker,
+  Heading,
+  Loading,
+  Note,
+  Panel,
+  SessionData,
+  useLoad,
+} from "../ui.tsx";
+import { Bar, Ring } from "../viz.tsx";
 
 const percent = (used: number, all: number) => (all ? `${((used / all) * 100).toFixed(1)}%` : "n/a");
 const VIEW_UNITS = 60_000;
@@ -31,11 +44,11 @@ function Source({ sessionId, entry }: { sessionId: string; entry: CoverageEntry 
     call("coverage.source", { sessionId, id: entry.id }),
   );
   if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <Note>Loading…</Note>;
+  if (!data) return <Loading />;
   const to = Math.min(data.text.length, from + VIEW_UNITS);
   return (
     <>
-      <div className="flex items-center gap-2 px-3 py-1">
+      <div className="flex items-center gap-2 px-4 py-1">
         <span>
           Characters {from.toLocaleString()} to {to.toLocaleString()} of {data.text.length.toLocaleString()}. Code that
           did not run is struck through.
@@ -47,7 +60,7 @@ function Source({ sessionId, entry }: { sessionId: string; entry: CoverageEntry 
           Next
         </button>
       </div>
-      <pre className="mono m-3 max-h-96 overflow-auto border border-(--line) p-2 whitespace-pre-wrap break-all">
+      <pre className="mono card m-4 max-h-96 overflow-auto p-3 whitespace-pre-wrap break-all">
         {segments(data.text, entry.used, from, to).map((s) =>
           s.used ? (
             <span key={s.start}>{s.text}</span>
@@ -74,8 +87,30 @@ function Explorer({ sessionId, initial }: { sessionId: string; initial: Coverage
       report(error);
     }
   };
+  const total = (kind: CoverageEntry["kind"]) =>
+    view.entries
+      .filter((e) => e.kind === kind)
+      .reduce((sum, e) => ({ all: sum.all + e.units, used: sum.used + e.usedUnits }), { all: 0, used: 0 });
   return (
     <>
+      <div className="flex flex-wrap gap-2.5 p-4">
+        {(["js", "css"] as const).map((kind) => {
+          const { all, used } = total(kind);
+          return (
+            all > 0 && (
+              <div key={kind} className="card flex items-center gap-4 p-4 pr-7">
+                <Ring share={used / all} tone="network" size={72}>
+                  {Math.round((used / all) * 100)}%
+                </Ring>
+                <div>
+                  <h3 className="title m-0 text-[14px]">{kind === "js" ? "JavaScript used" : "CSS used"}</h3>
+                  <p className="m-0 text-(--muted)">{(all - used).toLocaleString()} characters did not run</p>
+                </div>
+              </div>
+            )
+          );
+        })}
+      </div>
       <DataTable
         label="Coverage by file"
         heads={["File", "Kind", "Characters", "UTF-8 size", "Used in this scenario"]}
@@ -87,7 +122,7 @@ function Explorer({ sessionId, initial }: { sessionId: string; initial: Coverage
             <button
               key="pick"
               type="button"
-              className="mono break-all text-left"
+              className="link mono break-all"
               aria-pressed={e.id === id}
               onClick={() => setId(e.id)}
             >
@@ -96,10 +131,9 @@ function Explorer({ sessionId, initial }: { sessionId: string; initial: Coverage
             e.kind,
             e.units.toLocaleString(),
             bytes(e.utf8Bytes),
-            <span key="used" className="flex items-center gap-2">
-              <meter className="w-20" aria-label="Used" min={0} max={Math.max(1, e.units)} value={e.usedUnits} />
+            <Bar key="used" value={e.usedUnits} max={e.units}>
               {percent(e.usedUnits, e.units)}
-            </span>,
+            </Bar>,
           ],
         }))}
       />
@@ -109,9 +143,9 @@ function Explorer({ sessionId, initial }: { sessionId: string; initial: Coverage
           {entry.hasSource ? (
             <>
               <Source key={entry.id} sessionId={sessionId} entry={entry} />
-              <div className="px-3">
+              <div className="px-4 pb-2">
                 <FilePicker
-                  label="Attach a local source map for this file (PULSE never downloads one)"
+                  label="Attach a local source map for this file (Lagball never downloads one)"
                   accept=".map,.json"
                   onPick={(file) => void importMap(file)}
                 />
@@ -147,7 +181,7 @@ function Explorer({ sessionId, initial }: { sessionId: string; initial: Coverage
 
 export function Coverage() {
   return (
-    <Panel title="Coverage">
+    <Panel view="coverage" actions={<FixWithAi view="coverage" />}>
       <SessionData
         empty="No coverage in this session. Record with the Coverage mode."
         load={(sessionId) => call("coverage.get", { sessionId })}

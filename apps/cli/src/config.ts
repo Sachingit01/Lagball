@@ -1,10 +1,10 @@
-// pulse.config.json: a versioned description of what to measure. Flags override single values.
+// lagball.config.json: a versioned description of what to measure. Flags override single values.
 import { readFile } from "node:fs/promises";
-import { BudgetFields, CaptureConfig, DEFAULT_CAPTURE, HttpUrl, Name, ScenarioFields } from "@pulse/contracts";
+import { BudgetFields, CaptureConfig, DEFAULT_CAPTURE, HttpUrl, Name, ScenarioFields } from "@lagball/contracts";
 import { z } from "zod";
 
 export const CONFIG_VERSION = 1;
-export const REPORT_FORMATS = ["html", "pdf", "json", "csv", "pulse"] as const;
+export const REPORT_FORMATS = ["html", "pdf", "json", "csv", "lagball"] as const;
 
 const uniqueNames = (list: readonly { name: string }[]) => new Set(list.map((x) => x.name)).size === list.length;
 
@@ -20,10 +20,10 @@ export const Config = z.strictObject({
   scenarios: z.array(ScenarioFields).max(50).default([]).refine(uniqueNames, "Scenario names must be unique"),
   budgets: z.array(BudgetFields).max(100).default([]).refine(uniqueNames, "Budget names must be unique"),
   /** Relative to the config file. */
-  dataDir: z.string().min(1).default(".pulse"),
+  dataDir: z.string().min(1).default(".lagball"),
   output: z
     .strictObject({ dir: z.string().min(1), formats: z.array(z.enum(REPORT_FORMATS)) })
-    .default({ dir: "pulse-reports", formats: ["html", "json"] }),
+    .default({ dir: "lagball-reports", formats: ["html", "json"] }),
   /** Unpinned sessions older than this are deleted after a run. Null keeps everything. */
   retentionDays: z.number().int().min(1).max(3650).nullable().default(null),
 });
@@ -38,13 +38,13 @@ export async function loadConfig(path: string): Promise<Config> {
     raw = JSON.parse(await readFile(path, "utf8"));
   } catch (error) {
     const missing = (error as { code?: string }).code === "ENOENT";
-    throw new Error(missing ? `No config at ${path}. Create one with: pulse init` : `${path} is not valid JSON`, {
+    throw new Error(missing ? `No config at ${path}. Create one with: lagball init` : `${path} is not valid JSON`, {
       cause: error,
     });
   }
   const version = (raw as { version?: unknown } | null)?.version;
   if (typeof version === "number" && version > CONFIG_VERSION) {
-    throw new Error(`${path} uses version ${version}. This PULSE reads version ${CONFIG_VERSION}.`);
+    throw new Error(`${path} uses version ${version}. This Lagball reads version ${CONFIG_VERSION}.`);
   }
   const parsed = Config.safeParse(raw);
   if (!parsed.success) {
@@ -74,6 +74,6 @@ export const exampleConfig = (baseUrl: string) => ({
       missing: "incomplete",
     },
   ],
-  output: { dir: "pulse-reports", formats: ["html", "json"] },
+  output: { dir: "lagball-reports", formats: ["html", "json"] },
   retentionDays: null,
 });

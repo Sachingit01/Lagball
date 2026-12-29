@@ -1,8 +1,10 @@
-import { BUDGET_PRESETS, type Budget, BudgetFields, METRICS, metricDefinition } from "@pulse/contracts";
+import { BUDGET_PRESETS, type Budget, BudgetFields, METRICS, metricDefinition } from "@lagball/contracts";
 import { useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { useStore } from "../store.ts";
-import { DataTable, Empty, ErrorText, Field, Heading, Note, Panel, useLoad } from "../ui.tsx";
+import { DataTable, ErrorText, Field, Heading, NoProject, Note, Panel, useLoad } from "../ui.tsx";
+import { Badge, Stat, Stats } from "../viz.tsx";
 import { formatUnit } from "./Compare.tsx";
 import { SessionPicker } from "./SessionPicker.tsx";
 
@@ -18,10 +20,16 @@ const BLANK: BudgetFields = {
 };
 const RESOURCE = ["resource-bytes", "resource-count"];
 const TONE = {
-  pass: "text-(--good)",
-  warn: "text-(--warning)",
-  fail: "text-(--danger)",
-  incomplete: "text-(--warning)",
+  pass: "good",
+  warn: "warning",
+  fail: "danger",
+  incomplete: "muted",
+} as const;
+const OUTCOMES = {
+  fail: "Over the limit",
+  warn: "Close to the limit",
+  pass: "Within budget",
+  incomplete: "Not measured",
 };
 const unitHint = (b: BudgetFields) =>
   b.kind === "relative"
@@ -48,7 +56,7 @@ function Editor({
   const scoped = RESOURCE.includes(draft.metric);
   return (
     <form
-      className="grid max-w-[720px] grid-cols-2 gap-3 p-3"
+      className="card m-4 grid max-w-[760px] grid-cols-2 gap-3 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         onSave();
@@ -118,7 +126,7 @@ export function Budgets() {
       ? call("budgets.evaluate", { sessionIds: [...candidateIds], baselineIds: [...baselineIds] })
       : null,
   );
-  if (!projectId) return <Empty>Create a project first.</Empty>;
+  if (!projectId) return <NoProject view="budgets" />;
 
   const change = (work: Promise<unknown>) => work.then(budgets.reload, report);
   const save = () => {
@@ -131,9 +139,10 @@ export function Budgets() {
   const have = new Set(budgets.data?.map((b) => b.name));
   return (
     <Panel
-      title="Budgets"
+      view="budgets"
       actions={
         <button type="button" onClick={() => setEditing({ id: null, draft: BLANK })}>
+          <Icon name="plus" />
           Add budget
         </button>
       }
@@ -175,7 +184,7 @@ export function Budgets() {
           ],
         }))}
       />
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <span className="text-(--muted)">Example budgets, a starting point and not a standard:</span>
         {BUDGET_PRESETS.filter((p) => !have.has(p.name)).map((p) => (
           <button key={p.name} type="button" onClick={() => change(call("budgets.create", { projectId, budget: p }))}>
@@ -186,6 +195,16 @@ export function Budgets() {
       <Heading>Outcome for the candidate sessions</Heading>
       <SessionPicker />
       {results.error && <ErrorText>{results.error}</ErrorText>}
+      {results.data && results.data.length > 0 && (
+        <Stats>
+          {(["fail", "warn", "pass", "incomplete"] as const).map((outcome) => {
+            const count = results.data?.filter((r) => r.outcome === outcome).length ?? 0;
+            return (
+              <Stat key={outcome} label={OUTCOMES[outcome]} value={count} tone={count ? TONE[outcome] : undefined} />
+            );
+          })}
+        </Stats>
+      )}
       {results.data ? (
         <DataTable
           label="Budget outcomes"
@@ -195,9 +214,9 @@ export function Budgets() {
             key: r.budget.name,
             cells: [
               r.budget.name,
-              <strong key="outcome" className={TONE[r.outcome]}>
+              <Badge key="outcome" tone={TONE[r.outcome]}>
                 {r.outcome}
-              </strong>,
+              </Badge>,
               formatUnit(r.actual, r.unit),
               r.runs,
               r.detail,

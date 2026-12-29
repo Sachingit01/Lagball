@@ -42,13 +42,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-${{ matrix.name }}
-          path: dist/pulse-workstation_*
+          path: dist/lagball_*
           if-no-files-found: error
           retention-days: 7
       - name: Test the installer and the packaged app
         run: pnpm e2e
         env:
-          PULSE_INSTALL_TEST: "1"
+          LAGBALL_INSTALL_TEST: "1"
       - name: Test the engine and the command line tool
         if: ${{ !cancelled() }}
         # One file at a time: these tests measure time, and the runners have few processors.

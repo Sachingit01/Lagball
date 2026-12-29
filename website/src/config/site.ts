@@ -1,5 +1,5 @@
 // The one place for product, repository and navigation facts. Pages must not repeat them.
-const repository = "Sachingit01/Pulse";
+const repository = "Sachingit01/Lagball";
 const github = `https://github.com/${repository}`;
 
 /** Vercel provides the production domain. Set NEXT_PUBLIC_SITE_URL for a custom domain or another host. */
@@ -10,9 +10,9 @@ const url =
     : "http://localhost:3000");
 
 export const site = {
-  name: "PULSE",
+  name: "Lagball",
   tagline: "Advanced Web Performance Studio",
-  title: "PULSE: Advanced Web Performance Studio",
+  title: "Lagball: Advanced Web Performance Studio",
   description:
     "Record, inspect, diagnose, and optimize web performance with a unified desktop workspace built for developers who want to understand what happens beyond the browser.",
   url,

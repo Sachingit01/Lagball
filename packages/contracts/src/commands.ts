@@ -1,6 +1,23 @@
 import { z } from "zod";
-import { AuditSummary, CpuView, Finding, TraceView } from "./analysis.ts";
+import { AuditSummary, AuditThrottling, CpuView, Finding, IssueReport, TraceView } from "./analysis.ts";
 import { BrowserCapabilities, CaptureConfig, Manifest } from "./capture.ts";
+import {
+  Breakpoint,
+  DebugConditions,
+  DebugScript,
+  DebugState,
+  DebugStorage,
+  DomNode,
+  NodeDetails,
+  PageInput,
+  PauseMode,
+  RemoteProperty,
+  RemoteValue,
+  RequestDetails,
+  StorageChange,
+  StyleDeclaration,
+  StyleRange,
+} from "./debug.ts";
 import { Annotation, Environment, HttpUrl, Id, Name, Project, Session, Settings } from "./entities.ts";
 import {
   AllocationSite,
@@ -9,6 +26,7 @@ import {
   HeapDiff,
   HeapObject,
   HeapView,
+  LeakSuspect,
   RenderingView,
   ResourceReport,
   Screenshot,
@@ -32,7 +50,7 @@ const target = { projectId: Id, environmentId: Id, path: z.string().max(2048) };
 const sessionIds = z.array(Id).min(1).max(50);
 const HeapName = z.string().regex(/^heap-[a-z0-9-]{1,60}\.heapsnapshot$/);
 
-export const EXPORT_FORMATS = ["html", "pdf", "json", "csv", "har", "pulse"] as const;
+export const EXPORT_FORMATS = ["html", "pdf", "json", "csv", "har", "lagball"] as const;
 /** Raw files that may hold private data. They are only exported when named explicitly. */
 export const RAW_ARTIFACTS = ["trace.json", "profile.cpuprofile", "lighthouse.json", "screenshots.json"] as const;
 const ExportFile = z.object({
@@ -115,7 +133,7 @@ export const commands = {
     }),
     ExportFile,
   ),
-  /** base64 of a .pulse file. */
+  /** base64 of a .lagball file. */
   "archives.import": define(z.strictObject({ projectId: Id, base64: z.base64() }), z.array(Session)),
 
   "scenarios.list": define(z.strictObject({ projectId: Id }), z.array(Scenario)),
@@ -154,10 +172,12 @@ export const commands = {
     z.array(z.object({ via: z.string(), object: HeapObject })),
   ),
   "heap.compare": define(z.strictObject({ sessionId: Id, before: HeapName, after: HeapName }), HeapDiff),
+  /** Constructors that grew between every two snapshots of the session. Needs at least three. */
+  "heap.suspects": define(bySession, z.array(LeakSuspect)),
   "heap.allocations": define(bySession, z.array(AllocationSite).nullable()),
   "coverage.get": define(bySession, CoverageView.nullable()),
   "coverage.source": define(z.strictObject({ sessionId: Id, id: z.string().max(100) }), z.object({ text: z.string() })),
-  /** The map text comes from a file the user picked; PULSE never fetches one. */
+  /** The map text comes from a file the user picked; Lagball never fetches one. */
   "coverage.importMap": define(
     z.strictObject({ sessionId: Id, id: z.string().max(100), map: z.string().max(100_000_000) }),
     CoverageView,
@@ -202,12 +222,88 @@ export const commands = {
       environmentId: Id,
       path: z.string().max(2048),
       formFactor: z.enum(["mobile", "desktop"]),
+      throttling: AuditThrottling.optional(),
     }),
     Session,
   ),
   "audits.get": define(bySession, AuditSummary.nullable()),
   "audits.raw": define(bySession, z.object({ fileName: z.string(), json: z.string() })),
   "findings.list": define(bySession, z.array(Finding)),
+  /** The findings as prompts. Also reads the heap snapshots, so it can take longer than the list. */
+  "issues.list": define(bySession, IssueReport),
+
+  /** One live page to inspect. Its data goes to the interface only and is never written to disk. */
+  "debug.start": define(
+    z.strictObject({ ...target, conditions: DebugConditions, headless: z.boolean(), persistProfile: z.boolean() }),
+    DebugState,
+  ),
+  "debug.stop": define(none, ok),
+  "debug.state": define(none, DebugState.nullable()),
+  "debug.navigate": define(z.strictObject({ to: z.enum(["reload", "reload-without-cache", "back", "forward"]) }), ok),
+  "debug.open": define(z.strictObject({ url: HttpUrl }), ok),
+  "debug.conditions": define(DebugConditions, ok),
+  /** Starts or stops the pictures of the page, which arrive as "frame" events. */
+  "debug.show": define(z.strictObject({ on: z.boolean() }), ok),
+  "debug.input": define(PageInput, ok),
+  "debug.evaluate": define(
+    z.strictObject({ expression: z.string().min(1).max(100_000), frameId: z.string().max(500).nullable() }),
+    z.object({ value: RemoteValue, failed: z.boolean() }),
+  ),
+  "debug.properties": define(z.strictObject({ objectId: z.string().max(500) }), z.array(RemoteProperty)),
+
+  /** Lets the page free the values that its console messages keep alive. */
+  "debug.clearConsole": define(none, ok),
+
+  "dom.children": define(
+    z.strictObject({ id: z.number().int().nullable() }),
+    z.object({ node: DomNode, children: z.array(DomNode), left: z.number() }),
+  ),
+  /** Text, a CSS selector or an XPath. Each result is a path of ids from the document down. */
+  "dom.search": define(z.strictObject({ query: z.string().trim().min(1).max(1000) }), z.array(z.array(z.number()))),
+  "dom.details": define(z.strictObject({ id: z.number().int() }), NodeDetails),
+  "dom.setRule": define(z.strictObject({ range: StyleRange, declarations: z.array(StyleDeclaration).max(500) }), ok),
+  "dom.html": define(z.strictObject({ id: z.number().int() }), z.object({ html: z.string() })),
+  "dom.setHtml": define(z.strictObject({ id: z.number().int(), html: z.string().max(5_000_000) }), ok),
+  "dom.highlight": define(z.strictObject({ id: z.number().int().nullable() }), ok),
+  "dom.pick": define(z.strictObject({ on: z.boolean() }), ok),
+
+  "sources.list": define(none, z.array(DebugScript)),
+  /** Original file names from the script's source map, which the page's own browser loads. */
+  "sources.originals": define(z.strictObject({ scriptId: z.string().max(100) }), z.array(z.string())),
+  "sources.text": define(
+    z.strictObject({ scriptId: z.string().max(100), file: z.string().max(600).nullable() }),
+    z.object({ text: z.string(), startLine: z.number() }),
+  ),
+  "breakpoints.add": define(
+    z.strictObject({
+      scriptId: z.string().max(100),
+      file: z.string().max(600).nullable(),
+      line: z.number().int().min(0),
+      condition: z.string().max(5000),
+    }),
+    Breakpoint,
+  ),
+  "breakpoints.remove": define(z.strictObject({ id: z.string().max(5000) }), ok),
+  "debugger.control": define(z.strictObject({ action: z.enum(["pause", "resume", "over", "into", "out"]) }), ok),
+  "debugger.pauseOn": define(z.strictObject({ mode: PauseMode }), ok),
+
+  "application.get": define(none, DebugStorage),
+  "application.records": define(
+    z.strictObject({ database: z.string(), store: z.string(), skip: z.number().int().min(0) }),
+    z.object({ records: z.array(z.object({ key: RemoteValue, value: RemoteValue })), more: z.boolean() }),
+  ),
+  "application.cached": define(
+    z.strictObject({ cacheId: z.string(), skip: z.number().int().min(0) }),
+    z.object({
+      entries: z.array(z.object({ url: z.string(), method: z.string(), status: z.number() })),
+      total: z.number(),
+    }),
+  ),
+  "application.change": define(StorageChange, ok),
+
+  "traffic.list": define(none, z.array(NetworkRequest)),
+  "traffic.get": define(z.strictObject({ requestId: z.string().max(200) }), RequestDetails),
+  "traffic.clear": define(none, ok),
 
   "annotations.list": define(bySession, z.array(Annotation)),
   "annotations.create": define(Annotation.omit({ id: true }).strict(), Annotation),

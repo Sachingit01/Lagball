@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { _electron, type ElectronApplication, type Page } from "playwright";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { startLab } from "../fixtures/lab.ts";
+import { violations } from "./axe.ts";
 import { packagedApp, REMOVE } from "./platform.ts";
 
-const data = mkdtempSync(join(tmpdir(), "pulse-labs-"));
-const shots = process.env.PULSE_SCREENSHOTS;
+const data = mkdtempSync(join(tmpdir(), "lagball-labs-"));
+const shots = process.env.LAGBALL_SCREENSHOTS;
 const errors: string[] = [];
 let app: ElectronApplication;
 let page: Page;
@@ -24,11 +25,21 @@ const idle = () =>
     .waitFor({ timeout: 90_000 });
 const shot = async (name: string) => shots && (await page.screenshot({ path: join(shots, `${name}.png`) }));
 
-async function record(path: string, mode: string, seconds = "4") {
+const MODE_TITLES = {
+  lightweight: "Vitals and network",
+  trace: "Main thread",
+  cpu: "CPU profile",
+  rendering: "Rendering",
+  memory: "Memory",
+  coverage: "Coverage",
+};
+const chooseMode = (mode: keyof typeof MODE_TITLES) =>
+  panel("Recording setup").getByText(MODE_TITLES[mode], { exact: true }).click();
+async function record(path: string, mode: keyof typeof MODE_TITLES, seconds = "4") {
   await nav("Recording setup");
   const setup = panel("Recording setup");
-  await setup.getByLabel("Path").fill(path);
-  await setup.getByLabel("Capture mode").selectOption(mode);
+  await page.getByLabel("Page to open").fill(path);
+  await chooseMode(mode);
   await setup.getByLabel("Stop automatically").fill(seconds);
   await page.getByRole("button", { name: "Record", exact: true }).click();
   await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
@@ -38,13 +49,16 @@ beforeAll(async () => {
   lab = await startLab();
   app = await _electron.launch({
     executablePath: packagedApp,
-    env: { ...process.env, PULSE_DATA_DIR: data } as Record<string, string>,
+    env: { ...process.env, LAGBALL_DATA_DIR: data } as Record<string, string>,
     chromiumSandbox: true,
   });
   page = await app.firstWindow();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("dialog", (d) => void d.accept());
+  // Colors that are still changing would be judged halfway.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await nav("Projects");
   const projects = panel("Projects");
   await projects.getByLabel("Project name").fill("TEST FIXTURE lab");
   await projects.getByRole("button", { name: "Create project" }).click();
@@ -98,7 +112,7 @@ test("memory lab: snapshots by hand, growth and the retaining path", async () =>
 
 test("coverage and resources: source view and bundle treemap", async () => {
   await nav("Recording setup");
-  await panel("Recording setup").getByLabel("Capture mode").selectOption("coverage");
+  await chooseMode("coverage");
   await panel("Recording setup").getByLabel("Keep source text").check();
   await record("/coverage", "coverage", "3");
   await idle();
@@ -142,7 +156,7 @@ test("journey editor, experiment, comparison, budgets and report", async () => {
   await journeys.getByRole("button", { name: "Use for recording" }).click();
 
   await nav("Recording setup");
-  await panel("Recording setup").getByLabel("Capture mode").selectOption("lightweight");
+  await chooseMode("lightweight");
   await panel("Recording setup").getByLabel("Stop automatically").fill("30");
   await nav("Experiments");
   const experiments = panel("Experiments");
@@ -215,9 +229,8 @@ test("history, settings and storage", async () => {
 });
 
 test("every panel has names for its controls, at small size and at 200% zoom", async () => {
-  const axe = readFileSync(join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"), "utf8");
-  const names = await page.getByRole("navigation", { name: "Modules" }).getByRole("button").allInnerTexts();
-  expect(names.length).toBe(19);
+  const names = await page.getByRole("navigation", { name: "Modules" }).locator("button.nav").allInnerTexts();
+  expect(names.length).toBe(21);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.setZoomFactor(2));
   await page.waitForTimeout(300);
   await shot("zoom-200");
@@ -235,7 +248,6 @@ test("every panel has names for its controls, at small size and at 200% zoom", a
     return result;
   });
   expect(focused).toBe(true);
-  // evaluate() belongs to the test harness; the page's own CSP still forbids injected scripts.
   const problems: string[] = [];
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => {
@@ -244,15 +256,7 @@ test("every panel has names for its controls, at small size and at 200% zoom", a
     // The inspector and the log stay open beside the views, so they are checked with each.
     for (const name of names) {
       await nav(name);
-      const found = (await page.evaluate(
-        `${axe}; axe.run(document, {
-            runOnly: ["wcag2a", "wcag2aa"],
-            resultTypes: ["violations"],
-            rules: { "scrollable-region-focusable": { enabled: false } },
-          })
-          .then((r) => r.violations.map((v) => v.id + ": " + v.nodes[0].target.join(" ") + " x" + v.nodes.length))`,
-      )) as string[];
-      problems.push(...found.map((f) => `${theme} ${name}: ${f}`));
+      problems.push(...(await violations(page)).map((f) => `${theme} ${name}: ${f}`));
     }
   }
   expect([...new Set(problems)]).toEqual([]);

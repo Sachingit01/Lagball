@@ -24,8 +24,14 @@ export const FAQ: readonly Question[] = [
   },
   {
     question: "Does it work with Firefox, Safari or Edge?",
-    answer: "No. PULSE records in the stable version of Google Chrome only. Mobile and tablet are emulated in it.",
+    answer: "No. Lagball records in the stable version of Google Chrome only. Mobile and tablet are emulated in it.",
     link: { href: "/docs/browser-integration", label: "Browser integration" },
+  },
+  {
+    question: "Does Lagball use AI?",
+    answer:
+      "The findings come from fixed rules, not from a language model. Lagball can write a prompt for each problem, which you copy into an assistant of your choice. Lagball itself sends nothing to any of them.",
+    link: { href: "/docs/fix-with-ai", label: "Fix with AI" },
   },
   {
     question: "Are my recordings uploaded?",
@@ -40,9 +46,15 @@ export const FAQ: readonly Question[] = [
     link: { href: "/docs/recording-configurations", label: "Recording configurations" },
   },
   {
+    question: "Does it replace Chrome DevTools?",
+    answer:
+      "For many tasks, not for all. Lagball has a debug browser with elements, console, sources and storage. It covers one page at a time, without its workers, and does not edit scripts.",
+    link: { href: "/docs/debug-browser#limits", label: "Limits of the debug browser" },
+  },
+  {
     question: "Does recording change the result?",
     answer:
-      "Lightweight monitoring made no difference beyond the noise in a benchmark: a median of -1.1% over 15 pairs on one laptop. The other modes add overhead, so PULSE compares only sessions of the same mode.",
+      "Lightweight monitoring made no difference beyond the noise in a benchmark: a median of -1.1% over 15 pairs on one laptop. The other modes add overhead, so Lagball compares only sessions of the same mode.",
     link: { href: "/docs/recording-configurations", label: "Capture modes" },
   },
   {

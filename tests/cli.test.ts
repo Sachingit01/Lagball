@@ -9,7 +9,7 @@ import { FIXTURE_PASSWORD, startLab } from "../fixtures/lab.ts";
 import { descendants, isRunning, REMOVE } from "./platform.ts";
 
 const cli = join(import.meta.dirname, "../apps/cli");
-const dir = mkdtempSync(join(tmpdir(), "pulse-cli-"));
+const dir = mkdtempSync(join(tmpdir(), "lagball-cli-"));
 let lab: Awaited<ReturnType<typeof startLab>>;
 beforeAll(async () => {
   await build({ root: cli, configFile: join(cli, "vite.config.mjs"), logLevel: "error" });
@@ -21,7 +21,7 @@ afterAll(async () => {
 });
 
 function start(args: string[], env: Record<string, string> = {}) {
-  const child = spawn(process.execPath, [join(cli, "dist/pulse.mjs"), ...args], {
+  const child = spawn(process.execPath, [join(cli, "dist/lagball.mjs"), ...args], {
     cwd: dir,
     env: { ...process.env, ...env },
   });
@@ -34,7 +34,7 @@ function start(args: string[], env: Record<string, string> = {}) {
   );
   return { child, done, stderr: () => stderr };
 }
-const pulse = (args: string[], env?: Record<string, string>) => start(args, env).done;
+const lagball = (args: string[], env?: Record<string, string>) => start(args, env).done;
 
 const budget = (name: string, metric: string, warn: number, fail: number) => ({
   name,
@@ -62,18 +62,18 @@ function config(name: string, change: Record<string, unknown> = {}): string {
 }
 
 test("usage and configuration errors exit with 1 and explain themselves", async () => {
-  expect((await pulse(["--help"])).code).toBe(0);
-  expect(await pulse([])).toMatchObject({ code: 1 });
-  expect((await pulse(["dance"])).stderr).toContain('Unknown command "dance"');
-  expect((await pulse(["run", "--nope"])).code).toBe(1);
-  expect(await pulse(["run"])).toMatchObject({ code: 1, stderr: expect.stringContaining("pulse init") });
-  const invalid = await pulse(["run", "--config", config("invalid", { runs: 0, extra: 1 }), "--json"]);
+  expect((await lagball(["--help"])).code).toBe(0);
+  expect(await lagball([])).toMatchObject({ code: 1 });
+  expect((await lagball(["dance"])).stderr).toContain('Unknown command "dance"');
+  expect((await lagball(["run", "--nope"])).code).toBe(1);
+  expect(await lagball(["run"])).toMatchObject({ code: 1, stderr: expect.stringContaining("lagball init") });
+  const invalid = await lagball(["run", "--config", config("invalid", { runs: 0, extra: 1 }), "--json"]);
   expect(invalid.stderr).toContain("runs:");
   expect(JSON.parse(invalid.stdout)).toMatchObject({ exitCode: 1 });
-  expect((await pulse(["run", "--config", config("newer", { version: 2 })])).stderr).toContain("reads version 1");
+  expect((await lagball(["run", "--config", config("newer", { version: 2 })])).stderr).toContain("reads version 1");
 
-  expect(await pulse(["init", "--url", "https://example.com/"])).toMatchObject({ code: 0 });
-  expect((await pulse(["init", "--url", "https://example.com/"])).stderr).toContain("already exists");
+  expect(await lagball(["init", "--url", "https://example.com/"])).toMatchObject({ code: 0 });
+  expect((await lagball(["init", "--url", "https://example.com/"])).stderr).toContain("already exists");
 });
 
 test("run: pass, budget violation, incomplete and unreachable have their own exit codes", async () => {
@@ -81,10 +81,10 @@ test("run: pass, budget violation, incomplete and unreachable have their own exi
   const report = { output: { dir: "out", formats: ["html", "json"] } };
   // Separate data folders, so these can run side by side.
   const [pass, fail, incomplete, dead] = await Promise.all([
-    pulse(["run", "--json", "--release", "v1", "--config", config("pass", { ...script(1e6), ...report })]),
-    pulse(["run", "--json", "--config", config("fail", script(10))]),
-    pulse(["run", "--json", "--config", config("incomplete", { budgets: [budget("inp", "INP", 200, 500)] })]),
-    pulse(["run", "--json", "--config", config("dead", { baseUrl: "http://127.0.0.1:1/", ...script(1e6) })]),
+    lagball(["run", "--json", "--release", "v1", "--config", config("pass", { ...script(1e6), ...report })]),
+    lagball(["run", "--json", "--config", config("fail", script(10))]),
+    lagball(["run", "--json", "--config", config("incomplete", { budgets: [budget("inp", "INP", 200, 500)] })]),
+    lagball(["run", "--json", "--config", config("dead", { baseUrl: "http://127.0.0.1:1/", ...script(1e6) })]),
   ]);
   expect([pass, fail, incomplete, dead].map((r) => r.code)).toEqual([0, 2, 3, 1]);
   const [scenario] = JSON.parse(pass.stdout).scenarios;
@@ -97,9 +97,9 @@ test("run: pass, budget violation, incomplete and unreachable have their own exi
   ).toEqual(["html", "json"]);
 
   // Later commands work on the stored sessions, by release name.
-  const again = await pulse(["budget", "check", "v1", "--config", "pass.json"]);
+  const again = await lagball(["budget", "check", "v1", "--config", "pass.json"]);
   expect(again).toMatchObject({ code: 0, stdout: expect.stringContaining("PASS script") });
-  const exported = await pulse([
+  const exported = await lagball([
     "report",
     "export",
     "v1",
@@ -112,7 +112,7 @@ test("run: pass, budget violation, incomplete and unreachable have their own exi
   ]);
   expect(exported.code).toBe(0);
   expect(readFileSync(join(dir, "v1.csv"), "utf8")).toContain("script-bytes");
-  expect((await pulse(["compare", "v1", "v2", "--config", "pass.json"])).stderr).toContain(
+  expect((await lagball(["compare", "v1", "v2", "--config", "pass.json"])).stderr).toContain(
     'No finished session matches "v2"',
   );
 });
@@ -126,11 +126,11 @@ test("a scenario takes its secret from the environment", async () => {
     step("assert-url", { contains: "/dashboard" }),
   ];
   const file = config("login", { scenarios: [{ formatVersion: 1, name: "login", steps }], capture: {} });
-  const right = await pulse(["run", "--config", file], { PULSE_SECRET_LOGIN: FIXTURE_PASSWORD });
+  const right = await lagball(["run", "--config", file], { LAGBALL_SECRET_LOGIN: FIXTURE_PASSWORD });
   expect(right.code).toBe(0);
-  const wrong = await pulse(["run", "--config", file], { PULSE_SECRET_LOGIN: "not the password" });
+  const wrong = await lagball(["run", "--config", file], { LAGBALL_SECRET_LOGIN: "not the password" });
   expect(wrong).toMatchObject({ code: 3, stderr: expect.stringContaining("Step 4 (assert-url) failed") });
-  const none = await pulse(["run", "--config", file]);
+  const none = await lagball(["run", "--config", file]);
   expect(none).toMatchObject({ code: 1, stderr: expect.stringContaining("Set these secrets first: LOGIN") });
   expect(right.stdout + right.stderr + wrong.stderr).not.toContain("password");
 });
@@ -150,7 +150,7 @@ test.skipIf(process.platform === "win32")(
     expect(stderr).toContain("Stopping");
     expect(browser.filter(isRunning)).toEqual([]);
     // The data folder is usable again at once.
-    const next = await pulse(["record", "--config", config("interrupt", { capture: { maxDurationSec: 3 } })]);
+    const next = await lagball(["record", "--config", config("interrupt", { capture: { maxDurationSec: 3 } })]);
     expect(next.code).toBe(0);
   },
 );

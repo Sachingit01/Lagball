@@ -1,4 +1,4 @@
-import type { Annotation } from "@pulse/contracts";
+import type { Annotation } from "@lagball/contracts";
 import { type FormEvent, useEffect, useState } from "react";
 import { call } from "../api.ts";
 import { useStore } from "../store.ts";
@@ -23,7 +23,7 @@ export function Annotations({ sessionId }: { sessionId: string }) {
     }, report);
   };
   return (
-    <div className="px-3 pb-3">
+    <div className="px-4 pb-4">
       <form onSubmit={add} className="flex items-center gap-2">
         <input
           aria-label="Annotation text"

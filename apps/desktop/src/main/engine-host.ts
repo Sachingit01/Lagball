@@ -1,10 +1,10 @@
 // Owns the engine utility process: request correlation, crash handling and shutdown.
-import type { PulseEvent, Request, Response } from "@pulse/contracts";
+import type { LagballEvent, Request, Response } from "@lagball/contracts";
 import { utilityProcess } from "electron";
 
-type EngineMessage = { response: Response } | { event: PulseEvent };
+type EngineMessage = { response: Response } | { event: LagballEvent };
 
-export function createEngineHost(entry: string, dataDir: string, onEvent: (event: PulseEvent) => void) {
+export function createEngineHost(entry: string, dataDir: string, onEvent: (event: LagballEvent) => void) {
   const pending = new Map<string, (response: Response) => void>();
   let child: Electron.UtilityProcess | undefined;
   let stopping = false;
@@ -15,7 +15,7 @@ export function createEngineHost(entry: string, dataDir: string, onEvent: (event
   };
 
   function start(): Electron.UtilityProcess {
-    const spawned = utilityProcess.fork(entry, [dataDir], { serviceName: "pulse-engine", stdio: "inherit" });
+    const spawned = utilityProcess.fork(entry, [dataDir], { serviceName: "lagball-engine", stdio: "inherit" });
     spawned.on("message", (message: EngineMessage) => {
       if ("event" in message) return onEvent(message.event);
       pending.get(message.response.requestId)?.(message.response);

@@ -67,6 +67,14 @@ export const HeapDiff = z.object({
   ),
 });
 export type HeapDiff = z.infer<typeof HeapDiff>;
+/** Growth that repeated. A cache behaves the same way, so this is a suspicion and not a verdict. */
+export const LeakSuspect = z.object({
+  constructorName: z.string(),
+  /** Objects in each snapshot, oldest first. */
+  counts: z.array(z.number()),
+  bytesDelta: z.number(),
+});
+export type LeakSuspect = z.infer<typeof LeakSuspect>;
 export const AllocationSite = z.object({
   name: z.string(),
   url: z.string(),

@@ -1,11 +1,16 @@
-import { type MetricName, type Telemetry, VITAL_NAMES, type Vital } from "@pulse/contracts";
+import { type MetricName, type Telemetry, VITAL_NAMES, type Vital } from "@lagball/contracts";
 import { useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { useLive } from "../live.ts";
-import { useActiveSession } from "../store.ts";
+import { FixWithAi } from "../shell/AiFix.tsx";
+import { useActiveSession, useStore } from "../store.ts";
 import { Empty, keyed, ms, Panel, SessionData } from "../ui.tsx";
+import { Card } from "../viz.tsx";
+import { openPanel } from "../workspace.tsx";
+import { VitalCards, VitalParts, vitalText } from "./Vitals.tsx";
 
 const CHARTS: readonly { name: MetricName; title: string; scale: number; unit: string; token: string }[] = [
   { name: "js-heap-used", title: "JS heap used", scale: 1 / 1024 ** 2, unit: "MB", token: "--memory" },
@@ -19,27 +24,24 @@ const CHARTS: readonly { name: MetricName; title: string; scale: number; unit: s
   { name: "raf-cadence", title: "rAF cadence (not presented FPS)", scale: 1, unit: "/s", token: "--paint" },
   { name: "dom-nodes", title: "DOM nodes", scale: 1, unit: "", token: "--network" },
 ];
-// web.dev field guidance, shown as reference only for lab values.
-const GUIDE: Record<string, string> = {
-  TTFB: "≤ 800 ms",
-  FCP: "≤ 1.8 s",
-  LCP: "≤ 2.5 s",
-  CLS: "≤ 0.10",
-  INP: "≤ 200 ms",
-};
-const RATING = { good: "text-(--good)", "needs-improvement": "text-(--warning)", poor: "text-(--danger)" };
-
 function Chart({ chart, points }: { chart: (typeof CHARTS)[number]; points: [number[], number[]] }) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   useEffect(() => {
     const element = host.current;
     if (!element) return;
-    const css = getComputedStyle(document.documentElement);
+    const css = getComputedStyle(document.body);
+    // Read at every drawing, because the theme can change while the chart is open.
+    const color =
+      (token: string, alpha = "") =>
+      () =>
+        `${css.getPropertyValue(token).trim()}${alpha}`;
     const axis = {
-      stroke: css.getPropertyValue("--muted"),
-      grid: { stroke: css.getPropertyValue("--line"), width: 1 },
+      stroke: color("--muted"),
+      grid: { stroke: color("--line"), width: 1 },
+      ticks: { stroke: color("--line"), width: 1 },
       size: 44,
+      font: `11px ${css.fontFamily}`,
     };
     plot.current = new uPlot(
       {
@@ -48,7 +50,15 @@ function Chart({ chart, points }: { chart: (typeof CHARTS)[number]; points: [num
         legend: { show: false },
         scales: { x: { time: false } },
         axes: [{ ...axis, size: 24 }, axis],
-        series: [{}, { stroke: css.getPropertyValue(chart.token), width: 1.5, points: { show: false } }],
+        series: [
+          {},
+          {
+            stroke: color(chart.token),
+            width: 2,
+            fill: color(chart.token, "1a"),
+            points: { show: false },
+          },
+        ],
       },
       [[], []],
       element,
@@ -61,12 +71,18 @@ function Chart({ chart, points }: { chart: (typeof CHARTS)[number]; points: [num
     };
   }, [chart]);
   useEffect(() => plot.current?.setData(points));
+  const theme = useStore((s) => s.theme);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the theme is applied to the page after this effect
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => plot.current?.redraw());
+    return () => cancelAnimationFrame(frame);
+  }, [theme]);
   const latest = points[1].at(-1);
   return (
-    <figure className="m-0 rounded border border-(--line) p-2">
-      <figcaption className="flex justify-between">
-        <span>{chart.title}</span>
-        <span className="mono">
+    <figure className="card m-0 p-3">
+      <figcaption className="flex justify-between gap-3">
+        <span className="text-(--muted)">{chart.title}</span>
+        <span className="figure text-[15px] whitespace-nowrap">
           {latest === undefined ? "no data" : `${latest.toFixed(chart.unit ? 1 : 0)} ${chart.unit}`}
         </span>
       </figcaption>
@@ -75,32 +91,16 @@ function Chart({ chart, points }: { chart: (typeof CHARTS)[number]; points: [num
   );
 }
 
-function Readings({ vitals, samples }: { vitals: ReadonlyMap<string, Vital>; samples: Telemetry["samples"] }) {
+/** `vitals` are cards for the running recording. A saved one shows them on Overview. */
+function Readings({ vitals, samples }: { vitals?: ReadonlyMap<string, Vital>; samples: Telemetry["samples"] }) {
   return (
     <>
-      <ul className="m-0 flex list-none flex-wrap gap-2 p-3" aria-label="Web Vitals">
-        {VITAL_NAMES.map((name) => {
-          const vital = vitals.get(name);
-          return (
-            <li key={name} className="min-w-[130px] rounded border border-(--line) px-3 py-2">
-              <div className="text-(--muted)">
-                {name} <span className="text-[11px]">{GUIDE[name]}</span>
-              </div>
-              {vital ? (
-                <>
-                  <div className={`mono text-lg ${RATING[vital.rating]}`}>
-                    {name === "CLS" ? vital.value.toFixed(3) : ms(vital.value)}
-                  </div>
-                  <div className="text-[11px] text-(--muted)">{vital.rating}, lab, provisional</div>
-                </>
-              ) : (
-                <div className="mono text-lg text-(--muted)">{name === "INP" ? "no interaction" : "not observed"}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-2 px-3">
+      {vitals && (
+        <div className="p-4 pb-2.5">
+          <VitalCards vitals={vitals} />
+        </div>
+      )}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-2.5 px-4 pt-3">
         {CHARTS.map((chart) => {
           const own = samples.filter((s) => s.name === chart.name);
           return (
@@ -118,9 +118,8 @@ function Readings({ vitals, samples }: { vitals: ReadonlyMap<string, Vital>; sam
 
 function Events({ marks, console: entries }: Pick<Telemetry, "marks" | "console">) {
   return (
-    <div className="grid grid-cols-2 gap-2 p-3">
-      <div>
-        <h3 className="m-0 text-[13px]">Timeline markers</h3>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start gap-2.5 p-4">
+      <Card title="Timeline markers" className="max-h-96 overflow-auto">
         <table>
           <thead>
             <tr>
@@ -145,48 +144,43 @@ function Events({ marks, console: entries }: Pick<Telemetry, "marks" | "console"
             ))}
           </tbody>
         </table>
-      </div>
-      <div>
-        <h3 className="m-0 text-[13px]">Console and errors</h3>
+      </Card>
+      <Card title="Console and errors" className="max-h-96 overflow-auto">
         {entries.length === 0 ? (
           <Empty>No console output.</Empty>
         ) : (
           <ul className="mono m-0 list-none p-0">
             {keyed(entries.slice(-100), (c) => `${c.t}${c.text}`).map(({ key, item: c }) => (
-              <li key={key} className={c.level === "error" || c.level === "exception" ? "text-(--danger)" : ""}>
+              <li
+                key={key}
+                className={`break-words ${c.level === "error" || c.level === "exception" ? "text-(--danger)" : ""}`}
+              >
                 {ms(c.t / 1000)} [{c.level}] {c.text}
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </Card>
     </div>
   );
 }
 
 function Attribution({ vitals }: { vitals: ReadonlyMap<string, Vital> }) {
+  const shown = VITAL_NAMES.flatMap((name) => vitals.get(name) ?? []).filter((v) => v.name !== "FCP");
   return (
-    <div className="px-3">
-      {(["LCP", "INP", "CLS"] as const).map((name) => {
-        const vital = vitals.get(name);
-        return (
-          vital && (
-            <details key={name}>
-              <summary>{name} attribution</summary>
-              <dl className="mono grid grid-cols-[max-content_1fr] gap-x-4">
-                {Object.entries(vital.attribution).map(([k, v]) => (
-                  <div key={k} className="contents">
-                    <dt>{k}</dt>
-                    <dd className="m-0 break-all">{typeof v === "number" ? v.toFixed(3) : v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-          )
-        );
-      })}
-      <p className="text-(--muted)">
-        One lab run. Field thresholds apply to the 75th percentile of real users. Only the top frame is observed.
+    <div className="p-4 pb-0">
+      {shown.length > 0 && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-2.5">
+          {shown.map((vital) => (
+            <Card key={vital.name} title={`Where ${vital.name} comes from`} hint={vitalText(vital.name, vital.value)}>
+              <VitalParts vital={vital} />
+            </Card>
+          ))}
+        </div>
+      )}
+      <p className="mb-0 text-(--muted)">
+        One lab run, and values can still change while the page is open. The limits are meant for the 75th percentile of
+        real users. Only the top frame is observed.
       </p>
     </div>
   );
@@ -199,16 +193,27 @@ export function Live() {
   const recording = active?.kind === "recording" && live.sessionId === active.id;
   return (
     <Panel
+      view="live"
       title={recording ? "Live monitor (recording)" : "Live monitor"}
       actions={
-        recording && (
+        recording ? (
           <>
-            <span className="mono">
-              {(live.elapsedMs / 1000).toFixed(1)} s · {live.requests} requests · {live.failedRequests} failed
-              {live.dropped ? ` · ${live.dropped} dropped` : ""}
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="recording size-2 rounded-full bg-(--danger)" />
+              {(live.elapsedMs / 1000).toFixed(1)} s, {live.requests} requests, {live.failedRequests} failed
+              {live.dropped ? `, ${live.dropped} dropped` : ""}
             </span>
             <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+              <Icon name={paused ? "play" : "pause"} size={14} />
               {paused ? "Resume display" : "Pause display"}
+            </button>
+          </>
+        ) : (
+          <>
+            <FixWithAi view="live" />
+            <button type="button" onClick={() => openPanel("overview")}>
+              See what was found
+              <Icon name="arrow" size={13} />
             </button>
           </>
         )
@@ -229,12 +234,12 @@ export function Live() {
             const vitals = new Map(data.vitals.map((v) => [v.name, v]));
             return (
               <>
-                <p className="m-0 px-3 pt-2 text-(--muted)">
+                <p className="m-0 px-4 pt-3 text-(--muted)">
                   Saved recording. Clock uncertainty ±{ms(data.clockUncertaintyUs / 1000)}.
                   {data.dropped > 0 && ` ${data.dropped} items dropped.`}
                   {data.unsupported.length > 0 && ` Unsupported observers: ${data.unsupported.join(", ")}.`}
                 </p>
-                <Readings vitals={vitals} samples={data.samples} />
+                <Readings samples={data.samples} />
                 <Attribution vitals={vitals} />
                 <Events marks={data.marks} console={data.console} />
               </>

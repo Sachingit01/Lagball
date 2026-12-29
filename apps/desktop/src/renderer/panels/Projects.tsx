@@ -1,8 +1,11 @@
-import type { Environment, Project } from "@pulse/contracts";
+import type { Environment, Project } from "@lagball/contracts";
 import { type FormEvent, useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { useStore } from "../store.ts";
-import { Empty, ErrorText, Field, Panel } from "../ui.tsx";
+import { DataTable, Empty, ErrorText, Field, Panel } from "../ui.tsx";
+import { Badge, Card } from "../viz.tsx";
+import { openPanel } from "../workspace.tsx";
 
 function useSubmit() {
   const [error, setError] = useState("");
@@ -108,7 +111,7 @@ function EnvironmentForm({
 }
 
 export function Projects() {
-  const { projects, environments, projectId, selectProject, report } = useStore();
+  const { projects, environments, projectId, environmentId, selectProject, report } = useStore();
   const [editing, setEditing] = useState<Project | null>(null);
   const [editingEnv, setEditingEnv] = useState<Environment | null>(null);
   // The forms stay out of the way once there is something to look at.
@@ -130,10 +133,11 @@ export function Projects() {
 
   return (
     <Panel
-      title="Projects"
+      view="projects"
       actions={
         projects.length > 0 && (
           <button type="button" aria-expanded={adding === "project"} onClick={() => setAdding("project")}>
+            <Icon name="plus" />
             New project
           </button>
         )
@@ -150,83 +154,98 @@ export function Projects() {
         />
       )}
       {projects.length === 0 ? (
-        <Empty>Create a project, then add the URL you want to measure as an environment.</Empty>
+        <Empty
+          icon="projects"
+          title="No project yet"
+          action={{ label: "Start with an address instead", run: () => openPanel("overview") }}
+        >
+          Create a project, then add the URL you want to measure as an environment.
+        </Empty>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th>Description</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.map((project) => (
-              <tr key={project.id}>
-                <td>
-                  <button
-                    type="button"
-                    aria-pressed={project.id === projectId}
-                    onClick={() => void selectProject(project.id)}
-                  >
-                    {project.name}
-                  </button>
-                </td>
-                <td>{project.description}</td>
-                <td className="flex gap-2">
-                  <button type="button" onClick={() => setEditing(project)} aria-label={`Edit project ${project.name}`}>
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="danger"
-                    onClick={() => void remove("project", project.id, project.name)}
-                    aria-label={`Delete project ${project.name}`}
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-2.5 p-4">
+          {projects.map((project) => (
+            <li
+              key={project.id}
+              className={`card flex flex-col gap-2 p-3.5 ${project.id === projectId ? "border-(--accent)!" : ""}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="link title min-w-0 justify-start! text-[15px]"
+                  aria-pressed={project.id === projectId}
+                  onClick={() => void selectProject(project.id)}
+                >
+                  <span className="truncate">{project.name}</span>
+                </button>
+                {project.id === projectId && <Badge tone="accent">Open</Badge>}
+              </div>
+              <p className="m-0 flex-1 break-words text-(--muted)">{project.description || "No description"}</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setEditing(project)} aria-label={`Edit project ${project.name}`}>
+                  <Icon name="edit" size={14} />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => void remove("project", project.id, project.name)}
+                  aria-label={`Delete project ${project.name}`}
+                >
+                  <Icon name="trash" size={14} />
+                  Delete
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
       {projectId && (
-        <>
-          <div className="flex items-center gap-3 px-4 pt-6 pb-1">
-            <h3 className="m-0 text-[13px] font-semibold">Environments</h3>
-            {environments.length > 0 && (
-              <button type="button" onClick={() => setAdding("environment")}>
-                New environment
-              </button>
+        <div className="px-4 pb-4">
+          <Card
+            title="Environments"
+            hint="The addresses of this project, such as local, staging and live. Recordings open the one in use."
+            actions={
+              environments.length > 0 && (
+                <button type="button" onClick={() => setAdding("environment")}>
+                  <Icon name="plus" />
+                  New environment
+                </button>
+              )
+            }
+          >
+            {(editingEnv || adding === "environment" || environments.length === 0) && (
+              <EnvironmentForm
+                key={editingEnv?.id ?? `new-${projectId}`}
+                projectId={projectId}
+                environment={editingEnv}
+                onDone={() => {
+                  setEditingEnv(null);
+                  setAdding(null);
+                }}
+              />
             )}
-          </div>
-          {(editingEnv || adding === "environment" || environments.length === 0) && (
-            <EnvironmentForm
-              key={editingEnv?.id ?? `new-${projectId}`}
-              projectId={projectId}
-              environment={editingEnv}
-              onDone={() => {
-                setEditingEnv(null);
-                setAdding(null);
-              }}
-            />
-          )}
-          {environments.length > 0 && (
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Base URL</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {environments.map((env) => (
-                  <tr key={env.id}>
-                    <td>{env.name}</td>
-                    <td className="mono">{env.baseUrl}</td>
-                    <td className="flex gap-2">
+            {environments.length > 0 && (
+              <DataTable
+                label="Environments"
+                heads={["Name", "Base URL", "In use", "Actions"]}
+                rows={environments.map((env) => ({
+                  key: env.id,
+                  selected: env.id === environmentId,
+                  cells: [
+                    env.name,
+                    <span key="url" className="mono break-all">
+                      {env.baseUrl}
+                    </span>,
+                    <button
+                      key="use"
+                      type="button"
+                      aria-pressed={env.id === environmentId}
+                      aria-label={`Use environment ${env.name}`}
+                      onClick={() => useStore.setState({ environmentId: env.id })}
+                    >
+                      {env.id === environmentId ? "In use" : "Use"}
+                    </button>,
+                    <span key="actions" className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => setEditingEnv(env)}
@@ -242,13 +261,13 @@ export function Projects() {
                       >
                         Delete
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </>
+                    </span>,
+                  ],
+                }))}
+              />
+            )}
+          </Card>
+        </div>
       )}
     </Panel>
   );

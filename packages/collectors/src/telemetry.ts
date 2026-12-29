@@ -9,7 +9,7 @@ import {
   type Telemetry,
   type Vital,
   VitalName,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import type { BrowserContext, CDPSession, Page } from "playwright";
 import { z } from "zod";
 import { monotonicSeconds } from "./clock.ts";
@@ -161,7 +161,7 @@ export async function createTelemetryCollector(context: BrowserContext, page: Pa
 
   const snapshot = (): Telemetry => ({ ...data, vitals: [...vitals.values()] });
 
-  await context.exposeBinding("__pulseEmit", (_source, batch: unknown) => {
+  await context.exposeBinding("__lagballEmit", (_source, batch: unknown) => {
     queue = queue.then(() => ingest(batch));
     return queue;
   });
@@ -199,7 +199,7 @@ export async function createTelemetryCollector(context: BrowserContext, page: Pa
     },
     /** Asks the page for buffered entries. Not possible once the page is gone. */
     async flush(): Promise<void> {
-      await page.evaluate(() => (window as { __pulseFlush?: () => Promise<void> }).__pulseFlush?.());
+      await page.evaluate(() => (window as { __lagballFlush?: () => Promise<void> }).__lagballFlush?.());
       await queue;
     },
     /** Everything collected so far. */

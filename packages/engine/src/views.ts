@@ -1,6 +1,6 @@
 // Read models over stored artifacts. Parsed traces, profiles and heaps are cached for the last use only.
 
-import { parseSourceMap, splitBySource } from "@pulse/analysis";
+import { parseSourceMap, splitBySource } from "@lagball/analysis";
 import {
   type AllocationSite,
   AuditSummary,
@@ -10,21 +10,24 @@ import {
   type HeapObject,
   type HeapView,
   JourneyResult,
+  LagballError,
+  type LeakSuspect,
   Manifest,
   PageResources,
-  PulseError,
   type RenderingView,
   Screenshot,
   Telemetry,
   type TraceView,
-} from "@pulse/contracts";
-import type { artifactStore } from "@pulse/storage";
+} from "@lagball/contracts";
+import type { artifactStore } from "@lagball/storage";
 import {
   aggregateCpu,
   allocationSites,
   decodeProfile,
   diffHeaps,
   type FrameIndex,
+  type GroupTotals,
+  groupTotals,
   type HeapIndex,
   heapObjects,
   heapPath,
@@ -32,10 +35,11 @@ import {
   indexFrames,
   indexHeap,
   indexTrace,
+  leakSuspects,
   queryTrace,
   renderingView,
   type TraceIndex,
-} from "@pulse/trace-engine";
+} from "@lagball/trace-engine";
 import { z } from "zod";
 
 interface ViewDeps {
@@ -56,7 +60,7 @@ export function createViews({ artifacts }: ViewDeps) {
     try {
       return schema.parse(JSON.parse(await text(id, name)));
     } catch (error) {
-      if (error instanceof PulseError && error.code === "not_found") return null;
+      if (error instanceof LagballError && error.code === "not_found") return null;
       throw error;
     }
   }
@@ -66,7 +70,7 @@ export function createViews({ artifacts }: ViewDeps) {
 
   async function startSeconds(id: string): Promise<number> {
     const start = (await manifest(id))?.startSeconds;
-    if (start === undefined) throw new PulseError("storage", "Session has no clock anchor");
+    if (start === undefined) throw new LagballError("storage", "Session has no clock anchor");
     return start;
   }
 
@@ -96,6 +100,8 @@ export function createViews({ artifacts }: ViewDeps) {
     telemetry,
     coverage,
     audit: (id: string) => readJson(id, "audit.json", AuditSummary),
+    /** The unredacted report of Lighthouse. Imported sessions can come without it. */
+    auditReport: async (id: string) => (file(id, "lighthouse.json") ? text(id, "lighthouse.json") : null),
     journey: (id: string) => readJson(id, "journey.json", JourneyResult),
     resources: (id: string) => readJson(id, "resources.json", PageResources),
     screenshots: (id: string) => readJson(id, "screenshots.json", z.array(Screenshot)),
@@ -140,18 +146,24 @@ export function createViews({ artifacts }: ViewDeps) {
     async heapDiff(id: string, before: string, after: string): Promise<HeapDiff> {
       return diffHeaps(await heap(id, before), await heap(id, after));
     },
+    async heapSuspects(id: string): Promise<LeakSuspect[]> {
+      const totals: GroupTotals[] = [];
+      // One after the other: a snapshot can fill hundreds of megabytes while it is read.
+      for (const { name } of this.heapFiles(id)) totals.push(groupTotals(await heap(id, name)));
+      return leakSuspects(totals);
+    },
     async allocations(id: string): Promise<AllocationSite[] | null> {
       return file(id, "allocations.json") ? allocationSites(await text(id, "allocations.json")) : null;
     },
     async source(id: string, entryId: string): Promise<string> {
       const source = (await readJson(id, "sources.json", z.record(z.string(), z.string())))?.[entryId];
-      if (source === undefined) throw new PulseError("not_found", "Source text was not captured for this file");
+      if (source === undefined) throw new LagballError("not_found", "Source text was not captured for this file");
       return source;
     },
     async importMap(id: string, entryId: string, map: string): Promise<CoverageView> {
       const view = await coverage(id);
       const entry = view?.entries.find((e) => e.id === entryId);
-      if (!view || !entry) throw new PulseError("not_found", "Coverage entry not found");
+      if (!view || !entry) throw new LagballError("not_found", "Coverage entry not found");
       const originals = splitBySource(await this.source(id, entryId), parseSourceMap(map), entry.used).slice(0, 5000);
       const next = { ...view, entries: view.entries.map((e) => (e === entry ? { ...e, originals } : e)) };
       await artifacts.write(id, "coverage.json", JSON.stringify(next));

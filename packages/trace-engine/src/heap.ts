@@ -4,9 +4,10 @@ import {
   type HeapDiff,
   type HeapObject,
   type HeapView,
-  PulseError,
+  LagballError,
+  type LeakSuspect,
   redactUrl,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import { z } from "zod";
 
 const Shape = z.object({
@@ -40,7 +41,7 @@ export interface HeapIndex {
   readonly groupOf: (node: number) => string;
 }
 
-const invalid = (why: string) => new PulseError("invalid_input", `Not a usable heap snapshot: ${why}`);
+const invalid = (why: string) => new LagballError("invalid_input", `Not a usable heap snapshot: ${why}`);
 
 /** Time O((n + e) * small constant) in practice; memory about 10 numbers per node and edge. */
 export function indexHeap(json: string): HeapIndex {
@@ -48,7 +49,7 @@ export function indexHeap(json: string): HeapIndex {
   try {
     raw = JSON.parse(json);
   } catch (cause) {
-    throw new PulseError("invalid_input", "Heap snapshot is not valid JSON (truncated?)", { cause });
+    throw new LagballError("invalid_input", "Heap snapshot is not valid JSON (truncated?)", { cause });
   }
   const shape = Shape.safeParse(raw);
   if (!shape.success) throw invalid("the header is missing or malformed");
@@ -293,7 +294,7 @@ export function heapObjects(heap: HeapIndex, constructorName: string): HeapObjec
 
 export function heapPath(heap: HeapIndex, objectId: number): { via: string; object: HeapObject }[] {
   let n = heap.ids.indexOf(objectId);
-  if (n < 0) throw new PulseError("not_found", "Object is not in this snapshot");
+  if (n < 0) throw new LagballError("not_found", "Object is not in this snapshot");
   const out: { via: string; object: HeapObject }[] = [];
   while (n > 0 && heap.parent[n] !== NONE) {
     out.push({ via: heap.edgeName(heap.parentEdge[n] as number), object: describe(heap, n) });
@@ -302,7 +303,7 @@ export function heapPath(heap: HeapIndex, objectId: number): { via: string; obje
   return out.reverse();
 }
 
-/** Object ids are stable only between snapshots of the same page, which is how PULSE takes them. */
+/** Object ids are stable only between snapshots of the same page, which is how Lagball takes them. */
 export function diffHeaps(before: HeapIndex, after: HeapIndex): HeapDiff {
   const known = new Set(before.ids);
   const groups = new Map<string, HeapDiff["groups"][number]>();
@@ -328,6 +329,38 @@ export function diffHeaps(before: HeapIndex, after: HeapIndex): HeapDiff {
       .sort((a, b) => b.bytesDelta - a.bytesDelta)
       .slice(0, 500),
   };
+}
+
+export type GroupTotals = ReadonlyMap<string, { readonly count: number; readonly bytes: number }>;
+
+export function groupTotals(heap: HeapIndex): GroupTotals {
+  const totals = new Map<string, { count: number; bytes: number }>();
+  for (const n of nodesOf(heap)) {
+    const total = totals.get(heap.groupOf(n)) ?? { count: 0, bytes: 0 };
+    total.count++;
+    total.bytes += heap.shallow[n] as number;
+    totals.set(heap.groupOf(n), total);
+  }
+  return totals;
+}
+
+/** Growth must repeat between all snapshots: a single step is normal, because pages fill caches once. */
+export function leakSuspects(snapshots: readonly GroupTotals[]): LeakSuspect[] {
+  const [first, last] = [snapshots[0], snapshots.at(-1)];
+  if (!first || !last || snapshots.length < 3) return [];
+  return (
+    [...last.keys()]
+      // Names in parentheses are internals of the engine, such as strings and compiled code.
+      .filter((name) => !name.startsWith("("))
+      .map((constructorName) => ({
+        constructorName,
+        counts: snapshots.map((s) => s.get(constructorName)?.count ?? 0),
+        bytesDelta: (last.get(constructorName)?.bytes ?? 0) - (first.get(constructorName)?.bytes ?? 0),
+      }))
+      .filter(({ counts }) => counts.every((count, i) => i === 0 || count > (counts[i - 1] ?? 0)))
+      .sort((a, b) => b.bytesDelta - a.bytesDelta)
+      .slice(0, 50)
+  );
 }
 
 interface SamplingNode {

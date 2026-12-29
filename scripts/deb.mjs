@@ -1,4 +1,4 @@
-// Builds dist/pulse-workstation_<version>_amd64.deb from the packaged app. Run `pnpm package` first.
+// Builds dist/lagball_<version>_amd64.deb from the packaged app. Run `pnpm package` first.
 // dpkg-deb sets root ownership itself, so neither root nor fakeroot is needed.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -16,10 +16,10 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
-const NAME = "pulse-workstation";
+const NAME = "lagball";
 const root = join(import.meta.dirname, "..");
-const app = join(root, "apps/desktop/out/PULSE-linux-x64");
-if (!existsSync(join(app, "pulse"))) throw new Error("No packaged app. Run: pnpm package");
+const app = join(root, "apps/desktop/out/Lagball-linux-x64");
+if (!existsSync(join(app, "lagball"))) throw new Error("No packaged app. Run: pnpm package");
 const { version, description } = JSON.parse(readFileSync(join(root, "apps/desktop/package.json"), "utf8"));
 
 const DEPENDS = [
@@ -36,7 +36,7 @@ const DEPENDS = [
   "xdg-utils",
 ];
 
-const staging = mkdtempSync(join(tmpdir(), "pulse-deb-"));
+const staging = mkdtempSync(join(tmpdir(), "lagball-deb-"));
 try {
   const put = (path, text) => {
     mkdirSync(join(staging, path, ".."), { recursive: true });
@@ -44,20 +44,20 @@ try {
   };
   cpSync(app, join(staging, "opt", NAME), { recursive: true });
   mkdirSync(join(staging, "usr/bin"), { recursive: true });
-  symlinkSync(`/opt/${NAME}/pulse`, join(staging, "usr/bin", NAME));
+  symlinkSync(`/opt/${NAME}/lagball`, join(staging, "usr/bin", NAME));
   put(
     `usr/share/applications/${NAME}.desktop`,
     `[Desktop Entry]
 Type=Application
-Name=PULSE
+Name=Lagball
 Comment=${description}
-Exec=/opt/${NAME}/pulse
+Exec=/opt/${NAME}/lagball
 Icon=${NAME}
 Categories=Development;WebDevelopment;
 Terminal=false
 `,
   );
-  put(`usr/share/icons/hicolor/scalable/apps/${NAME}.svg`, readFileSync(join(root, "apps/desktop/assets/pulse.svg")));
+  put(`usr/share/icons/hicolor/scalable/apps/${NAME}.svg`, readFileSync(join(root, "apps/desktop/assets/lagball.svg")));
   for (const file of ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md"]) {
     put(`usr/share/doc/${NAME}/${file}`, readFileSync(join(root, file)));
   }
@@ -71,7 +71,9 @@ Terminal=false
     `Package: ${NAME}
 Version: ${version}
 Architecture: amd64
-Maintainer: PULSE authors <noreply@invalid>
+Replaces: pulse-workstation
+Conflicts: pulse-workstation
+Maintainer: Lagball authors <noreply@invalid>
 Installed-Size: ${kib}
 Section: web
 Priority: optional

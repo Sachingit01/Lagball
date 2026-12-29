@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { conditionKey, sessionName } from "../sessions.ts";
 import { isActive, useStore } from "../store.ts";
 import { DataTable, Empty } from "../ui.tsx";
+import { openPanel } from "../workspace.tsx";
 
 type Side = "baselineIds" | "candidateIds";
 
@@ -26,7 +27,16 @@ export function SessionPicker() {
       [other]: state[other].filter((x) => x !== id),
     });
   };
-  if (!finished.length) return <Empty>No finished sessions in this project yet.</Empty>;
+  if (!finished.length)
+    return (
+      <Empty
+        icon="sessions"
+        title="No finished sessions"
+        action={{ label: "Set up a recording", run: () => openPanel("record") }}
+      >
+        No finished sessions in this project yet. Record the page before and after a change, then choose both here.
+      </Empty>
+    );
   const box = (side: Side, chosen: readonly string[], id: string, name: string) => (
     <input
       type="checkbox"
@@ -36,9 +46,9 @@ export function SessionPicker() {
     />
   );
   return (
-    <details open className="border-b border-(--line) px-3 py-2">
+    <details open className="card m-4 mb-0 px-4 py-3">
       <summary>
-        Sessions: {baselineIds.length} baseline, {candidateIds.length} candidate
+        <span className="font-semibold">Sessions:</span> {baselineIds.length} baseline, {candidateIds.length} candidate
       </summary>
       <div className="flex flex-wrap gap-2 py-2">
         <input
@@ -63,7 +73,7 @@ export function SessionPicker() {
           Clear
         </button>
       </div>
-      <div className="max-h-64 overflow-auto">
+      <div className="-mx-4 -mb-3 max-h-64 overflow-auto">
         <DataTable
           label="Sessions to compare"
           heads={["Baseline", "Candidate", "Session", "Same settings as the first choice"]}

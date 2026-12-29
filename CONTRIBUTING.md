@@ -39,22 +39,34 @@ The layout, the commands and common changes are described in [docs/development.m
 2. For a bug, first write a test that fails.
 3. Make the change. Add or update a test for each change of behavior. Use `fixtures/` for pages with known defects,
    never a real site.
-4. Run the checks:
+4. **Run the checks before you open the pull request.** All of them must pass on your computer:
 
    ```sh
    pnpm lint
+   pnpm knip        # unused files, exports and dependencies
    pnpm typecheck
    node_modules/.bin/tsc -p tests
    pnpm test
    ```
 
    If you changed the interface, also run the app tests (on Ubuntu): `pnpm package && pnpm deb && pnpm e2e`.
-   If you changed `website/`: `cd website && pnpm typecheck && pnpm test && pnpm build && pnpm test:site`.
+   If you changed `website/`, run these in that folder. `pnpm e2e` builds the site and opens the home page in Chromium.
+
+   ```sh
+   pnpm exec playwright install chromium   # once
+   pnpm typecheck
+   pnpm knip
+   pnpm test
+   pnpm e2e
+   pnpm test:site   # uses the site that e2e built
+   ```
+
 5. Keep documentation true: `docs/`, `docs/limitations.md` and `website/`.
 
 ## Pull requests
 
 - Target `development`, not `main`.
+- Open it only after the checks above pass, and list the ones you ran. If one fails for a reason outside your change, say so.
 - Say what changes, why, and **how you checked it**. For anything visible, add a screenshot or a short recording made
   with a test page.
 - Commit messages start with a type: `fix:`, `feat:`, `docs:`, `test:`, `chore:`.

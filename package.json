@@ -19,7 +19,8 @@
     "notices": "node scripts/notices.mjs",
     "deb": "node scripts/deb.mjs",
     "dmg": "node scripts/dmg.mjs",
-    "setup:windows": "pnpm --filter @pulse/desktop make:windows"
+    "setup:windows": "pnpm --filter @pulse/desktop make:windows",
+    "check:signatures": "node scripts/check-signatures.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

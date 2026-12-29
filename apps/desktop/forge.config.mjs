@@ -3,10 +3,12 @@ import { cpSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EXTERNAL } from "./externals.mjs";
+import { windowsSigning } from "./windows-sign.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
 const { version } = JSON.parse(readFileSync(join(here, "package.json"), "utf8"));
+const windowsSign = windowsSigning(process.env, process.platform);
 const icon = join(here, "assets/pulse"); // the packager adds the extension of the target system
 
 /** Node's lookup: the closest node_modules above `from` that holds the package. */
@@ -57,6 +59,7 @@ export default {
     // Vite bundles everything except the externals, which the hook below copies in.
     ignore: (path) => path !== "" && !/^\/(\.vite|package\.json)(\/|$)/.test(path),
     prune: false,
+    ...(windowsSign && { windowsSign }),
   },
   hooks: {
     packageAfterCopy: async (_config, buildPath) => copyExternals(buildPath),
@@ -72,6 +75,7 @@ export default {
         setupExe: `pulse-workstation_${version}_x64-setup.exe`,
         setupIcon: `${icon}.ico`,
         noMsi: true,
+        ...(windowsSign && { windowsSign }),
       },
     },
   ],

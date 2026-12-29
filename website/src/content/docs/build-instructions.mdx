@@ -17,7 +17,13 @@ The result is in `apps/desktop/out/PULSE-<system>-<processor>` and can be starte
 | Windows installer | Windows | `pnpm package && pnpm setup:windows` | `apps/desktop/out/make` |
 | macOS disk image | macOS | `pnpm package && pnpm dmg` | `dist/` |
 
-The installers are not signed.
+The macOS disk image is not signed. The Windows build is signed when these three variables are set, and says `UNSIGNED BUILD` when none is:
+
+- `PULSE_SIGNTOOL`: path of `signtool.exe` from the Windows SDK
+- `PULSE_SIGN_ARGUMENTS`: what your signing service needs, for example its library and settings file
+- `PULSE_TIMESTAMP_URL`: address of an RFC 3161 timestamp server
+
+With `PULSE_RELEASE=1`, a Windows build without them stops. `pnpm check:signatures <setup.exe>` then checks the setup and every program file inside it, on Windows.
 
 ## Command line tool
 

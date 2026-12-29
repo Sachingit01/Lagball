@@ -1,5 +1,13 @@
 // The report as data. HTML and PDF are renderings of exactly this.
-import type { Annotation, BudgetResult, Comparison, Finding, Metric, NetworkRequest, Session } from "@pulse/contracts";
+import type {
+  Annotation,
+  BudgetResult,
+  Comparison,
+  Finding,
+  Metric,
+  NetworkRequest,
+  Session,
+} from "@lagball/contracts";
 
 export interface ReportSession {
   readonly session: Session;

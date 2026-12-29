@@ -1,4 +1,4 @@
-// Records a real site you are authorized to test: PULSE_SITE_URL=https://... pnpm bench tests/site.perf.ts
+// Records a real site you are authorized to test: LAGBALL_SITE_URL=https://... pnpm bench tests/site.perf.ts
 import { randomUUIDv7 } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,10 +16,10 @@ import {
 import { createEngine } from "../packages/engine/src/engine.ts";
 import { REMOVE } from "./platform.ts";
 
-const url = process.env.PULSE_SITE_URL;
+const url = process.env.LAGBALL_SITE_URL;
 const report = (name: string, data: object) => process.stdout.write(`SITE ${name} ${JSON.stringify(data)}\n`);
 
-/** Same viewport and a fresh profile, measured without PULSE. */
+/** Same viewport and a fresh profile, measured without Lagball. */
 async function independently(target: string) {
   const browser = await chromium.launch({ channel: "chrome", chromiumSandbox: true, headless: true });
   try {
@@ -40,7 +40,7 @@ async function independently(target: string) {
 
 test.skipIf(!url)("a real site in every capture mode and an audit", async () => {
   const site = new URL(url as string);
-  const dir = mkdtempSync(join(tmpdir(), "pulse-site-"));
+  const dir = mkdtempSync(join(tmpdir(), "lagball-site-"));
   const engine = await createEngine({ dataDir: dir, emit: () => {}, log: pino({ level: "silent" }) });
   const call = async <K extends CommandName>(command: K, input: CommandInput<K>): Promise<CommandOutput<K>> => {
     const response = await engine.handle({ requestId: randomUUIDv7(), command, input });

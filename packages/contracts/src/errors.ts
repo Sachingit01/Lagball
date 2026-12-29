@@ -11,11 +11,11 @@ export const ERROR_CODES = [
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-export class PulseError extends Error {
+export class LagballError extends Error {
   readonly code: ErrorCode;
   constructor(code: ErrorCode, message: string, options?: ErrorOptions) {
     super(message, options);
-    this.name = "PulseError";
+    this.name = "LagballError";
     this.code = code;
   }
 }

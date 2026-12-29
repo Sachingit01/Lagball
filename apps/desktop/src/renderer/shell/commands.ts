@@ -1,7 +1,10 @@
 // Every action of the app, in one list: the toolbar, the keyboard shortcuts and the palette all run these.
 import { useCallback } from "react";
+import { inspectPage, runAudit, startRecording } from "../actions.ts";
 import { call } from "../api.ts";
-import { useActiveSession, useStore } from "../store.ts";
+import { attempt, openTool, TOOLS, useDebug } from "../debug.ts";
+import type { IconName } from "../icons.tsx";
+import { isActive, useActiveSession, useCurrentSession, useStore } from "../store.ts";
 import {
   closeActivePanel,
   closeSplit,
@@ -13,33 +16,15 @@ import {
   toggleSide,
   useShell,
 } from "../workspace.tsx";
+import { openFix } from "./AiFix.tsx";
+import { startTour } from "./Tour.tsx";
 
 export interface Command {
   readonly name: string;
+  readonly icon: IconName;
   readonly key: string;
   readonly enabled: boolean;
   readonly run: () => void;
-}
-
-async function startRecording(): Promise<void> {
-  const { projectId, environmentId, path, capture, scenarioId, report, upsertSession, selectSession } =
-    useStore.getState();
-  if (!projectId || !environmentId) return;
-  try {
-    const session = await call("sessions.start", {
-      projectId,
-      environmentId,
-      path,
-      label: "",
-      config: capture,
-      ...(scenarioId ? { scenarioId } : {}),
-    });
-    upsertSession(session);
-    selectSession(session.id);
-    openPanel("live");
-  } catch (error) {
-    report(error);
-  }
 }
 
 function toggleTheme(): void {
@@ -55,32 +40,62 @@ const views = Object.keys(PANELS) as PanelId[];
 export function useCommands(): Command[] {
   const active = useActiveSession();
   const environmentId = useStore((s) => s.environmentId);
+  const session = useCurrentSession();
+  const finished = session !== null && !isActive(session);
+  const debugging = useDebug((s) => s.state !== null);
   const split = useShell((s) => s.groups > 1);
   const stop = useCallback(
     (command: "sessions.stop" | "sessions.cancel") =>
       active && call(command, { id: active.id }).catch(useStore.getState().report),
     [active],
   );
-  const command = (name: string, run: () => void, key = "", enabled = true) => ({ name, run, key, enabled });
+  const command = (name: string, run: () => void, key = "", enabled = true, icon: IconName = "arrow") => ({
+    name,
+    run,
+    key,
+    enabled,
+    icon,
+  });
   return [
-    command("Start recording", () => void startRecording(), "Ctrl+E", !active && environmentId !== null),
-    command("Stop recording", () => void stop("sessions.stop"), "Ctrl+E", active?.kind === "recording"),
-    command("Cancel session", () => void stop("sessions.cancel"), "", active !== null),
-    command("Toggle sidebar", toggleSidebar, "Ctrl+B"),
-    command("Toggle evidence inspector", () => toggleSide("inspector"), "Ctrl+I"),
-    command("Toggle log", () => toggleSide("log"), "Ctrl+J"),
-    command("Toggle light or dark theme", toggleTheme),
-    command("Show or hide tabs to arrange panels by dragging", toggleTabs),
-    command("Close the split view", closeSplit, "", split),
-    command("Close the active panel", closeActivePanel),
-    command("Reset workspace layout", resetLayout),
     command(
-      "Change data folder (restarts PULSE)",
-      () => void window.pulse.changeDataFolder().catch(useStore.getState().report),
-      "",
-      !active,
+      "Start recording",
+      () => void startRecording(),
+      "Ctrl+E",
+      !active && !debugging && environmentId !== null,
+      "record",
     ),
-    ...views.map((id) => command(`Show ${PANELS[id].title}`, () => openPanel(id))),
-    ...views.map((id) => command(`Open beside: ${PANELS[id].title}`, () => openBeside(id))),
+    command("Stop recording", () => void stop("sessions.stop"), "Ctrl+E", active?.kind === "recording", "stop"),
+    command("Cancel session", () => void stop("sessions.cancel"), "", active !== null, "close"),
+    command("Run audit", () => void runAudit(), "", !active && !debugging && environmentId !== null, "audit"),
+    command(
+      "Open debug browser",
+      () => void inspectPage(),
+      "",
+      !active && !debugging && environmentId !== null,
+      "browser",
+    ),
+    command("Close debug browser", () => void attempt(call("debug.stop", {})), "", debugging, "close"),
+    command("Fix with AI: copy prompts for this session", () => openFix("findings"), "", finished, "ai"),
+    command("Take the tour", startTour, "", true, "play"),
+    command("Toggle sidebar", toggleSidebar, "Ctrl+B", true, "sidebar"),
+    command("Toggle evidence inspector", () => toggleSide("inspector"), "Ctrl+I", true, "inspector"),
+    command("Toggle log", () => toggleSide("log"), "Ctrl+J", true, "log"),
+    command("Toggle light or dark theme", toggleTheme, "", true, "theme"),
+    command("Show or hide tabs to arrange panels by dragging", toggleTabs, "", true, "tabs"),
+    command("Close the split view", closeSplit, "", split, "split"),
+    command("Close the active panel", closeActivePanel, "", true, "close"),
+    command("Reset workspace layout", resetLayout, "", true, "reload"),
+    command(
+      "Change data folder (restarts Lagball)",
+      () => void window.lagball.changeDataFolder().catch(useStore.getState().report),
+      "",
+      !active && !debugging,
+      "projects",
+    ),
+    ...views.map((id) => {
+      const tool = TOOLS.find((t) => t === id && t !== "network");
+      return command(`Show ${PANELS[id].title}`, () => (tool ? openTool(tool) : openPanel(id)), "", true, id);
+    }),
+    ...views.map((id) => command(`Open beside: ${PANELS[id].title}`, () => openBeside(id), "", true, "split")),
   ];
 }

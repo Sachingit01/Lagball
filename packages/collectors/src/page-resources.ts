@@ -1,5 +1,5 @@
 // One look at the document when the recording stops: DOM size, images, fonts and preloads.
-import { PageResources, redactUrl } from "@pulse/contracts";
+import { PageResources, redactUrl } from "@lagball/contracts";
 import type { Page } from "playwright";
 
 // Runs in the page. Text and attribute values of the page are not read.

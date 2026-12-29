@@ -1,12 +1,12 @@
-// Turns clicks and typing in a visible browser into draft steps. Sensitive values are never sent to PULSE.
+// Turns clicks and typing in a visible browser into draft steps. Sensitive values are never sent to Lagball.
 import { randomUUIDv7 } from "node:crypto";
-import { Locator, Step } from "@pulse/contracts";
+import { Locator, Step } from "@lagball/contracts";
 import type { BrowserContext, Frame } from "playwright";
 import { z } from "zod";
 
 // Runs in every frame. Only trusted events count, so page scripts cannot add steps by dispatching events.
 const listener = `;(() => {
-  const emit = window.__pulseStep;
+  const emit = window.__lagballStep;
   if (!emit) return;
   const SENSITIVE = /pass|secret|token|otp|pin|cvv|cvc|card|iban|ssn|email|phone|user/i;
   const text = (v) => (v || "").replace(/\\s+/g, " ").trim().slice(0, 200);
@@ -125,7 +125,7 @@ export async function captureJourney(context: BrowserContext, startPath: string)
     steps.push(Step.parse({ ...base(), ...place, ...input, action: "fill" }));
   }
 
-  await context.exposeBinding("__pulseStep", ({ frame }, raw: unknown) => {
+  await context.exposeBinding("__lagballStep", ({ frame }, raw: unknown) => {
     queue = queue
       .then(() => add(raw, frame))
       .catch(() => void notes.add("An action was lost because its frame closed"));

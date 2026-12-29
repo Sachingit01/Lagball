@@ -1,4 +1,4 @@
-PULSE is an [Electron](https://www.electronjs.org/) application. Each layer can talk only to the next one.
+Lagball is an [Electron](https://www.electronjs.org/) application. Each layer can talk only to the next one.
 
 ```text
 renderer      React interface, sandboxed, no access to Node
@@ -28,6 +28,7 @@ The [command line tool](/docs/command-line) uses the same engine in its own proc
 | `storage` | SQLite, migrations, files with checksums, folder lock |
 | `browser-manager` | Starting, emulating and closing Chrome |
 | `collectors` | Reading network, telemetry, traces, profiles, coverage and heap |
+| `debugger` | The debug browser: document, styles, scripts, console, storage and live requests |
 | `automation` | Running and recording journeys, masking secrets |
 | `trace-engine` | Parsing traces, CPU profiles, frames and heap snapshots |
 | `analysis` | Findings, statistics, comparison, budgets |
@@ -37,9 +38,9 @@ The [command line tool](/docs/command-line) uses the same engine in its own proc
 
 ## Rules that hold everywhere
 
-- One heavy job at a time.
+- One heavy job at a time. The debug browser counts as one, because it would disturb a measurement.
 - Large raw data stays in files and is queried by range. The interface never receives a whole trace.
 - Every metric says whether it was measured or modelled, and every session stores its conditions.
 - After a crash of the engine, the next start marks what was running as failed and keeps the data saved until then.
 
-The decisions behind this are recorded in the [decision records](https://github.com/Sachingit01/Pulse/tree/main/docs/adr).
+The decisions behind this are recorded in the [decision records](https://github.com/Sachingit01/Lagball/tree/main/docs/adr).

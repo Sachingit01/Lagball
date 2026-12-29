@@ -6,11 +6,11 @@ import {
   type CommandInput,
   type CommandName,
   type CommandOutput,
+  LagballError,
   type Manifest,
-  PulseError,
   type Session,
-} from "@pulse/contracts";
-import { createEngine } from "@pulse/engine";
+} from "@lagball/contracts";
+import { createEngine } from "@lagball/engine";
 import pino from "pino";
 import { type Config, captureOf } from "./config.ts";
 
@@ -33,7 +33,7 @@ export async function connect(config: Config, configDir: string, progress: (line
   });
   async function call<K extends CommandName>(command: K, input: CommandInput<K>): Promise<CommandOutput<K>> {
     const response = await engine.handle({ requestId: randomUUIDv7(), command, input });
-    if (!response.ok) throw new PulseError(response.error.code, response.error.message);
+    if (!response.ok) throw new LagballError(response.error.code, response.error.message);
     return response.output as CommandOutput<K>;
   }
 

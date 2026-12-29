@@ -1,4 +1,4 @@
-import type { Session } from "@pulse/contracts";
+import type { Session } from "@lagball/contracts";
 
 export const sessionName = (s: Session) =>
   `${new Date(s.createdAt).toLocaleString()}${s.label ? `, ${s.label}` : `, ${s.kind}`}${s.release ? ` [${s.release}]` : ""}${s.state === "completed" ? "" : ` (${s.state})`}`;

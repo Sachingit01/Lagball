@@ -4,9 +4,9 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import type { CommandInput, CommandName, CommandOutput, LagballEvent, Session } from "@lagball/contracts";
+import { DEFAULT_CAPTURE } from "@lagball/contracts";
 import { analyzeEvents } from "@paulirish/trace_engine/analyze-trace.mjs";
-import type { CommandInput, CommandName, CommandOutput, PulseEvent, Session } from "@pulse/contracts";
-import { DEFAULT_CAPTURE } from "@pulse/contracts";
 import pino from "pino";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { BLOCKING_FN, startFixture } from "../fixtures/site.ts";
@@ -14,8 +14,8 @@ import { createEngine, type Engine } from "../packages/engine/src/engine.ts";
 import { hasRequests } from "./lab-engine.ts";
 import { descendants, REMOVE } from "./platform.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "pulse-e2e-"));
-const events: PulseEvent[] = [];
+const dir = mkdtempSync(join(tmpdir(), "lagball-e2e-"));
+const events: LagballEvent[] = [];
 let engine: Engine;
 let fixture: Awaited<ReturnType<typeof startFixture>>;
 let projectId: string;
@@ -170,7 +170,7 @@ describe("recording", () => {
         .map(thread),
     );
     expect(pages.size).toBe(1);
-    // What ended before the recording started is not shown by PULSE.
+    // What ended before the recording started is not shown by Lagball.
     const { startSeconds } = JSON.parse(readFileSync(join(dir, "artifacts", id, "manifest.json"), "utf8"));
     const onClock = (us: number) => us / 1000 - startSeconds * 1000;
     const theirs = (parsedTrace.data.Warnings.perWarning.get("LONG_TASK") ?? [])

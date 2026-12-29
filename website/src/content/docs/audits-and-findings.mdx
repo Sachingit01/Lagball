@@ -13,20 +13,41 @@ Findings are written by fixed rules over the recorded data. There is no language
 | Uncompressed text | A text response has no content encoding |
 | No cache policy | A static file has no `Cache-Control` or `Expires` |
 | Audit results | Lighthouse or axe-core reported a problem |
+| Script errors | The console has errors |
+| Slow frames | A rendering recording has slow frames |
+| Hot functions | A function used much processor time |
+| Leak suspects | A constructor grew in every heap snapshot |
+| Detached nodes | Elements that left the page are still in memory |
+
+Every finding can be copied as a [prompt](/docs/fix-with-ai).
 
 [Evidence inspection](/docs/evidence-inspection#reading-a-finding) explains the parts of a finding.
 
 ## Run an audit
 
-Open **Audit**, choose mobile or desktop, and press **Run audit**.
+Press **Audit** in the toolbar. Choose mobile or desktop in the Audit view first.
 
 <Shot name="audit" alt="The Audit view with the Lighthouse category scores and the list of audits" />
 
-PULSE runs [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) in a separate browser with a fresh profile, then checks the page with [axe-core](https://github.com/dequelabs/axe-core). An audit is a session of its own.
+Lagball runs [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) in a separate browser with a fresh profile, then checks the page with [axe-core](https://github.com/dequelabs/axe-core). An audit is a session of its own.
 
 ## Two kinds of numbers
 
-Lighthouse simulates a slower network and processor, so its metrics are estimates. They are labeled as modelled and are never compared with measured values.
+By default, Lighthouse simulates a slower network and processor, so its metrics are estimates. They are labeled as modelled and are never compared with measured values.
+
+## Throttling
+
+| Choice | Meaning |
+| --- | --- |
+| Simulated | Lighthouse loads the page quickly and calculates what a slower device would have done |
+| Applied by Chrome | Chrome slows the page down while it loads |
+| None | The page loads as fast as your computer and connection allow |
+
+**Own values** sets latency, download, upload and processor slowdown. Audits are compared only if these settings are the same.
+
+## Largest savings first
+
+**Where the most can be saved** lists the improvements with the largest effect that Lighthouse estimates, in time or bytes. Expand an audit to see the affected files and elements.
 
 ## Limits
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0 (2026-12-29)
+
+PULSE is now called **Lagball**, with a new logo. The app keeps using the recordings and settings of PULSE.
+
+Changes to note when you come from 0.2.0:
+
+- Linux: the Debian package is `lagball` and replaces `pulse-workstation`.
+- Windows and macOS: Lagball installs as a new app. Uninstall PULSE afterwards.
+- Command line: `lagball` replaces `pulse`. The config file is `lagball.config.json`, the default data folder
+  `.lagball` (set `dataDir` to `.pulse` to keep old data), the report format `lagball`, and variables start with
+  `LAGBALL_`.
+- Archives are written as `.lagball`. Old `.pulse` archives still open.
+
+Also new: an animated tour, "Fix with AI" prompts for findings, request details in tabs, a redesigned website.
+
+A debug browser joins the recordings: one open page to look into. Nothing in it is stored or counted as a measurement.
+
+- Elements: document tree, search, matching rules, live CSS and HTML editing, computed styles, listeners.
+- Console: messages, errors and warnings, and JavaScript run in the page or in a paused function.
+- Sources: scripts, original files of source maps, breakpoints with conditions, stepping, call stack, variables.
+- Application: cookies, local and session storage, IndexedDB, cache storage, service workers.
+- Network: live requests with all headers and content. For recordings too: what the headers mean for a repeat visit.
+- Conditions of the open page: device, network, processor, color scheme, vision, print, and overlays drawn by Chrome.
+- Audits: throttling method and own values, largest estimated savings first, affected files and elements.
+- Memory: suspected leaks, from constructors that grow between at least three snapshots.
+
 ## 0.2.0 (2026-12-28)
 
 Redesigned interface. No feature was removed. The project also gets a website with documentation (`website/`).

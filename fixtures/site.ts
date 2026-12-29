@@ -5,15 +5,15 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 export const IMAGE_DELAY_MS = 300;
 export const LONG_TASK_MS = 200;
-export const BLOCKING_FN = "pulseFixtureBlockingWork";
+export const BLOCKING_FN = "lagballFixtureBlockingWork";
 
 // Padded past 0.05 bits per displayed pixel, below which Chrome ignores an image for LCP.
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><!-- ${"padding ".repeat(500)} --><rect width="600" height="300" fill="#4DDFC0"/></svg>`;
 
 const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>PULSE test fixture</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Lagball test fixture</title>
 <link rel="stylesheet" href="/style.css"></head><body>
-<div id="banner"></div><main><h1>PULSE TEST FIXTURE</h1>
+<div id="banner"></div><main><h1>Lagball TEST FIXTURE</h1>
 <img src="/image.svg" width="600" height="300" alt="Delayed fixture block">
 <img src="/pixel.svg" width="10" height="10">
 <button id="work" type="button">Run blocking click handler</button><p id="out">idle</p></main>

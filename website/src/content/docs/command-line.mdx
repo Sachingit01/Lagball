@@ -2,8 +2,8 @@ The command line tool runs the same engine without a window. It is not published
 
 ```bash
 pnpm install && pnpm build:cli
-node apps/cli/dist/pulse.mjs init --url https://example.com/
-node apps/cli/dist/pulse.mjs run --json > result.json
+node apps/cli/dist/lagball.mjs init --url https://example.com/
+node apps/cli/dist/lagball.mjs run --json > result.json
 ```
 
 ## Commands
@@ -22,7 +22,7 @@ A selection is a release name, `pinned`, or session ids separated by commas.
 
 ## Configuration
 
-`pulse.config.json` is checked when it is read. Unknown keys are errors.
+`lagball.config.json` is checked when it is read. Unknown keys are errors.
 
 ```json
 {
@@ -44,7 +44,7 @@ A selection is a release name, `pinned`, or session ids separated by commas.
       "urlContains": null
     }
   ],
-  "output": { "dir": "pulse-reports", "formats": ["html", "json"] }
+  "output": { "dir": "lagball-reports", "formats": ["html", "json"] }
 }
 ```
 
@@ -65,13 +65,13 @@ If several apply, 1 wins over 2, and 2 wins over 3. Results go to standard outpu
 
 ```yaml
 - run: pnpm install --frozen-lockfile && pnpm build:cli
-- run: node apps/cli/dist/pulse.mjs run --release "$GITHUB_SHA" --json > result.json
+- run: node apps/cli/dist/lagball.mjs run --release "$GITHUB_SHA" --json > result.json
   env:
-    PULSE_SECRET_LOGIN: ${{ secrets.TEST_LOGIN }}
+    LAGBALL_SECRET_LOGIN: ${{ secrets.TEST_LOGIN }}
 ```
 
-A step that refers to the secret `LOGIN` reads it from `PULSE_SECRET_LOGIN`.
+A step that refers to the secret `LOGIN` reads it from `LAGBALL_SECRET_LOGIN`.
 
 <Warning>
-Shared machines vary in speed. Compare only runs from the same kind of machine. PULSE gives no verdict when the recorded hardware differs.
+Shared machines vary in speed. Compare only runs from the same kind of machine. Lagball gives no verdict when the recorded hardware differs.
 </Warning>

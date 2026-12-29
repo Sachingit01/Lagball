@@ -1,5 +1,5 @@
 // GENERATED STRESS DATA for benchmarks. Not a recording of anything.
-import type { NetworkRequest } from "@pulse/contracts";
+import type { NetworkRequest } from "@lagball/contracts";
 
 export function stressTrace(events: number): string {
   const meta = { ph: "M", name: "thread_name", pid: 1, tid: 1, ts: 0, args: { name: "CrRendererMain" } };

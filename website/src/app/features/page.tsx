@@ -7,7 +7,7 @@ import { FEATURE_GROUPS } from "@/content/features";
 import { pageMetadata } from "@/lib/page-metadata";
 
 const INTRO =
-  "Everything PULSE does, in the order you need it: capture a page, diagnose it, look closely, and verify the change.";
+  "Everything Lagball does, in the order you need it: capture a page, diagnose it, look closely, and verify the change.";
 export const metadata = pageMetadata("Features", INTRO, "/features");
 
 export default function FeaturesPage() {
@@ -48,7 +48,7 @@ export default function FeaturesPage() {
       <div className="shell py-16">
         <p className="max-w-2xl text-lg text-muted-foreground">The screenshots show recordings of test pages.</p>
         <Button size="lg" asChild className="mt-6">
-          <Link href="/downloads">Download PULSE</Link>
+          <Link href="/downloads">Download Lagball</Link>
         </Button>
       </div>
     </>

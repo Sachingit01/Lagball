@@ -102,3 +102,18 @@ Requested by the owner: the redesigned interface and the website in `website/`.
 - Release draft run 52374682385 installed, started and removed the Debian package with `apt`, then the release was published.
 - The website is deployed at https://pulse-sage-speed.vercel.app, a temporary address. Downloads there open only for people with access while the repository is private.
 - Open: signing, a trial by hand on Windows and macOS, a permanent website address.
+
+## Debugging studio (2026-12-29)
+
+Requested by the owner. Decisions: `docs/adr/0006-debug-browser.md`. Limits: `docs/limitations.md`.
+
+- `tests/debug.test.ts`: 14 tests against real Chrome for elements, styles, console, breakpoints, source maps, storage,
+  requests, conditions, a killed browser and shutdown while paused.
+- `tests/studio.e2e.ts`: the same views in the packaged app, with axe on each of them in both themes.
+- `https://boulevard-sable.vercel.app/` was opened in a visible debug browser: 20 requests, 10 scripts, styles and content read.
+- Not tested: Windows and macOS, and by eye the overlays that Chrome draws over a page.
+
+## Rename to Lagball and release 0.3.0 (2026-12-29)
+
+Name and logo from the owner. Decisions: `docs/adr/0007-rename-to-lagball.md`. New: `tests/shell.e2e.ts` (tour, first
+run, "Fix with AI", old data folder), `packages/analysis/src/issues.test.ts`, choosing an element in the mirrored page.

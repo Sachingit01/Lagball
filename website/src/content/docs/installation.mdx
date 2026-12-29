@@ -1,7 +1,9 @@
-You need [Google Chrome](https://www.google.com/chrome/). PULSE records in the Chrome that is installed and does not download a browser. Get the file for your system from the [downloads page](/downloads).
+<Note>Lagball was called PULSE up to version 0.2.0. Your recordings and settings are kept. On Windows and macOS, uninstall PULSE afterwards; on Linux the new package replaces it.</Note>
+
+You need [Google Chrome](https://www.google.com/chrome/). Lagball records in the Chrome that is installed and does not download a browser. Get the file for your system from the [downloads page](/downloads).
 
 <Warning>
-The installers are not signed. Windows and macOS warn before the first start. The steps past that warning below are the usual ones for unsigned applications. They have not been tried by hand with PULSE yet.
+The installers are not signed. Windows and macOS warn before the first start. The steps past that warning below are the usual ones for unsigned applications. They have not been tried by hand with Lagball yet.
 </Warning>
 
 ## Windows
@@ -10,14 +12,14 @@ For x64 processors.
 
 1. Download the file that ends in `x64-setup.exe`.
 2. Open it. If Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**.
-3. Open **PULSE** from the Start menu. Administrator rights are not needed.
+3. Open **Lagball** from the Start menu. Administrator rights are not needed.
 
 ## macOS
 
 1. Check your processor under **Apple menu > About This Mac**.
 2. Download the file that ends in `arm64.dmg` for Apple silicon (M1 or later), or `x64.dmg` for Intel.
-3. Open it and drag **PULSE** to **Applications**.
-4. Open PULSE. macOS blocks it the first time.
+3. Open it and drag **Lagball** to **Applications**.
+4. Open Lagball. macOS blocks it the first time.
 5. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
 
 ## Ubuntu
@@ -25,10 +27,10 @@ For x64 processors.
 For x64 processors. Download the file that ends in `amd64.deb`, open a terminal in that folder and run:
 
 ```bash
-sudo apt install ./pulse-workstation_0.2.0_amd64.deb
+sudo apt install ./lagball_0.3.0_amd64.deb
 ```
 
-Open **PULSE** from the application menu, or run `pulse-workstation`.
+Open **Lagball** from the application menu, or run `lagball`.
 
 ## Check the download
 
@@ -48,8 +50,8 @@ There is no automatic update. Install the new version over the old one. Your rec
 
 | System | How |
 | --- | --- |
-| Windows | **Settings > Apps > Installed apps**, then uninstall PULSE. Close PULSE first |
-| macOS | Move PULSE from Applications to the Trash |
-| Ubuntu | `sudo apt remove pulse-workstation` |
+| Windows | **Settings > Apps > Installed apps**, then uninstall Lagball. Close Lagball first |
+| macOS | Move Lagball from Applications to the Trash |
+| Ubuntu | `sudo apt remove lagball` |
 
 Removing the application keeps your recordings. [Data storage](/docs/data-storage) says where they are.

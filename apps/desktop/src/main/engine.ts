@@ -1,6 +1,6 @@
 // Electron utility process: hosts the engine and relays messages.
-import { PulseError } from "@pulse/contracts";
-import { createEngine, type Engine } from "@pulse/engine";
+import { LagballError } from "@lagball/contracts";
+import { createEngine, type Engine } from "@lagball/engine";
 
 const port = process.parentPort;
 const dataDir = process.argv[2];
@@ -18,7 +18,7 @@ port.on("message", async ({ data }) => {
     // Without storage nothing works, but the reason must reach the screen.
     if (data === "shutdown") process.exit(0);
     const { message } = error as Error;
-    const code = error instanceof PulseError ? error.code : "internal";
+    const code = error instanceof LagballError ? error.code : "internal";
     return port.postMessage({ response: { requestId: data.requestId, ok: false, error: { code, message } } });
   }
   if (data === "shutdown") {

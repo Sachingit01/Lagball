@@ -1,4 +1,4 @@
-import type { PageMark } from "@pulse/contracts";
+import type { PageMark } from "@lagball/contracts";
 import { describe, expect, test } from "vitest";
 import { indexFrames, largestShiftWindow, renderingView } from "./frames.ts";
 

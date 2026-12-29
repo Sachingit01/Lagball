@@ -1,6 +1,6 @@
 **Network** lists every request of a session, up to 20,000.
 
-<Shot name="network" alt="The request table with a waterfall column, and the details of one request below it" />
+<Shot name="network" alt="The request table, with the headers of one request beside it" />
 
 ## Find a request
 
@@ -32,6 +32,16 @@ A phase that Chrome did not report reads "unavailable". Requests answered from t
 
 Totals per host, with first and third parties. Your own additional domains can be listed in **Settings and storage**.
 
+## Caching
+
+**Caching** lists what the response headers allow the browser to reuse, for how long, and what it did reuse in this session. It names static files that a repeat visit has to download or ask for again. This reads the headers. To measure a repeat visit, record with a [warm cache](/docs/recording-configuration#cache).
+
+## Live requests
+
+While the [debug browser](/docs/debug-browser) is open, **Network** shows its requests, up to 5,000, with all headers, sent data and the content of the response. The list at the top switches back to the selected session.
+
+<Shot name="network-live" alt="The requests of an open page, with the headers of one stylesheet beside them" />
+
 ## What is stored
 
-Method, URL, status, timing, sizes, initiator and a short list of headers that explain caching and delivery. Cookies, authorization headers and bodies are never stored. **Export sanitized JSON** saves the table.
+Method, URL, status, timing, sizes, initiator and a short list of headers that explain caching and delivery. For a recording, cookies, authorization headers and bodies are never stored. **Export sanitized JSON** saves the table.

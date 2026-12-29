@@ -18,7 +18,7 @@ const STEPS: readonly Step[] = [
   },
   {
     title: "Configure the recording",
-    text: "Choose what to capture, and the conditions: device, network, processor, cache. They are stored with every session.",
+    text: "Choose what you want to find out, and the conditions: device, network, processor, cache. They are stored with every session.",
     shot: "setup",
     alt: "Recording setup with capture mode, device and network",
   },

@@ -13,10 +13,10 @@ export function dataLocation(): string {
   return dataDir;
 }
 
-/** Accepts an empty folder or one that already holds PULSE data, so no unrelated files are mixed in. */
+/** Accepts an empty folder or one that already holds Lagball data, so no unrelated files are mixed in. */
 export function setDataLocation(folder: string): void {
   if (readdirSync(folder).length > 0 && !existsSync(join(folder, "pulse.sqlite"))) {
-    throw new Error("Choose an empty folder or an existing PULSE data folder");
+    throw new Error("Choose an empty folder or an existing Lagball data folder");
   }
   writeFileSync(pointer(), JSON.stringify({ dataDir: folder }));
 }

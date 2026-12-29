@@ -9,9 +9,9 @@ import { ThemeToggle } from "./theme";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background">
+    <header className="sticky top-0 z-40 bg-background">
       <div className="shell flex h-16 items-center gap-2">
-        <Link href="/" className="mr-6 rounded-sm" aria-label="PULSE, home">
+        <Link href="/" className="mr-6 rounded-sm" aria-label="Lagball, home">
           <Logo />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -28,7 +28,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-1">
           <SearchButton shortcut className="mr-2 hidden sm:inline-flex lg:w-52" />
           <Button variant="ghost" size="icon" asChild className="hidden sm:inline-flex">
-            <a href={site.links.github} aria-label="PULSE on GitHub">
+            <a href={site.links.github} aria-label="Lagball on GitHub">
               <GitHubMark />
             </a>
           </Button>
@@ -39,6 +39,7 @@ export function SiteHeader() {
           <MobileNav />
         </div>
       </div>
+      <div aria-hidden="true" className="spectrum-line opacity-55" />
     </header>
   );
 }

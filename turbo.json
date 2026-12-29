@@ -1,10 +1,10 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "globalEnv": [
-    "PULSE_SCREENSHOTS",
-    "PULSE_DATA_DIR",
-    "PULSE_SITE_URL",
-    "PULSE_INSTALL_TEST",
+    "LAGBALL_SCREENSHOTS",
+    "LAGBALL_DATA_DIR",
+    "LAGBALL_SITE_URL",
+    "LAGBALL_INSTALL_TEST",
     "LOCALAPPDATA",
     "APPDATA"
   ],

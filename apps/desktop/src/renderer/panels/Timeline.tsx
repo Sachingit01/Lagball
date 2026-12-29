@@ -1,12 +1,15 @@
-import type { NetworkRequest, SliceCategory, Telemetry, TraceView } from "@pulse/contracts";
+import type { NetworkRequest, SliceCategory, Telemetry, TraceView } from "@lagball/contracts";
 import { useRef, useState } from "react";
 import { call } from "../api.ts";
+import { Icon } from "../icons.tsx";
+import { FixWithAi } from "../shell/AiFix.tsx";
 import { useStore } from "../store.ts";
 import { Canvas, ms, Panel, SessionData } from "../ui.tsx";
+import { Legend } from "../viz.tsx";
 import { Annotations } from "./Annotations.tsx";
 
 const COLOR: Record<SliceCategory, string> = {
-  task: "line",
+  task: "edge",
   scripting: "scripting",
   parse: "network",
   style: "rendering",
@@ -17,7 +20,15 @@ const COLOR: Record<SliceCategory, string> = {
   gc: "memory",
   other: "muted",
 };
-const LANE = 16;
+const LEGEND = [
+  ["Scripts", "scripting"],
+  ["Style and layout", "rendering"],
+  ["Paint", "paint"],
+  ["Garbage collection", "memory"],
+  ["Requests", "network"],
+  ["Selection and matches", "accent"],
+] as const;
+const LANE = 18;
 const DEPTHS = 8;
 const NETWORK_LANES = 8;
 const LABEL = 70;
@@ -28,7 +39,7 @@ const TRACK_HEIGHT: Record<Track, number> = {
   Network: NETWORK_LANES * 8 + 8,
   CPU: DEPTHS * LANE,
 };
-const MINIMAP = 28;
+const MINIMAP = 32;
 
 interface Data {
   trace: TraceView | null;
@@ -102,39 +113,7 @@ function Tracks({
 
   return (
     <>
-      <div className="flex gap-2 px-3 py-1">
-        <button type="button" onClick={() => zoom(0.5)}>
-          Zoom in
-        </button>
-        <button type="button" onClick={() => zoom(2)}>
-          Zoom out
-        </button>
-        <button type="button" onClick={() => pan(-0.25)}>
-          ◀ Pan
-        </button>
-        <button type="button" onClick={() => pan(0.25)}>
-          Pan ▶
-        </button>
-        <button type="button" onClick={() => setView([0, end])}>
-          Fit
-        </button>
-        <button
-          type="button"
-          disabled={!selection.range}
-          onClick={() =>
-            selection.range && setView([selection.range[0], Math.max(selection.range[1], selection.range[0] + 1)])
-          }
-        >
-          Zoom to selection
-        </button>
-        <button type="button" disabled={!selection.range} onClick={() => select({ range: null, requestId: null })}>
-          Clear selection
-        </button>
-        <span className="mono ml-auto" aria-live="polite">
-          {hover || `${ms(from)} to ${ms(to)}`}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-3 px-3 pb-1">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2">
         <input
           type="search"
           aria-label="Search the timeline"
@@ -144,10 +123,48 @@ function Tracks({
         />
         {needle && <span aria-live="polite">{matchCount} match(es), highlighted</span>}
         {TRACKS.map((track) => (
-          <label key={track} className="flex items-center gap-1">
+          <label key={track} className="flex items-center gap-1.5">
             <input type="checkbox" checked={shown.has(track)} onChange={() => toggle(track)} /> {track}
           </label>
         ))}
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          {selection.range && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  selection.range && setView([selection.range[0], Math.max(selection.range[1], selection.range[0] + 1)])
+                }
+              >
+                Zoom to selection
+              </button>
+              <button type="button" onClick={() => select({ range: null, requestId: null })}>
+                Clear selection
+              </button>
+            </>
+          )}
+          {(
+            [
+              ["back", "Pan left", () => pan(-0.25)],
+              ["forward", "Pan right", () => pan(0.25)],
+              ["zoomOut", "Zoom out", () => zoom(2)],
+              ["zoomIn", "Zoom in", () => zoom(0.5)],
+            ] as const
+          ).map(([icon, label, run]) => (
+            <button key={label} type="button" className="quiet px-2!" aria-label={label} title={label} onClick={run}>
+              <Icon name={icon} />
+            </button>
+          ))}
+          <button type="button" title="Show the whole recording" onClick={() => setView([0, end])}>
+            Fit
+          </button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 pb-2">
+        <Legend items={LEGEND} />
+        <span className="mono min-w-0 truncate" aria-live="polite">
+          {hover || `${ms(from)} to ${ms(to)}`}
+        </span>
       </div>
       <Canvas
         height={MINIMAP}
@@ -227,7 +244,12 @@ function Tracks({
             const left = Math.max(LABEL, x(start));
             const size = Math.max(1, x(start + duration) - left);
             context.fillStyle = matches(text) ? color("accent") : fill;
-            context.fillRect(left, y, size, height - 1);
+            // Rounding a bar that is only a few pixels wide would hide it.
+            if (size > 6) {
+              context.beginPath();
+              context.roundRect(left, y, size - 1, height - 2, 2.5);
+              context.fill();
+            } else context.fillRect(left, y, size, height - 2);
             if (label && size > 40) {
               context.fillStyle = color("base");
               context.fillText(label, left + 3, y + height / 2, size - 6);
@@ -239,8 +261,13 @@ function Tracks({
             context.fillText(text, 4, y);
           };
 
-          context.fillStyle = color("muted");
-          for (let i = 0; i <= 8; i++) context.fillText(ms(from + (span * i) / 8), x(from + (span * i) / 8) + 2, 8);
+          for (let i = 0; i <= 8; i++) {
+            const time = from + (span * i) / 8;
+            context.fillStyle = color("line");
+            context.fillRect(Math.round(x(time)), 0, 1, h);
+            context.fillStyle = color("muted");
+            context.fillText(ms(time), x(time) + 4, 8);
+          }
 
           title("Vitals", 26);
           let labelEnd = 0;
@@ -365,7 +392,7 @@ export function Timeline() {
   const [view, setView] = useState<{ id: string; range: [number, number] } | null>(null);
   const range = view?.range;
   return (
-    <Panel title="Timeline">
+    <Panel view="timeline" actions={<FixWithAi view="timeline" />}>
       <SessionData
         empty="Nothing to show."
         deps={range ? `${Math.round(range[0])}-${Math.round(range[1])}` : ""}

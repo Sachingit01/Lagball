@@ -11,7 +11,7 @@ import {
   type NetworkRequest,
   type RenderingView,
   type Telemetry,
-} from "@pulse/contracts";
+} from "@lagball/contracts";
 import { isFirstParty } from "./parties.ts";
 import { median } from "./stats.ts";
 
@@ -111,7 +111,7 @@ export const CONDITION_OF: Record<keyof CaptureConfig, string> = {
   blockUrls: "blockUrls",
 };
 
-/** Raise when a change to PULSE itself makes old and new measurements incomparable. */
+/** Raise when a change to Lagball itself makes old and new measurements incomparable. */
 const METHOD_VERSION = "1";
 
 export const hostText = ({ os, cpu, cores, memoryGiB }: Manifest["host"]) =>
@@ -147,7 +147,7 @@ export function auditConditions(audit: AuditSummary, browser: string, host: stri
     url: audit.url,
     browser,
     device: audit.formFactor,
-    network: `${audit.throttlingMethod} throttling`,
+    network: `${audit.throttlingMethod} throttling${audit.throttlingValues ? ` (${audit.throttlingValues})` : ""}`,
     collector: `Lighthouse ${audit.lighthouseVersion}`,
     host,
     method: METHOD_VERSION,

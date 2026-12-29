@@ -11,8 +11,8 @@ const document = (
   body: string,
   head = "",
 ) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>PULSE test fixture: ${title}</title>${head}
-</head><body><main><h1>PULSE TEST FIXTURE: ${title}</h1>${body}</main></body></html>`;
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Lagball test fixture: ${title}</title>${head}
+</head><body><main><h1>Lagball TEST FIXTURE: ${title}</h1>${body}</main></body></html>`;
 
 const work =
   "function fixtureWork(ms) { const end = performance.now() + ms; while (performance.now() < end) Math.sqrt(end); }";
@@ -83,7 +83,7 @@ const login = document(
 <script>form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const body = new URLSearchParams(new FormData(form));
-  // A bad habit on purpose: the password is put into a URL and the console, where PULSE must mask it.
+  // A bad habit on purpose: the password is put into a URL and the console, where Lagball must mask it.
   console.log("signing in with", body.get("password"));
   const ok = (await fetch("/api/login?x=" + encodeURIComponent(body.get("password")), { method: "POST", body })).ok;
   if (ok) location.href = "/dashboard"; else error.textContent = "Wrong password";
@@ -100,6 +100,67 @@ const dashboard = (port: number) =>
 load.addEventListener("click", async () => { fixtureWork(80); await fetch("/api/report"); report.textContent = "Report ready"; });
 </script><script src="http://localhost:${port}/vendor.js"></script>`,
   );
+
+export const STUDIO_SOURCE = `let total = 0;
+export function add(step: number): number {
+  const next = total + step;
+  total = next;
+  return next;
+}
+`;
+/** The two extra lines at the top make a position without its map wrong. */
+const STUDIO_JS = `/* generated */
+
+let total = 0;
+function add(step) {
+  const next = total + step;
+  total = next;
+  return next;
+}
+//# sourceMappingURL=studio.js.map`;
+const STUDIO_MAP = JSON.stringify({
+  version: 3,
+  sources: ["src/counter.ts"],
+  sourcesContent: [STUDIO_SOURCE],
+  mappings: ";;AAAA;AACA;AACA;AACA;AACA;AACA",
+});
+const STUDIO_CSS = `.card { color: rgb(10, 20, 30); padding: 4px; }
+#card { padding: 8px 12px; }
+@media (min-width: 100px) { .card { border: 2px solid rgb(1, 2, 3); } }
+@media (prefers-color-scheme: dark) { .card { color: rgb(200, 210, 220); } }
+@media print { .card { color: rgb(0, 0, 0); } }
+`;
+const studio = document(
+  "studio",
+  `<div id="card" class="card"><span id="label">Card text</span></div>
+<button id="add" type="button">Add one</button><button id="grow" type="button">Add a node</button><output id="sum">0</output>
+<section id="host"></section>
+<script>
+host.attachShadow({ mode: "open" }).innerHTML = "<em id='inner'>inside the shadow root</em>";
+document.getElementById("add").addEventListener("click", () => { sum.textContent = String(add(1)); });
+grow.addEventListener("click", () => { const p = document.createElement("p"); p.className = "grown"; p.textContent = "new node"; card.append(p); });
+</script>`,
+  `<link rel="stylesheet" href="/studio.css"><script src="/studio.js"></script>`,
+);
+/** Fills every kind of storage. Resolves when all of it is there. */
+export const STUDIO_FILL = `(async () => {
+  localStorage.setItem("theme", "dark"); sessionStorage.setItem("step", "2");
+  document.cookie = "plain=1; path=/";
+  await new Promise((resolve, reject) => {
+    const open = indexedDB.open("shop", 3);
+    open.onupgradeneeded = () => open.result.createObjectStore("carts", { keyPath: "id" });
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const write = open.result.transaction("carts", "readwrite");
+      write.objectStore("carts").put({ id: 7, items: ["pen"] });
+      write.oncomplete = () => { open.result.close(); resolve(); };
+    };
+  });
+  await (await caches.open("pages")).add("/studio.css");
+  await navigator.serviceWorker.register("/studio-worker.js");
+  await navigator.serviceWorker.ready;
+  return "filled";
+})()`;
 
 export async function startLab(): Promise<{ url: string; vendorPattern: string; close: () => Promise<void> }> {
   const server = createServer(async (req, res) => {
@@ -133,6 +194,16 @@ export async function startLab(): Promise<{ url: string; vendorPattern: string; 
         return html(memory(true));
       case "/stable":
         return html(memory(false));
+      case "/studio":
+        return send("text/html", studio, { "set-cookie": "session=fixture-session; HttpOnly; Path=/" });
+      case "/studio.js":
+        return js(STUDIO_JS);
+      case "/studio.js.map":
+        return send("application/json", STUDIO_MAP);
+      case "/studio.css":
+        return send("text/css", STUDIO_CSS);
+      case "/studio-worker.js":
+        return js('addEventListener("activate", () => {});');
       case "/coverage":
         return html(coverage);
       case "/coverage.js":

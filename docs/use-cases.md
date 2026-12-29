@@ -13,7 +13,10 @@ elements outlined before and after. The moved element is the victim: look at wha
 **Does memory grow?** Capture mode Memory. Take a snapshot, repeat the action several times, return to the same state,
 take another. Memory compares both and shows what keeps the new objects alive.
 
+**What is this page doing right now?** Open the debug browser from Elements, Console, Sources or Application. Change CSS,
+run JavaScript, stop at a breakpoint in the original file, or read cookies and storage. Then close it and record.
+
 **Keep a limit.** Define budgets, then run the [command line tool](cli.md) after each build and use its exit code.
 
-**Hand over evidence.** Reports, format PULSE archive. The other person opens it in their PULSE. The privacy summary
+**Hand over evidence.** Reports, format Lagball archive. The other person opens it in their Lagball. The privacy summary
 lists what is inside before you save.

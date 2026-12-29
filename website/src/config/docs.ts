@@ -17,9 +17,13 @@ export const docsNav: readonly DocSection[] = [
   {
     title: "Getting started",
     pages: [
-      page(INTRODUCTION, "Introduction", "What PULSE is, what it is good at, and what it leaves to other tools."),
-      page("installation", "Installation", "Install PULSE on Windows, macOS or Ubuntu, and remove it again."),
-      page("system-requirements", "System requirements", "Supported systems, the browser PULSE needs, and disk space."),
+      page(INTRODUCTION, "Introduction", "What Lagball is, what it is good at, and what it leaves to other tools."),
+      page("installation", "Installation", "Install Lagball on Windows, macOS or Ubuntu, and remove it again."),
+      page(
+        "system-requirements",
+        "System requirements",
+        "Supported systems, the browser Lagball needs, and disk space.",
+      ),
       page("quick-start", "Quick start", "From an empty window to the first finding in five steps."),
       page(
         "application-overview",
@@ -49,14 +53,14 @@ export const docsNav: readonly DocSection[] = [
       page(
         "performance-metrics",
         "Performance metrics",
-        "Every metric PULSE stores, its unit and its practical threshold.",
+        "Every metric Lagball stores, its unit and its practical threshold.",
       ),
       page(
         "evidence-inspection",
         "Evidence inspection",
         "How a selection connects requests, tasks, functions and vitals.",
       ),
-      page("browser-integration", "Browser integration", "How PULSE starts, controls and isolates Google Chrome."),
+      page("browser-integration", "Browser integration", "How Lagball starts, controls and isolates Google Chrome."),
     ],
   },
   {
@@ -66,10 +70,12 @@ export const docsNav: readonly DocSection[] = [
       page("network-analysis", "Network analysis", "The request table, the waterfall, timing phases and origins."),
       page("timeline-and-tracing", "Timeline and tracing", "Main thread, network, vitals and CPU on one clock."),
       page("cpu-profiling", "CPU profiling", "Sampled functions as a table, a call tree and a flame graph."),
+      page("debug-browser", "Debug browser", "Elements, console, sources and storage of a page that is open now."),
       page("memory-analysis", "Memory analysis", "Heap snapshots, comparisons, retaining paths and allocations."),
       page("rendering", "Rendering", "Slow and dropped frames, rendering work and layout shifts."),
       page("coverage", "Coverage", "Which JavaScript and CSS ran during a recording."),
       page("audits-and-findings", "Audits and findings", "Lighthouse, axe-core and the rules that explain a session."),
+      page("fix-with-ai", "Fix with AI", "Copy a prompt for each problem into the coding assistant you use."),
       page("resources", "Resources", "Images, fonts, preloads, third parties, DOM size and bundles."),
       page("user-journeys", "User journeys", "Repeatable steps with checks, named measures and secrets."),
       page("experiments", "Experiments", "Repeated runs, and runs that change exactly one setting."),
@@ -79,7 +85,7 @@ export const docsNav: readonly DocSection[] = [
         "Performance budgets",
         "Limits with a warning and a failure level, in the app and in CI.",
       ),
-      page("reports", "Reports", "HTML, PDF, JSON, CSV, HAR and the PULSE archive."),
+      page("reports", "Reports", "HTML, PDF, JSON, CSV, HAR and the Lagball archive."),
     ],
   },
   {
@@ -116,7 +122,7 @@ export const docsNav: readonly DocSection[] = [
       page("architecture", "Architecture overview", "Processes, packages and the path of a recording."),
       page("technology-stack", "Technology stack", "The runtime, the libraries and why they were chosen."),
       page("repository-structure", "Repository structure", "What each folder and package is responsible for."),
-      page("local-development", "Local development", "Run PULSE from source and run its tests."),
+      page("local-development", "Local development", "Run Lagball from source and run its tests."),
       page("build-instructions", "Build instructions", "Build the app and the installers for each system."),
       page("command-line", "Command line", "Run recordings and budgets without a window, for example in CI."),
       page("contributing", "Contributing", "The rules a change has to follow."),

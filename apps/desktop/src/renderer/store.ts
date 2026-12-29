@@ -1,5 +1,12 @@
 // UI state and shared selection. High-volume live data stays outside React state (see live.ts).
-import { type CaptureConfig, DEFAULT_CAPTURE, type Environment, type Project, type Session } from "@pulse/contracts";
+import {
+  type AuditThrottling,
+  type CaptureConfig,
+  DEFAULT_CAPTURE,
+  type Environment,
+  type Project,
+  type Session,
+} from "@lagball/contracts";
 import { create } from "zustand";
 import { call } from "./api.ts";
 
@@ -27,8 +34,11 @@ interface State {
   baselineIds: readonly string[];
   candidateIds: readonly string[];
   capture: CaptureConfig;
+  audit: { readonly formFactor: "mobile" | "desktop"; readonly throttling: AuditThrottling };
   theme: "dark" | "light";
   log: readonly string[];
+  /** The last failure, until the user has seen it. */
+  problem: string | null;
   report(error: unknown): void;
   note(message: string): void;
   loadProjects(): Promise<void>;
@@ -55,10 +65,14 @@ export const useStore = create<State>((set, get) => ({
   baselineIds: [],
   candidateIds: [],
   capture: DEFAULT_CAPTURE,
+  audit: { formFactor: "mobile", throttling: { method: "simulate", custom: null } },
   theme: "dark",
   log: [],
+  problem: null,
   report(error) {
-    get().note(`Error: ${error instanceof Error ? error.message : String(error)}`);
+    const problem = error instanceof Error ? error.message : String(error);
+    get().note(`Error: ${problem}`);
+    set({ problem });
   },
   note(message) {
     set({ log: [`${new Date().toLocaleTimeString()}  ${message}`, ...get().log].slice(0, 200) });

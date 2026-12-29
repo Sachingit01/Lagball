@@ -1,5 +1,5 @@
 // Bounded live telemetry for the running session, kept outside React state.
-import type { ConsoleEntry, PageMark, PulseEvent, Sample, Vital } from "@pulse/contracts";
+import type { ConsoleEntry, LagballEvent, PageMark, Sample, Vital } from "@lagball/contracts";
 import { useSyncExternalStore } from "react";
 
 export interface LiveData {
@@ -35,7 +35,7 @@ const ring = <T>(list: T[], add: readonly T[], size: number) => {
   if (list.length > size) list.splice(0, list.length - size);
 };
 
-export function ingestLive(event: Extract<PulseEvent, { type: "live" }>): void {
+export function ingestLive(event: Extract<LagballEvent, { type: "live" }>): void {
   if (event.sessionId !== data.sessionId) data = empty(event.sessionId);
   const { elapsedMs, requests, failedRequests, dropped } = event;
   Object.assign(data, { elapsedMs, requests, failedRequests, dropped });

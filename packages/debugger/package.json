@@ -1,0 +1,19 @@
+{
+  "name": "@lagball/debugger",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@lagball/contracts": "workspace:*",
+    "playwright": "1.66.1",
+    "@lagball/analysis": "workspace:*",
+    "@lagball/collectors": "workspace:*",
+    "@lagball/browser-manager": "workspace:*"
+  }
+}

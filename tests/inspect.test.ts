@@ -86,7 +86,7 @@ test("source text is not kept without consent", async () => {
   );
 });
 
-/** Snapshot, 10 openings, snapshot. */
+/** Three snapshots with 5 openings between them. */
 async function study(path: string) {
   const step = (action: string, rest = {}) => ({ id: crypto.randomUUID(), action, ...rest });
   const button = { locators: [{ by: "role", value: "button", name: "Open and close panel" }] };
@@ -97,7 +97,9 @@ async function study(path: string) {
       step("navigate", { path }),
       step("click", button),
       step("heap-snapshot", { name: "before", forceGc: true }),
-      ...Array.from({ length: 10 }, () => step("click", button)),
+      ...Array.from({ length: 5 }, () => step("click", button)),
+      step("heap-snapshot", { name: "middle", forceGc: true }),
+      ...Array.from({ length: 5 }, () => step("click", button)),
       step("heap-snapshot", { name: "after", forceGc: true }),
     ],
   } as unknown as Parameters<typeof t.call<"scenarios.create">>[1]["definition"];
@@ -109,7 +111,8 @@ async function study(path: string) {
     scenarioId: scenario.id,
   });
   expect((await t.settled(started.id)).state).toBe("completed");
-  const [before, after] = await t.call("heap.list", { sessionId: started.id });
+  const files = await t.call("heap.list", { sessionId: started.id });
+  const [before, after] = [files[0], files.at(-1)];
   if (!before || !after) throw new Error("snapshots missing");
   const diff = await t.call("heap.compare", { sessionId: started.id, before: before.name, after: after.name });
   const panels = diff.groups.find((g) => g.constructorName === "FixturePanel");
@@ -121,6 +124,10 @@ test("memory: the leaking page keeps panels, the stable page does not", async ()
   const stable = await study("/stable");
   expect(leaking.added).toBe(10);
   expect(stable.added).toBeLessThanOrEqual(0);
+  const suspect = async (sessionId: string) =>
+    (await t.call("heap.suspects", { sessionId })).find((s) => s.constructorName === "FixturePanel");
+  expect((await suspect(leaking.sessionId))?.counts).toEqual([1, 6, 11]); // the first is the prototype
+  expect(await suspect(stable.sessionId)).toBeUndefined();
 
   const at = { sessionId: leaking.sessionId, name: leaking.after };
   const heap = await t.call("heap.analyze", at);
@@ -203,4 +210,25 @@ test("a missing browser fails the session with a message, and the engine stays u
     launch.mockRestore();
   }
   expect((await t.record("/stable")).state).toBe("completed");
+});
+
+test("an audit uses the requested throttling and keeps what each audit could save", async () => {
+  const custom = { latencyMs: 300, downloadKbps: 2000, uploadKbps: 1000, cpuSlowdown: 2 };
+  const { id } = await t.call("audits.run", {
+    ...t.at("/shop"),
+    formFactor: "desktop",
+    throttling: { method: "devtools", custom },
+  });
+  expect((await t.settled(id)).state).toBe("completed");
+  const audit = await t.call("audits.get", { sessionId: id });
+  const raw = JSON.parse((await t.call("audits.raw", { sessionId: id })).json);
+  expect(raw.configSettings.throttlingMethod).toBe("devtools");
+  expect(raw.configSettings.throttling).toMatchObject({ requestLatencyMs: 300, cpuSlowdownMultiplier: 2 });
+  expect(audit?.throttlingValues).toBe("300 ms, 2000/1000 kbps, CPU 2x slower");
+  const minify = audit?.audits.find((a) => a.id === "unminified-javascript")?.opportunity;
+  expect(minify?.savingsBytes).toBe(raw.audits["unminified-javascript"].details.overallSavingsBytes);
+  expect(minify?.items[0]?.what).toContain("/shop.aaaa1111.js");
+  expect(minify?.items[0]?.wastedBytes).toBeGreaterThan(300_000);
+  const { conditions } = (await t.call("sessions.get", { id })).session;
+  expect(conditions?.network).toBe("devtools throttling (300 ms, 2000/1000 kbps, CPU 2x slower)");
 });

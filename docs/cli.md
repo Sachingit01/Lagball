@@ -4,8 +4,8 @@ The command line tool uses the same engine as the app, without Electron or a dis
 
 ```sh
 pnpm install && pnpm build:cli
-node apps/cli/dist/pulse.mjs init --url https://example.com/
-node apps/cli/dist/pulse.mjs run --release "$(git rev-parse --short HEAD)" --json > result.json
+node apps/cli/dist/lagball.mjs init --url https://example.com/
+node apps/cli/dist/lagball.mjs run --release "$(git rev-parse --short HEAD)" --json > result.json
 ```
 
 The built file loads Playwright, Lighthouse and SQLite from this repository's `node_modules`, so run it from here.
@@ -13,7 +13,7 @@ It is not published as a package. `--help` lists all commands and options.
 
 ## Config
 
-`pulse.config.json` is versioned (`"version": 1`) and validated; unknown keys are errors.
+`lagball.config.json` is versioned (`"version": 1`) and validated; unknown keys are errors.
 
 | Key | Meaning | Default |
 | --- | --- | --- |
@@ -23,11 +23,11 @@ It is not published as a package. `--help` lists all commands and options.
 | `runs` | Recordings per scenario | 3 |
 | `scenarios` | Journeys: `formatVersion`, `name`, `iterations`, `steps` | none |
 | `budgets` | `name`, `metric`, `kind`, `warn`, `fail`, `missing`, `resourceType`, `urlContains` | none |
-| `dataDir`, `output` | Folders relative to the config, and report formats | `.pulse`, `pulse-reports` with html and json |
+| `dataDir`, `output` | Folders relative to the config, and report formats | `.lagball`, `lagball-reports` with html and json |
 | `retentionDays` | Deletes older unpinned sessions after a run | keep all |
 
 Flags win over the config. Secrets are never in the config: a step names one, and its value comes from
-`PULSE_SECRET_<NAME>`.
+`LAGBALL_SECRET_<NAME>`.
 
 ## Exit codes
 
@@ -46,10 +46,10 @@ This is documentation only. No workflow is set up in this repository.
 
 ```yaml
 - run: pnpm install --frozen-lockfile && pnpm build:cli
-- run: node apps/cli/dist/pulse.mjs run --release "$GITHUB_SHA" --json > result.json
+- run: node apps/cli/dist/lagball.mjs run --release "$GITHUB_SHA" --json > result.json
   env:
-    PULSE_SECRET_LOGIN: ${{ secrets.TEST_LOGIN }}
+    LAGBALL_SECRET_LOGIN: ${{ secrets.TEST_LOGIN }}
 ```
 
-Shared runners vary in speed. Compare runs from the same kind of machine only: PULSE refuses a verdict when the
+Shared runners vary in speed. Compare runs from the same kind of machine only: Lagball refuses a verdict when the
 recorded hardware differs.

@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="max-w-xs">
           <Logo />
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Open source under {site.license}. PULSE is not affiliated with Google. Chrome and Lighthouse are names of
+            Open source under {site.license}. Lagball is not affiliated with Google. Chrome and Lighthouse are names of
             their products.
           </p>
         </div>

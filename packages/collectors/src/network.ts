@@ -1,8 +1,8 @@
 import type { CDPSession } from "playwright";
 import { createNetworkModel } from "./network-model.ts";
 
-export function createNetworkCollector(cdp: CDPSession) {
-  const model = createNetworkModel();
+export function createNetworkCollector(cdp: CDPSession, limit?: number) {
+  const model = createNetworkModel(limit);
   let recording = false;
   const on = <T>(event: string, handle: (e: T) => void) => {
     const listen = (e: T) => {

@@ -1,8 +1,8 @@
 // Disk usage, retention and database backup.
 import { mkdir, readdir, stat, statfs } from "node:fs/promises";
 import { join } from "node:path";
-import type { CommandOutput } from "@pulse/contracts";
-import type { artifactStore, Db, projectRepository, sessionRepository, settingsRepository } from "@pulse/storage";
+import type { CommandOutput } from "@lagball/contracts";
+import type { artifactStore, Db, projectRepository, sessionRepository, settingsRepository } from "@lagball/storage";
 
 interface MaintenanceDeps {
   readonly db: Db;
@@ -52,7 +52,7 @@ export function createMaintenance(deps: MaintenanceDeps) {
     async backup(): Promise<CommandOutput<"storage.backup">> {
       const folder = join(dataDir, "backups");
       await mkdir(folder, { recursive: true, mode: 0o700 });
-      const path = join(folder, `pulse-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`);
+      const path = join(folder, `lagball-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`);
       await db.sqlite.backup(path);
       return { path, bytes: (await stat(path)).size };
     },

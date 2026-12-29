@@ -1,5 +1,5 @@
 // Reads build statistics the user picked: webpack stats, an esbuild metafile, or Rollup output chunks.
-import { type BundleView, type NetworkRequest, PulseError } from "@pulse/contracts";
+import { type BundleView, LagballError, type NetworkRequest } from "@lagball/contracts";
 import { z } from "zod";
 
 const size = z.number().nonnegative();
@@ -76,11 +76,11 @@ export function analyzeBundle(json: string, requests: readonly NetworkRequest[])
   try {
     stats = JSON.parse(json);
   } catch (cause) {
-    throw new PulseError("invalid_input", "Build statistics are not valid JSON", { cause });
+    throw new LagballError("invalid_input", "Build statistics are not valid JSON", { cause });
   }
   const parsed = parse(stats);
   if (!parsed) {
-    throw new PulseError("invalid_input", "Expected webpack stats, an esbuild metafile or Rollup output chunks");
+    throw new LagballError("invalid_input", "Expected webpack stats, an esbuild metafile or Rollup output chunks");
   }
   const fileName = (path: string) => path.split(/[?#]/)[0]?.split("/").at(-1) ?? path;
   const observed = new Map(requests.map((r) => [fileName(r.url), r]));

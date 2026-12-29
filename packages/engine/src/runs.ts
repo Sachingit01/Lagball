@@ -1,6 +1,6 @@
 // Repeated recordings and alternating baseline/candidate experiments, one after the other.
-import { type CaptureConfig, PulseError, type RunGroup } from "@pulse/contracts";
-import type { runGroupRepository, sessionRepository } from "@pulse/storage";
+import { type CaptureConfig, LagballError, type RunGroup } from "@lagball/contracts";
+import type { runGroupRepository, sessionRepository } from "@lagball/storage";
 import type { Logger } from "pino";
 import type { createRecorder, StartInput } from "./recorder.ts";
 
@@ -23,9 +23,9 @@ export function changedSetting(baseline: CaptureConfig, candidate: CaptureConfig
   const keys = [...new Set([...Object.keys(baseline), ...Object.keys(candidate)])] as (keyof CaptureConfig)[];
   const changed = keys.filter((key) => JSON.stringify(baseline[key]) !== JSON.stringify(candidate[key]));
   const [only] = changed;
-  if (!only) throw new PulseError("invalid_input", "The candidate has the same settings as the baseline");
+  if (!only) throw new LagballError("invalid_input", "The candidate has the same settings as the baseline");
   if (changed.length > 1) {
-    throw new PulseError("invalid_input", `Change one setting at a time. These differ: ${changed.join(", ")}`);
+    throw new LagballError("invalid_input", `Change one setting at a time. These differ: ${changed.join(", ")}`);
   }
   return only;
 }
@@ -38,7 +38,7 @@ export function createRuns({ recorder, groups, sessions, log }: RunDeps) {
       return active?.id;
     },
     start(name: string, input: StartInput, count: number, candidate: CaptureConfig | undefined): RunGroup {
-      if (active) throw new PulseError("conflict", "Another run group is already running");
+      if (active) throw new LagballError("conflict", "Another run group is already running");
       const variable = candidate ? changedSetting(input.config, candidate) : null;
       const group = groups.create({
         projectId: input.projectId,

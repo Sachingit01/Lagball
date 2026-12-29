@@ -1,4 +1,4 @@
-import type { Stats } from "@pulse/contracts";
+import type { Stats } from "@lagball/contracts";
 
 export function median(values: readonly number[]): number {
   if (!values.length) throw new RangeError("median of no values");

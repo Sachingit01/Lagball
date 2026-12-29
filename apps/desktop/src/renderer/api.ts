@@ -1,9 +1,9 @@
-import type { CommandInput, CommandName, CommandOutput, ErrorCode } from "@pulse/contracts";
-import type { PulseBridge } from "../preload/preload.ts";
+import type { CommandInput, CommandName, CommandOutput, ErrorCode } from "@lagball/contracts";
+import type { LagballBridge } from "../preload/preload.ts";
 
 declare global {
   interface Window {
-    pulse: PulseBridge;
+    lagball: LagballBridge;
   }
 }
 
@@ -16,7 +16,7 @@ export class CommandError extends Error {
 }
 
 export async function call<K extends CommandName>(command: K, input: CommandInput<K>): Promise<CommandOutput<K>> {
-  const response = await window.pulse.request({ requestId: crypto.randomUUID(), command, input });
+  const response = await window.lagball.request({ requestId: crypto.randomUUID(), command, input });
   if (!response.ok) throw new CommandError(response.error.code, response.error.message);
   return response.output as CommandOutput<K>;
 }

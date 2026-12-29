@@ -6,7 +6,7 @@ Lagball was called PULSE up to version 0.2.0. Version 0.3.0 is not published yet
 
 **Find out why your website is slow, and prove that your fix made it faster.**
 
-**[Website and documentation](https://pulse-sage-speed.vercel.app)** (temporary address)
+**[Website and documentation](https://lagball.vercel.app)** (temporary address)
 
 ## What is Lagball?
 

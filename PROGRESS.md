@@ -100,7 +100,7 @@ Requested by the owner: the redesigned interface and the website in `website/`.
 
 - Installers run 52372886535, commit 8636551: Windows x64, macOS Apple silicon and macOS Intel passed.
 - Release draft run 52374682385 installed, started and removed the Debian package with `apt`, then the release was published.
-- The website is deployed at https://pulse-sage-speed.vercel.app, a temporary address. Downloads there open only for people with access while the repository is private.
+- The website is deployed at https://lagball.vercel.app, a temporary address. Downloads there open only for people with access while the repository is private.
 - Open: signing, a trial by hand on Windows and macOS, a permanent website address.
 
 ## Debugging studio (2026-12-29)

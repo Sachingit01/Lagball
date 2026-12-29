@@ -1,24 +1,50 @@
-<img src="brand/icon.svg" alt="Lagball logo" width="96">
+<p align="center">
+  <img src="brand/icon.svg" alt="Lagball logo" width="96">
+</p>
 
-# Lagball
+<h1 align="center">Lagball</h1>
 
-Lagball was called PULSE up to version 0.2.0.
+<p align="center"><strong>Find out why your website is slow, and prove that your fix made it faster.</strong></p>
 
-**Find out why your website is slow, and prove that your fix made it faster.**
+<p align="center">
+  <a href="https://github.com/Sachingit01/Lagball/releases/latest"><img src="https://img.shields.io/github/v/release/Sachingit01/Lagball?label=release" alt="Latest release"></a>
+  <a href="https://github.com/Sachingit01/Lagball/releases"><img src="https://img.shields.io/github/downloads/Sachingit01/Lagball/total" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Ubuntu-555" alt="Windows, macOS, Ubuntu">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+</p>
 
-**[Website and documentation](https://lagball.vercel.app)** (temporary address)
-
-## What is Lagball?
-
-Lagball is a desktop app for Windows, macOS and Linux that tests how fast and smooth a website is. It opens your page in
-real Google Chrome, records what happens while it loads and while you use it, and explains what slows it down.
-After you change something, it records again and shows whether the change helped.
-
-It runs on your computer: no account, no server, and no recording is uploaded.
+<p align="center">
+  <a href="https://lagball.vercel.app">Website</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
 ![Lagball listing problems found in a recording of a test page](docs/screenshots/findings.png)
 
-*Lagball showing what it found on a test page.*
+<p align="center"><em>Lagball showing what it found on a test page.</em></p>
+
+Lagball is a desktop app that tests how fast and smooth a website is. It opens your page in real Google Chrome, records
+what happens while it loads and while you use it, and explains what slows it down. After you change something, it records
+again and shows whether the change helped. It runs on your computer: no account, no server, and no recording is uploaded.
+
+Lagball was called PULSE up to version 0.2.0.
+
+## Start here
+
+| You want to | Go to |
+| --- | --- |
+| Install the app | [Install](#install) |
+| Make a first recording | [Get started](#get-started) |
+| Use it in a build | [Command line](docs/cli.md) |
+| Know what it cannot do | [Limitations](docs/limitations.md) |
+| Change the code | [Contributing](CONTRIBUTING.md), [Development](docs/development.md) |
+| Report a security problem | [Security policy](SECURITY.md) |
+
+## What it does
 
 | You ask | Lagball shows |
 | --- | --- |
@@ -30,8 +56,6 @@ It runs on your computer: no account, no server, and no recording is uploaded.
 | How do I fix it? | A copyable prompt per problem for your coding assistant |
 | How do I share it? | HTML, PDF, JSON, CSV and HAR reports |
 
-**How it works:** add your site's address → press **Record** and use the page → read **Findings**.
-
 ## Why is it useful?
 
 - **Developers** see which script, image or request causes a problem, with the evidence next to it.
@@ -41,7 +65,41 @@ It runs on your computer: no account, no server, and no recording is uploaded.
 
 Examples: [use cases](docs/use-cases.md). Test only sites you are allowed to test.
 
-## How is it different?
+## How it works
+
+```mermaid
+flowchart LR
+  UI["App window<br/>React, sandboxed, no Node"] --> Preload["Preload<br/>typed bridge"]
+  Preload --> Main["Main process<br/>checks every message"]
+  Main --> Engine["Engine process"]
+  CLI["Command line tool"] --> Engine
+  Engine --> Chrome["Your Google Chrome<br/>own profile, over a pipe"]
+  Engine --> Data[("SQLite and files<br/>on your computer")]
+```
+
+The app and the command line tool share one engine, so both measure the same way. Every value says whether it was
+measured or modelled, and every recording stores its conditions. Recordings made under different conditions get no
+verdict, except for the one setting an experiment changed on purpose. More: [architecture](docs/architecture.md).
+
+## Get started
+
+1. [Install Lagball](#install) and Google Chrome.
+2. Open **Projects** and add your site's address. An unfinished site works too, for example `http://localhost:3000`.
+3. Press **Record** and use the page.
+4. Read **Findings**: each one has evidence, a suggested fix and how to retest.
+5. Change your site, record again, and compare.
+
+For a build pipeline, run the same engine without a window (built from this repository):
+
+```sh
+pnpm install && pnpm build:cli
+node apps/cli/dist/lagball.mjs init --url https://example.com/
+node apps/cli/dist/lagball.mjs run --json > result.json
+```
+
+Exit codes and the config file: [command line](docs/cli.md).
+
+## Compared to other tools
 
 Good free tools exist, and Lagball uses Lighthouse itself. What it adds is one place for the whole way from "it is slow"
 to "the fix worked".
@@ -113,12 +171,6 @@ the app itself.
 The skipped engine test stops the command line tool with Ctrl+C, which a test cannot send on Windows. Nobody has tried the
 Windows and macOS apps by hand yet.
 
-[Website source](website/README.md) · [Command line](docs/cli.md) · [Limitations](docs/limitations.md) ·
-[Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks.md) ·
-License: [Apache-2.0](LICENSE) ([third-party notices](THIRD-PARTY-NOTICES.md))
-
----
-
 <details>
 <summary><strong>Build from source</strong></summary>
 
@@ -169,3 +221,22 @@ Windows settings, or move Lagball from Applications to the Trash on a Mac.
 - `pnpm install` appears to hang without a terminal: it is waiting at a prompt. Run `CI=true pnpm install`.
 
 </details>
+
+## Documentation
+
+Everything is listed in the [documentation index](docs/README.md). The user guide is also on the
+[website](https://lagball.vercel.app/docs).
+
+## Contributing
+
+Bug reports, fixes and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; pull requests go to the
+`development` branch. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Help:
+[SUPPORT.md](SUPPORT.md).
+
+## Security
+
+Do not open a public issue for a security problem. See [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD-PARTY-NOTICES.md).

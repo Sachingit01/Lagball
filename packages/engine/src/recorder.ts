@@ -96,7 +96,7 @@ export function resolveTarget(baseUrl: string, path: string): string {
 }
 
 /** Refuses a journey that cannot succeed, or that would write a secret to disk, before a browser opens. */
-export function assertRunnable({ scenario, config, baseUrl }: StartInput, secrets: Secrets): void {
+function assertRunnable({ scenario, config, baseUrl }: StartInput, secrets: Secrets): void {
   const steps = scenario?.definition.steps ?? [];
   const refuse = (why: string) => {
     throw new LagballError("invalid_input", why);

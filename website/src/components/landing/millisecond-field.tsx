@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { describe, type PageLoad, readPageLoad } from "@/lib/page-load";
+import { describe as inWords, type PageLoad, readPageLoad } from "@/lib/page-load";
 import { createField, type FieldRenderer } from "./field-renderer";
 
 const PLAY_MS = 1800;
@@ -95,7 +95,7 @@ export function MillisecondField() {
     };
   }, [load, at]);
 
-  const text = load ? describe(load, at) : "";
+  const text = load ? inWords(load, at) : "";
   return (
     <figure aria-label="The loading of this page">
       <div className="relative h-44 border-y md:h-56">

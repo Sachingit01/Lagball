@@ -36,7 +36,7 @@ const PLACES: Record<string, readonly PanelId[]> = {
 };
 export const placesOf = ({ ruleId }: Pick<Finding, "ruleId">): readonly PanelId[] => PLACES[ruleId] ?? ["audit"];
 
-export interface Observed {
+interface Observed {
   readonly telemetry: Telemetry | null;
   readonly requests: readonly NetworkRequest[];
 }

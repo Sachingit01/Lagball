@@ -2,8 +2,8 @@
 import { LagballError } from "@lagball/contracts";
 import type { CDPSession } from "playwright";
 
-export type Send = CDPSession["send"];
-export type On = CDPSession["on"];
+type Send = CDPSession["send"];
+type On = CDPSession["on"];
 export interface Wire {
   readonly send: Send;
   readonly on: On;

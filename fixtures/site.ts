@@ -3,8 +3,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 
-export const IMAGE_DELAY_MS = 300;
-export const LONG_TASK_MS = 200;
+const IMAGE_DELAY_MS = 300;
+const LONG_TASK_MS = 200;
 export const BLOCKING_FN = "lagballFixtureBlockingWork";
 
 // Padded past 0.05 bits per displayed pixel, below which Chrome ignores an image for LCP.

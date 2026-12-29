@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-export class CommandError extends Error {
+class CommandError extends Error {
   readonly code: ErrorCode;
   constructor(code: ErrorCode, message: string) {
     super(message);
